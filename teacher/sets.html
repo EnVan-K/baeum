@@ -53,13 +53,12 @@
 </head>
 <body>
 <div class="wrap">
-  <a href="index.html" class="muted">← 🏫 선생님 본부</a> · <a href="../play/racer.html?preview=1" class="muted">🏁 게임 미리 해 보기</a> · <a href="class.html" class="muted">🏫 수업 진행 화면</a>
   <h1>📚 선생님 문제 세트</h1>
   <p class="muted" style="margin:0">수업에 맞는 문제를 직접 만들어 <b>레이싱·보스 레이드·배움 마을·지식 던전</b>에서 쓰게 해요. 만든 세트는 이 컴퓨터(브라우저)에 저장돼요.</p>
   <div class="steps">
     <div><b>① 세트 만들기</b>"+ 새 세트"를 누르고 제목·과목을 적어요.</div>
     <div><b>② 문제 넣기</b>보기 최대 5개에 맞는 보기를 <b>○</b>로 표시해요(여러 개 가능). 보기를 비우면 <b>빈칸 채우기</b> 문항. <a href="문제양식.xlsx" download>📥 엑셀 양식</a>에 적어 <b>붙여넣기</b>로 한꺼번에 넣을 수도 있어요.</div>
-    <div><b>③ 수업에서 쓰기</b><a href="class.html"><b>🏫 수업 진행 화면</b></a>에서 이 세트를 고르고 수업 방을 열면, QR로 들어온 학생에게 세트가 자동으로 전달돼요. 또는 <b>파일로 내보내</b> 학생 기기에서 불러와요.</div>
+    <div><b>③ 수업에서 쓰기</b><a href="index.html"><b>🚦 수업 열기</b></a>(레이싱·레이드 TV·마을 TV)에서 이 세트를 고르고 방을 열면, QR로 들어온 학생에게 세트가 자동으로 전달돼요. 또는 <b>파일로 내보내</b> 학생 기기에서 불러와요.</div>
   </div>
   <div class="layout">
     <div>
@@ -75,6 +74,7 @@
 </div>
 <script src="../shared/common.js"></script>
 <script src="../shared/qformat.js"></script>
+<script src="../shared/teacher-nav.js" data-here="sets"></script>
 <script>
 const { Store, toast } = Game;
 const KEY = "edu:sets", ACTIVE = "demo-racer:set";

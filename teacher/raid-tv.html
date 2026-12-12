@@ -109,6 +109,7 @@
 <script src="../shared/racer-profile.js"></script>
 <script src="../shared/qformat.js"></script>
 <script src="../shared/questions.js"></script>
+<script src="../shared/teacher-nav.js" data-here="raid" data-inject="no"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script type="importmap">{ "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -716,7 +717,7 @@ function onData(conn, d) {
   else if (d.t === "vlist") send(conn, { t: "vlist", list: RP.host ? RP.host.vlist(loadVault()) : [] });
   else if (d.t === "restore" && RP.host) { const vault = loadVault(), r = RP.host.restore(vault, d, conn); try { localStorage.setItem("class:vault", JSON.stringify(vault)); } catch (e) {} send(conn, r); }
 }
-// 학급 보관함(수업 진행 화면과 같은 저장 공간): 학생 기록 묶음을 별명별로 보관
+// 학급 보관함(레이싱 수업·마을 TV와 같은 저장 공간): 학생 기록 묶음을 별명별로 보관
 const loadVault = () => Store.load("class:vault", {});
 function gotBundle(d) {
   if (!d.pid || !d.meta || d.meta.id !== d.pid) return;
@@ -776,7 +777,7 @@ function finish(win) {
   setTimeout(() => { if (game.phase === "end") showSummary(); }, win ? 5200 : 5600);
   paint();
 }
-// 학급 결과(수업 진행 화면의 📊)에 '보스 레이드' 한 판으로 더함
+// 학급 결과(📈 결과판·레이싱 수업의 📊)에 '보스 레이드' 한 판으로 더함
 function saveRaid() {
   const rows = [...game.per.values()].map(s => ({ pid: s.pid, name: s.name, grade: s.grade, ft: 0, cut: true, right: s.right, n: s.n, items: s.items.slice(0, 60) }));
   if (!rows.length) return;
@@ -842,7 +843,7 @@ function setupHTML() {
       <div style="font-weight:900;margin-top:10px">👥 들어온 학생 ${on.length}/${MAX}명</div>
       ${on.length ? `<div class="kids">${on.map(s => `<div class="kid"><span class="em">${s.emoji}</span>${esc(s.name)}</div>`).join("")}</div>` : `<p class="muted">학생이 들어오기를 기다리는 중… 들어오면 보스 앞에 캐릭터가 나타나요.</p>`}
       <div class="row"><button class="btn primary big" id="go" ${on.length ? "" : "disabled"}>⚔️ 레이드 시작! (${on.length}명 · ${cfg.min}분)</button><button class="btn" id="close">🚪 방 닫기</button></div></div>`; }
-  return `<a href="index.html">← 🏫 선생님 본부</a> · <a href="class.html">🏫 수업 진행 화면</a> · <a href="../play/raid.html?preview=1" target="_blank">📱 학생 화면 미리 보기</a>
+  return `${window.TeacherNav ? TeacherNav.html("raid") : `<a href="index.html">← 🏫 선생님 본부</a>`}<a href="../play/raid.html?preview=1" target="_blank" class="muted" style="font-size:.88rem">👀 학생 화면 미리 보기</a>
     <h1>🐉 보스 레이드 <small>우리 반이 함께 문제를 맞혀 보스를 물리쳐요</small></h1>
     <div class="cols">${left}${right}</div>`;
 }
@@ -851,7 +852,7 @@ function paint() {
   $("setup").classList.toggle("on", game.phase === "setup");
   $("rtCode").textContent = room.code || "----"; $("rtN").textContent = `👥 ${slots.filter(s => s.on).length}명`;
   if (game.phase !== "setup") return;
-  const card = $("setupCard"), sc = card.scrollTop; card.innerHTML = setupHTML(); card.scrollTop = sc;
+  const card = $("setupCard"), sc = card.scrollTop; card.innerHTML = setupHTML(); card.scrollTop = sc; if (window.TeacherNav) TeacherNav.paintBk();
   const on = (id, f) => { const e = $(id); if (e) e.onclick = f; };
   on("open", () => openRoom()); on("close", closeRoom); on("go", startRaid);
   const sel = $("cSet"); if (sel) sel.onchange = () => setCfg("set", sel.value);
@@ -872,7 +873,7 @@ function showSummary() {
       <div class="stat">🔥 최고 콤보<b>${game.best}</b></div><div class="stat">💚 복습 성공<b>${game.rev}</b></div><div class="stat">⏱️ 걸린 시간<b>${Math.floor(used / 60)}:${String(used % 60).padStart(2, "0")}</b></div></div>
     <h2 style="font-size:1.1rem;margin:6px 0">❗ 많이 틀린 문제 — 함께 다시 짚어 봐요</h2>
     ${qs.length ? `<table><tr><th>문제</th><th>정답</th><th>많이 고른 틀린 답</th><th class="num">틀림/푼 수</th></tr>${qs.map(q => `<tr><td>${esc(q.q)}</td><td><b>${esc(q.a)}</b></td><td class="muted">${esc(topW(q))}</td><td class="num"><span class="${q.wrong / q.n >= 0.4 ? "hot" : ""}">${q.wrong}/${q.n}</span></td></tr>`).join("")}</table>` : `<p class="muted">틀린 문제가 없어요! 👏</p>`}
-    <p class="muted">개인 순위는 보여 주지 않아요. 학생별 기록은 <b>🏫 수업 진행 화면 → 📊 학급 결과</b>에 별명으로 저장됐어요. 틀린 문제는 학생마다 복습 노트에 들어가 다음 게임에 다시 나와요.</p>
+    <p class="muted">개인 순위는 보여 주지 않아요. 학생별 기록은 <b>📈 결과판</b>에 별명으로 저장됐어요. 틀린 문제는 학생마다 복습 노트에 들어가 다음 게임에 다시 나와요.</p>
     <div class="row"><button class="btn primary big" id="again">🔁 한 번 더 (같은 방)</button><a class="btn" href="class.html?tab=res" target="_blank">📊 학급 결과 보기</a></div>`;
   $("summary").classList.add("on");
   $("again").onclick = againRaid;

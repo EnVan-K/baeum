@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>학급 보관함·백업 · 선생님 본부</title>
+<link rel="stylesheet" href="../shared/common.css">
+<style>
+  body { margin: 0; }
+  .wrap { max-width: 1280px; }
+  h1 { margin: 6px 0 2px; font-size: 1.6rem; }
+  .tabs { display: flex; gap: 6px; margin: 12px 0; flex-wrap: wrap; }
+  .tabs button { border: 2px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 99px; padding: 8px 16px; font: inherit; font-weight: 800; cursor: pointer; }
+  .tabs button.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .grid { display: grid; grid-template-columns: 340px 1fr; gap: 14px; align-items: start; }
+  .lab { font-weight: 800; margin: 12px 0 6px; font-size: .92rem; }
+  .lab:first-child { margin-top: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { border: 2px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 99px; padding: 6px 12px; font: inherit; font-weight: 800; cursor: pointer; }
+  .chip.on { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+  .chip:disabled { opacity: .5; cursor: not-allowed; }
+  select { font: inherit; border: 2px solid var(--line); border-radius: 10px; padding: 8px; background: var(--panel); color: var(--ink); width: 100%; }
+  .code { text-align: center; background: var(--soft); border-radius: 16px; padding: 12px; }
+  .code b { display: block; font-size: 4rem; letter-spacing: .12em; line-height: 1.1; }
+  .qr { background: #fff; border-radius: 14px; padding: 10px; margin: 10px auto 0; width: min(280px, 100%); }
+  .qr svg { width: 100%; height: auto; display: block; }
+  .url { font-size: .78rem; word-break: break-all; color: var(--muted); margin-top: 6px; }
+  .note { background: #fff6dc; color: #6b5200; border-radius: 12px; padding: 8px 10px; font-size: .84rem; margin-top: 10px; }
+  .err { background: #fff1f1; color: #b03030; border-radius: 12px; padding: 8px 10px; font-weight: 700; margin-top: 10px; }
+  .kids { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px; }
+  .kid { display: flex; align-items: center; gap: 6px; background: var(--soft); border-radius: 12px; padding: 7px 10px; font-weight: 800; font-size: .9rem; border: 2px solid transparent; }
+  .kid .em { font-size: 1.3rem; } .kid small { margin-left: auto; color: var(--muted); font-weight: 700; font-size: .75rem; white-space: nowrap; }
+  .kid.g1 { border-color: #7fb2ff; } .kid.g2 { border-color: #ffb36b; } .kid.tog { cursor: pointer; }
+  .kid.off { opacity: .45; }
+  .bar2 { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 10px 0; }
+  .count { font-size: 1.3rem; font-weight: 900; }
+  .board { display: grid; gap: 4px; }
+  .brow { display: grid; grid-template-columns: 44px minmax(120px, 220px) 1fr 120px 80px; gap: 8px; align-items: center; background: var(--soft); border-radius: 10px; padding: 5px 10px; font-weight: 800; }
+  .brow .rk { font-size: 1.2rem; text-align: center; } .brow .tr { height: 14px; background: var(--line); border-radius: 99px; overflow: hidden; }
+  .brow .tr i { display: block; height: 100%; background: linear-gradient(90deg, #4f8cff, #3fc46a); border-radius: 99px; transition: width .45s linear; }
+  .brow.done .tr i { background: linear-gradient(90deg, #ffcf3f, #ff9a3f); }
+  .brow.lost { opacity: .45; }
+  .brow small { color: var(--muted); font-weight: 700; }
+  .big1 { font-size: 1.6rem; font-weight: 900; text-align: center; margin: 6px 0 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  th { background: var(--soft); position: sticky; top: 0; }
+  td.num, th.num { text-align: right; }
+  .pct { display: inline-block; min-width: 46px; text-align: right; font-weight: 800; }
+  .hot { color: var(--bad); }
+  .scroll { max-height: 60vh; overflow: auto; border: 1px solid var(--line); border-radius: 12px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .mini { border: 0; background: none; cursor: pointer; font: inherit; padding: 4px 6px; border-radius: 8px; }
+  .mini:hover { background: var(--soft); }
+  .pill { display: inline-block; font-size: .75rem; background: #ffe9c9; color: #7a4a00; border-radius: 6px; padding: 1px 6px; font-weight: 800; }
+  .tv .wrap { max-width: none; } .tv .brow { font-size: 1.25rem; padding: 8px 14px; } .tv .brow .tr { height: 20px; }
+  @media (max-width: 900px) { .scroll table { min-width: 620px; } .grid, .two { grid-template-columns: 1fr; } .brow { grid-template-columns: 34px 1fr 1fr 90px; } .brow .sc { display: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🗄️ 학급 보관함 · 백업 <span class="muted" style="font-size:1rem;font-weight:700">별명 기록 보관 · 비밀 숫자 다시 정하기 · 다른 컴퓨터로 옮기기 · 학기 말 정리</span></h1>
+  <div id="view"></div>
+</div>
+<script src="../shared/common.js"></script>
+<script src="../shared/racer-profile.js"></script>
+<script src="../shared/wallet.js"></script>
+<script src="../shared/teacher-nav.js" data-here="vault"></script>
+<script>
+(() => {
+const { Store } = window.Game, RP = window.RacerProfile;
+const $ = id => document.getElementById(id);
+const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let vault = Store.load("class:vault", {}) || {};
+let vaultErr = "";
+const saveVault = () => { try { localStorage.setItem("class:vault", JSON.stringify(vault)); vaultErr = ""; } catch (e) { vaultErr = "저장 공간이 가득 찼어요. 「💾 학급 전체 백업」을 한 뒤 아래 「🧹 학기 말 정리」로 오래 안 온 별명을 지워 주세요"; } };
+const today = new Date().toDateString();
+function vaultHTML() {
+  const vs = Object.values(vault).filter(v => v.meta).sort((a, b) => RP.nick(a.meta).localeCompare(RP.nick(b.meta), "ko"));
+  let fix = false; vs.forEach(v => { if (v.reset && !v.rcode) { v.rcode = RP.host.code(); fix = true; } }); if (fix) saveVault();   // 예전에 누른 '다시 정하기'에도 확인 숫자
+  const nLock = vs.filter(v => v.lock).length;
+  const cnt = {}; vs.forEach(v => { const n = RP.nick(v.meta); cnt[n] = (cnt[n] || 0) + 1; });
+  const when = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+  const W = window.Wallet, sm = v => W ? W.summary(v.data) : { coins: 0, today: 0, earned: 0, byGame: {} };
+  const by = g => Object.entries(g).map(([k, n]) => `${(W.GAME[k] || ["🎮"])[0]}${n}`).join(" ");
+  return `<div class="panel" style="margin-bottom:12px"><h2>🗄️ 학급 보관함 — 별명 ${vs.length}개</h2>
+      <p class="muted" style="margin:0">학생이 수업 방에 들어올 때와 완주할 때 <b>별명의 기록(코인·차고·배지·복습 노트)</b>이 이 컴퓨터에 자동으로 보관돼요. 실명은 없어요.<br>
+      · <b>🪙 코인</b>은 레이싱·레이드·마을·던전이 함께 쓰는 하나의 지갑이에요. 「🪙 내역」에서 어느 게임에서 얼마를 받고 썼는지 볼 수 있어요 (마을·레이드·던전 기록도 같은 보관함에 쌓여요).<br>
+      · <b>다른 기기</b>에서 이어 하기: 학생이 별명 화면의 「📥 선생님 방에서 내 별명 가져오기」를 누르고, 자기 별명과 비밀 숫자를 눌러요 (수업 방이 열려 있어야 해요).<br>
+      · <b>비밀 숫자를 잊었을 때</b>: 아래에서 「🔑 다시 정하기」를 누르면 <b>확인 숫자 4자리</b>가 나와요. 그 학생에게만 알려 주면, 학생이 「내 별명 가져오기」에서 확인 숫자를 넣고 새 비밀 숫자를 정해요. (다른 학생이 먼저 가져가지 못하게)<br>
+      · <b>🔒 잠김</b>: 누군가 비밀 숫자를 5번 틀린 별명이에요. 그 별명의 주인인지 확인하고 「풀기」를 눌러요.<br>
+      · <b>같은 별명</b>: 이미 보관함에 있는 별명과 같은 별명으로 다른 학생이 들어오면, 그 학생의 별명 <b>숫자만</b> 저절로 바뀌고 학생 화면에 새 별명을 알려 줘요 (기록은 그대로).</p>
+      ${vaultErr ? `<div class="err">⚠️ ${vaultErr}</div>` : ""}
+</div>
+    ${backupHTML()}
+    ${nLock ? `<div class="panel" style="background:#fff4f2;border:1px solid #f3c2bb">🔒 잠긴 별명 <b>${nLock}개</b> — 누군가 비밀 숫자를 여러 번 틀렸어요. 별명 주인에게 확인한 뒤 풀어 주세요. ${nLock > 1 ? `<button class="mini" id="unlockAll">모두 풀기</button>` : ""}</div>` : ""}
+    <div class="panel">${vs.length ? `<div class="scroll"><table><tr><th>별명</th><th>학년</th><th class="num" title="지금 가진 코인">🪙 지금</th><th title="마지막으로 보관된 때까지 오늘 번 코인 (게임별)">오늘 번 코인</th><th class="num">지금까지 번</th><th>마지막 보관</th><th>비밀 숫자</th><th></th></tr>
+      ${vs.map(v => `<tr><td>${RP.emojiOf(v.meta.ani)} <b>${esc(RP.nick(v.meta))}</b>${cnt[RP.nick(v.meta)] > 1 ? ` <span class="pill" title="보관함에 같은 별명이 있어요. 별명 주인이 들어오면 숫자가 저절로 바뀌어요">⚠️ 같은 별명</span>` : ""}${v.lock ? ` <span class="pill" style="background:#ffe9e7;color:#b3261e">🔒 잠김</span> <button class="mini" data-unlock="${esc(v.pid)}">풀기</button>` : ""}</td><td>${v.meta.grade || "-"}학년</td>${(S => `<td class="num"><b>${S.coins}</b></td><td>${S.today ? `+${S.today} <small class="muted">${by(S.byGame)}</small>` : "-"}</td><td class="num">${S.earned}</td>`)(sm(v))}<td>${when(v.at)} <button class="mini" data-wlog="${esc(v.pid)}" title="코인 받은·쓴 내역">🪙 내역</button></td>
+        <td>${v.reset ? `<span class="pill">🔑 확인 숫자 <b style="font-size:1.15em;letter-spacing:2px">${esc(v.rcode || "")}</b></span> <button class="mini" data-unreset="${esc(v.pid)}">취소</button>` : `<button class="btn" data-reset="${esc(v.pid)}">🔑 다시 정하기</button>`}</td>
+        <td><button class="mini" data-del="${esc(v.pid)}" title="보관함에서 지우기">🗑</button></td></tr>`).join("")}</table></div>`
+      : `<p class="muted">아직 보관된 별명이 없어요. 수업 방을 열고 학생이 들어오면 자동으로 쌓여요.</p>`}</div>
+    ${cleanHTML(vs)}`;
+}
+// ───── 💾 학급 백업 · 🧹 학기 말 정리 ─────
+const BK = window.Game.Backup;
+let oldDays = 60, oldSel = new Set();
+const ago = t => { if (!t) return "한 번도 안 했어요"; const d = Math.floor((Date.now() - t) / 864e5); return d <= 0 ? "오늘" : d === 1 ? "어제" : `${d}일 전`; };
+const mb = n => n < 1048576 ? Math.max(1, Math.round(n / 1024)) + "KB" : (n / 1048576).toFixed(1) + "MB";
+function backupHTML() {
+  if (!BK) return "";
+  const s = BK.stats(), u = BK.usage(), p = Math.min(100, Math.round(u.all / u.limit * 100)), st = BK.state;
+  const auto = !BK.can() ? `<span class="muted">📁 자동 백업은 <b>크롬·엣지</b>에서만 돼요. 이 브라우저에서는 「💾 학급 전체 백업」을 가끔 눌러 주세요.</span>`
+    : st === "on" ? `<span>📁 자동 백업 <b style="color:var(--good)">켜짐</b> — 「${esc(BK.fileName)}」 파일에 기록이 바뀔 때마다 저장해요.</span> <button class="mini" data-bk="off">끄기</button>`
+    : st === "need" ? `<span>📁 자동 백업이 <b>쉬고 있어요</b>.</span> <button class="btn" data-bk="on">📁 다시 켜기</button>`
+    : `<button class="btn" data-bk="on">📁 자동 백업 켜기</button> <span class="muted">파일 하나를 골라 두면 기록이 바뀔 때마다 저절로 그 파일에 저장해요. (USB나 구글 드라이브·원드라이브 폴더에 두면 더 안전해요)</span>`;
+  return `<div class="panel" style="margin-bottom:12px"><h2>💾 학급 백업 · 다른 컴퓨터로 옮기기</h2>
+    <p class="muted" style="margin:0 0 8px">백업 파일 하나에 <b>학급 보관함(별명 ${s.nicks}개) · 지난 기록(${s.days}일) · 오늘 결과 · 선생님 문제 세트(${s.sets}개) · 수업 설정</b>이 모두 들어가요. 다른 컴퓨터에서 이 화면을 열고 「📂 백업 불러오기」를 누르면 그대로 이어서 써요. 불러오기는 <b>지우지 않고 합쳐요</b>(같은 별명은 더 최근 기록으로).</p>
+    <div class="bar2"><button class="btn" data-bk="save" style="background:#fff1c9">💾 학급 전체 백업 (파일로 저장)</button><button class="btn" data-bk="load">📂 백업 불러오기 (합치기)</button><input type="file" id="bkFile" accept=".json,application/json" style="display:none">
+      <span class="muted">마지막 백업: <b>${ago(BK.lastAt())}</b></span></div>
+    <div class="bar2">${auto}</div>
+    <div style="margin-top:6px"><small class="muted">이 컴퓨터 저장 공간 ${mb(u.all)} / 약 ${mb(u.limit)} (보관함 ${mb(u.by.vault || 0)} · 지난 기록 ${mb(u.by.history || 0)} · 이 컴퓨터로 게임한 별명 ${mb(u.by.players || 0)})</small>
+      <div style="height:10px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:4px"><i style="display:block;height:100%;width:${p}%;background:${p > 80 ? "var(--bad)" : p > 60 ? "#ffb02e" : "var(--good)"}"></i></div>
+      ${p > 70 ? `<div class="err">⚠️ 저장 공간이 ${p}% 찼어요. 백업한 뒤 아래 「🧹 학기 말 정리」로 오래 안 온 별명을 지워 주세요.</div>` : ""}</div></div>`;
+}
+function cleanHTML(vs) {
+  if (!vs.length) return "";
+  const cut = Date.now() - oldDays * 864e5, old = vs.filter(v => (v.at || 0) < cut);
+  oldSel = new Set([...oldSel].filter(pid => old.some(v => v.pid === pid)));
+  return `<div class="panel" style="margin-top:12px"><h2>🧹 학기 말 정리</h2>
+    <div class="bar2"><b>오래 안 온 별명</b> <select id="oldDays" style="width:auto">${[30, 60, 90, 180].map(d => `<option value="${d}" ${d === oldDays ? "selected" : ""}>${d}일 넘게</option>`).join("")}</select>
+      <span class="muted">${old.length ? `${old.length}개 — 지울 별명을 고르세요` : "없어요"}</span>
+      ${old.length ? `<button class="mini" id="oldAll">모두 고르기</button><button class="btn" id="oldDel" ${oldSel.size ? "" : "disabled"}>🗑 고른 ${oldSel.size}개 지우기</button>` : ""}</div>
+    ${old.length ? `<div class="kids">${old.map(v => `<label class="kid tog ${oldSel.has(v.pid) ? "" : "off"}"><input type="checkbox" data-old="${esc(v.pid)}" ${oldSel.has(v.pid) ? "checked" : ""}> ${RP.emojiOf(v.meta.ani)} ${esc(RP.nick(v.meta))}<small>${ago(v.at)}</small></label>`).join("")}</div>` : ""}
+    <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+    <div class="bar2"><b>🌱 새 학기 시작</b><span class="muted">백업 파일을 먼저 저장한 뒤, 이 컴퓨터의 <b>학급 보관함 · 지난 기록 · 오늘 결과</b>를 비워요. 문제 세트와 수업 설정은 남아요. 학생 기기 안의 기록은 그대로예요.</span><button class="btn" id="newTerm">🌱 새 학기 시작</button></div></div>`;
+}
+function bindBackup() {
+  if (!BK) return;
+  document.querySelectorAll("[data-bk]").forEach(b => b.onclick = async () => {
+    const k = b.dataset.bk;
+    if (k === "save") { BK.download(); render(); }
+    else if (k === "load") { const f = $("bkFile"); if (f) f.click();  }
+    else if (k === "on") { if (await BK.turnOn()) alert("📁 자동 백업을 켰어요. 이제 기록이 바뀌면 그 파일에 저절로 저장해요."); render(); }
+    else if (k === "off") { if (confirm("자동 백업을 끌까요? (이미 저장된 파일은 그대로 남아요)")) { await BK.turnOff(); render(); } }
+  });
+  const f = $("bkFile"); if (f) f.onchange = async e => { const file = e.target.files[0]; e.target.value = ""; if (!file) return;
+    try { const n = BK.merge(JSON.parse(await file.text())); vault = Store.load("class:vault", {});
+
+      alert(`불러왔어요!\n· 별명 ${n.nicks}개 (새로 오거나 더 최근 기록)\n· 지난 기록 ${n.days}일\n· 문제 세트 ${n.sets}개`); render(); }
+    catch (er) { alert("학급 백업 파일이 아니에요. (" + (er.message || "읽을 수 없어요") + ")"); } };
+  const od = $("oldDays"); if (od) od.onchange = () => { oldDays = +od.value; oldSel.clear(); render(); };
+  document.querySelectorAll("[data-old]").forEach(c => c.onchange = () => { c.checked ? oldSel.add(c.dataset.old) : oldSel.delete(c.dataset.old); render(); });
+  const oa = $("oldAll"); if (oa) oa.onclick = () => { const cut = Date.now() - oldDays * 864e5; Object.values(vault).forEach(v => { if (v.meta && (v.at || 0) < cut) oldSel.add(v.pid); }); render(); };
+  const del = $("oldDel"); if (del) del.onclick = () => { if (!oldSel.size || !confirm(`고른 별명 ${oldSel.size}개를 보관함에서 지울까요?\n지우기 전에 백업 파일을 먼저 저장해요. (학생 기기 안의 기록은 그대로예요)`)) return;
+    BK.download(); oldSel.forEach(pid => delete vault[pid]); oldSel.clear(); saveVault(); render(); };
+  const nt = $("newTerm"); if (nt) nt.onclick = () => {
+    if (!confirm("새 학기를 시작할까요?\n\n1) 먼저 지금까지의 모든 기록을 백업 파일로 저장하고\n2) 이 컴퓨터의 학급 보관함 · 지난 기록 · 오늘 결과를 비워요.\n\n문제 세트와 수업 설정은 남아요.")) return;
+    BK.download();
+    if (!confirm("백업 파일이 저장됐는지 확인하셨나요?\n「확인」을 누르면 보관함과 기록을 비워요. 되돌리려면 그 백업 파일을 불러와야 해요.")) return;
+    ["class:vault", "class:history", "class:results"].forEach(k => Store.clear(k)); vault = {}; render(); alert("🌱 새 학기 준비가 끝났어요."); };
+}
+if (BK) { BK.on(() => render()); }
+function render() { $("view").innerHTML = vaultHTML(); bind(); bindBackup(); }
+function bind() {
+  document.querySelectorAll("[data-reset]").forEach(b => b.onclick = () => { const v = vault[b.dataset.reset]; if (!v || !confirm(`「${RP.nick(v.meta)}」의 비밀 숫자를 다시 정하게 할까요?\n화면에 나오는 확인 숫자 4자리를 그 학생에게만 알려 주세요.\n학생이 「📥 선생님 방에서 내 별명 가져오기」에서 확인 숫자를 넣고 새 비밀 숫자를 정하면 끝나요.`)) return; v.reset = true; v.rcode = RP.host.code(); v.lock = false; v.bad = 0; saveVault(); render(); });
+  const ua = document.getElementById("unlockAll"); if (ua) ua.onclick = () => { if (!confirm("잠긴 별명을 모두 풀까요?")) return; Object.values(vault).forEach(v => { v.lock = false; v.bad = 0; }); saveVault(); render(); };
+  document.querySelectorAll("[data-unlock]").forEach(b => b.onclick = () => { const v = vault[b.dataset.unlock]; if (v) { v.lock = false; v.bad = 0; saveVault(); render(); } });
+  document.querySelectorAll("[data-unreset]").forEach(b => b.onclick = () => { const v = vault[b.dataset.unreset]; if (v) { v.reset = false; delete v.rcode; saveVault(); render(); } });
+  document.querySelectorAll("[data-wlog]").forEach(b => b.onclick = () => { const v = vault[b.dataset.wlog]; if (v && window.Wallet) Wallet.showSummary(`🪙 ${esc(RP.nick(v.meta))}의 코인 내역`, v.data, `<small>마지막 보관 ${new Date(v.at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })} 기준 · 학생 기기에는 그 뒤 기록이 더 있을 수 있어요</small>`); });
+  document.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { const v = vault[b.dataset.del]; if (!v || !confirm(`「${RP.nick(v.meta)}」를 보관함에서 지울까요? (학생 기기의 기록은 그대로예요)`)) return; delete vault[b.dataset.del]; saveVault(); render(); });
+}
+// 다른 탭(수업 화면·레이드 TV·마을 TV)이 보관함을 저장하면 여기도 새로 읽음
+addEventListener("storage", e => { if (e.key === "class:vault") { vault = Store.load("class:vault", {}) || {}; render(); } });
+window.__vault = { render, get vault() { return vault; } };
+render();
+})();
+</script>
+</body>
+</html>

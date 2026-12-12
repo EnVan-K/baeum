@@ -131,7 +131,7 @@ const URLQ = new URLSearchParams(location.search);
 const PREVIEW = URLQ.has("preview"), TV = !PREVIEW && !URLQ.has("room") && !URLQ.has("play"), PLAY = !PREVIEW && !TV;
 const PREFIX = "jdracer-kr-", MAXK = 30;
 const HUB_URL = "../index.html";   // 📒 나의 배움 포트폴리오(학생 홈)
-const DUNGEON_URL = "dungeon.html?room=", RACE_URL = "racer.html?room=", RAID_URL = "raid.html?room=", CLASS_URL = "../teacher/class.html", RAIDTV_URL = "../teacher/raid-tv.html", RES_URL = "../teacher/class.html?tab=res";
+const DUNGEON_URL = "dungeon.html?room=", RACE_URL = "racer.html?room=", RAID_URL = "raid.html?room=", CLASS_URL = "../teacher/class.html", RAIDTV_URL = "../teacher/raid-tv.html", RES_URL = "../teacher/report.html?p=1";
 let code = (URLQ.get("room") || "").replace(/\D/g, "").slice(0, 4);
 if (URLQ.has("room")) history.replaceState(null, "", location.pathname + "?play");
 if (PLAY && !code) code = sessionStorage.getItem("town:room") || "";
@@ -977,7 +977,10 @@ const tvState = { ok: 0, n: 0, rn: "", at: 0, feed: [] };
 const castAll = (d, except) => conns.forEach(k => { if (k.id !== except) send(k.conn, d); });
 const homeOf = pid => homes[pid] ? { pid, plot: homes[pid].plot, name: homes[pid].name, emoji: homes[pid].emoji, look: homes[pid].look } : null;
 const onlineList = () => [...conns.values()].filter(k => !k.dg).map(k => ({ idx: k.idx, pid: k.pid, name: k.name, emoji: k.emoji, ani: k.ani, plot: homes[k.pid] ? homes[k.pid].plot : -1, x: k.x, z: k.z, h: k.h }));
-function readDoors() {   // 같은 브라우저에서 연 레이싱·레이드 방 (수업 진행 화면 · 레이드 TV가 적어 둠)
+// 🏫 선생님 본부의 '지금 열린 방'에 보이도록 마을 방도 적어 둠 (레이싱·레이드와 같은 방식)
+function markTown(code) { try { const r = JSON.parse(localStorage.getItem("edu:rooms") || "{}"); if (code) r.town = { code, at: Date.now() }; else delete r.town; localStorage.setItem("edu:rooms", JSON.stringify(r)); } catch (e) {} }
+if (TV) { setInterval(() => { if (room.phase === "open" && room.code) markTown(room.code); }, 20000); addEventListener("pagehide", () => markTown(null)); }
+function readDoors() {   // 같은 브라우저에서 연 레이싱·레이드 방 (레이싱 수업 · 레이드 TV가 적어 둠)
   let r = {}; try { r = JSON.parse(localStorage.getItem("edu:rooms") || "{}"); } catch (e) {}
   const fresh = o => o && o.code && Date.now() - (o.at || 0) < 60000 ? o.code : null;
   return { race: fresh(r.race), raid: fresh(r.raid) };
@@ -998,7 +1001,7 @@ async function openRoom(tries = 0) {
   try { await loadPeer(); } catch (e) { room.phase = "off"; room.err = "연결 도구를 불러오지 못했어요 (인터넷 확인)"; return tvPaint(); }
   const keep = sessionStorage.getItem("town:code"), c = keep && tries < 4 ? keep : String(1000 + Math.floor(Math.random() * 9000));
   const peer = room.peer = new Peer(PREFIX + c, { debug: 0 });
-  peer.on("open", () => { room.code = c; room.phase = "open"; sessionStorage.setItem("town:code", c); tvState.rn = sessionStorage.getItem("town:rn") || ("t" + Date.now().toString(36)); sessionStorage.setItem("town:rn", tvState.rn); tvState.at = Date.now(); syncDoors(); tvPaint(); });
+  peer.on("open", () => { room.code = c; room.phase = "open"; markTown(c); sessionStorage.setItem("town:code", c); tvState.rn = sessionStorage.getItem("town:rn") || ("t" + Date.now().toString(36)); sessionStorage.setItem("town:rn", tvState.rn); tvState.at = Date.now(); syncDoors(); tvPaint(); });
   peer.on("connection", conn => { conn.on("data", d => onData(conn, d)); conn.on("close", () => drop(conn.peer)); conn.on("error", () => drop(conn.peer)); });
   peer.on("error", e => {
     if (e.type === "unavailable-id" && tries < 8) { peer.destroy(); setTimeout(() => openRoom(tries + 1), keep && tries < 4 ? 1500 : 0); return; }
@@ -1011,7 +1014,7 @@ function closeRoom(ask = true) {
   window.KeepAwake && KeepAwake.off();
   sessionStorage.removeItem("town:code"); sessionStorage.removeItem("town:rn"); castAll({ t: "bye" });
   const pr = room.peer; setTimeout(() => { try { pr.destroy(); } catch (e) {} }, 400);
-  room.peer = null; room.phase = "off"; room.code = ""; conns.clear(); [...others.keys()].forEach(removeOther); tvPaint();
+  room.peer = null; room.phase = "off"; room.code = ""; markTown(null); conns.clear(); [...others.keys()].forEach(removeOther); tvPaint();
 }
 function drop(id) {
   const k = conns.get(id); if (!k) return; conns.delete(id);
@@ -1089,7 +1092,7 @@ function gotBundle(d) {
   vault[d.pid] = (window.RacerProfile.host ? window.RacerProfile.host.keep : (o, e) => e)(old, { pid: d.pid, meta: d.meta, data: d.data || {}, at: d.at || Date.now(), reset: !!reset });
   try { localStorage.setItem("class:vault", JSON.stringify(vault)); } catch (e) {}
 }
-// 학급 결과(수업 진행 화면의 📊)에 '배움 마을' 한 번으로 — 답할 때마다 바로 적어 둠(탭을 그냥 닫아도 남게)
+// 학급 결과(📈 결과판)에 '배움 마을' 한 번으로 — 답할 때마다 바로 적어 둠(탭을 그냥 닫아도 남게)
 function gotAns(k, d) {
   const it = Array.isArray(d.it) ? d.it.slice(0, 6).map((x, i) => i === 3 ? (x ? 1 : 0) : clean(x).slice(0, 120)) : null, ok = !!d.ok;
   if (!it || !tvState.rn) return;
@@ -1148,8 +1151,8 @@ function tvPaint() {
   $("counter").textContent = `🏡 배움 마을 · 지금 ${on.length}명${nDg ? ` (⚔️ 던전 ${nDg})` : ""}${room.phase === "open" ? ` · 오늘 우리 반 정답 ${tvState.ok}개` : ""}`;
   const dd = `<div id="doors">${doors.race ? `<span class="door open">🏁 레이싱 문 열림 · ${doors.race}번</span>` : `<span class="door">🏁 레이싱 문 닫힘</span>`}${doors.raid ? `<span class="door open">🐉 보스 동굴 열림 · ${doors.raid}번</span>` : `<span class="door">🐉 보스 동굴 닫힘</span>`}</div>`;
   const tools = `<a class="tb" href="../teacher/index.html" target="_blank" title="새 탭에서 선생님 본부">🏫 본부</a><button class="tb" id="tFull">⛶ 크게</button><button class="tb" id="tCam">${tvCam === "all" ? "🎥 친구 따라가기" : "🎥 마을 전체 보기"}</button>
-    <a class="tb" href="${CLASS_URL}" target="_blank" title="새 탭에서 수업 진행 화면 → 수업 방을 열면 마을의 레이싱 문이 열려요">🏁 레이싱 방 열기</a><a class="tb" href="${RAIDTV_URL}" target="_blank" title="새 탭에서 레이드 TV → 방을 열면 보스 동굴이 열려요">🐉 보스 레이드 열기</a>
-    <a class="tb" href="${RES_URL}" target="_blank">📊 학급 결과</a>${room.phase === "open" ? `<button class="tb" id="tClose">🚪 마을 방 닫기</button>` : ""}${dd}`;
+    <a class="tb" href="${CLASS_URL}" target="_blank" title="새 탭에서 레이싱 수업 → 수업 방을 열면 마을의 레이싱 문이 열려요">🏁 레이싱 방 열기</a><a class="tb" href="${RAIDTV_URL}" target="_blank" title="새 탭에서 레이드 TV → 방을 열면 보스 동굴이 열려요">🐉 보스 레이드 열기</a>
+    <a class="tb" href="${RES_URL}" target="_blank">📈 결과판</a>${room.phase === "open" ? `<button class="tb" id="tClose">🚪 마을 방 닫기</button>` : ""}${dd}`;
   if ($("tvTools").dataset.h !== tools) { $("tvTools").dataset.h = tools; $("tvTools").innerHTML = tools;
     $("tFull").onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); };
     $("tCam").onclick = () => { tvCam = tvCam === "all" ? "tour" : "all"; tourT = 0; tvPaint(); };
