@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>정답 레이싱 수업 · 선생님 본부</title>
+<link rel="stylesheet" href="../shared/common.css">
+<style>
+  body { margin: 0; }
+  .wrap { max-width: 1280px; }
+  h1 { margin: 6px 0 2px; font-size: 1.6rem; }
+  .tabs { display: flex; gap: 6px; margin: 12px 0; flex-wrap: wrap; }
+  .tabs button { border: 2px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 99px; padding: 8px 16px; font: inherit; font-weight: 800; cursor: pointer; }
+  .tabs button.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .grid { display: grid; grid-template-columns: 340px 1fr; gap: 14px; align-items: start; }
+  .lab { font-weight: 800; margin: 12px 0 6px; font-size: .92rem; }
+  .lab:first-child { margin-top: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { border: 2px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 99px; padding: 6px 12px; font: inherit; font-weight: 800; cursor: pointer; }
+  .chip.on { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+  .chip:disabled { opacity: .5; cursor: not-allowed; }
+  select { font: inherit; border: 2px solid var(--line); border-radius: 10px; padding: 8px; background: var(--panel); color: var(--ink); width: 100%; }
+  .code { text-align: center; background: var(--soft); border-radius: 16px; padding: 12px; }
+  .code b { display: block; font-size: 4rem; letter-spacing: .12em; line-height: 1.1; }
+  .qr { background: #fff; border-radius: 14px; padding: 10px; margin: 10px auto 0; width: min(280px, 100%); }
+  .qr svg { width: 100%; height: auto; display: block; }
+  .url { font-size: .78rem; word-break: break-all; color: var(--muted); margin-top: 6px; }
+  .note { background: #fff6dc; color: #6b5200; border-radius: 12px; padding: 8px 10px; font-size: .84rem; margin-top: 10px; }
+  .err { background: #fff1f1; color: #b03030; border-radius: 12px; padding: 8px 10px; font-weight: 700; margin-top: 10px; }
+  .kids { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px; }
+  .kid { display: flex; align-items: center; gap: 6px; background: var(--soft); border-radius: 12px; padding: 7px 10px; font-weight: 800; font-size: .9rem; border: 2px solid transparent; }
+  .kid .em { font-size: 1.3rem; } .kid small { margin-left: auto; color: var(--muted); font-weight: 700; font-size: .75rem; white-space: nowrap; }
+  .kid.g1 { border-color: #7fb2ff; } .kid.g2 { border-color: #ffb36b; } .kid.tog { cursor: pointer; }
+  .kid.off { opacity: .45; }
+  .bar2 { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 10px 0; }
+  .count { font-size: 1.3rem; font-weight: 900; }
+  .board { display: grid; gap: 4px; }
+  .brow { display: grid; grid-template-columns: 44px minmax(120px, 220px) 1fr 120px 80px; gap: 8px; align-items: center; background: var(--soft); border-radius: 10px; padding: 5px 10px; font-weight: 800; }
+  .brow .rk { font-size: 1.2rem; text-align: center; } .brow .tr { height: 14px; background: var(--line); border-radius: 99px; overflow: hidden; }
+  .brow .tr i { display: block; height: 100%; background: linear-gradient(90deg, #4f8cff, #3fc46a); border-radius: 99px; transition: width .45s linear; }
+  .brow.done .tr i { background: linear-gradient(90deg, #ffcf3f, #ff9a3f); }
+  .brow.lost { opacity: .45; }
+  .brow small { color: var(--muted); font-weight: 700; }
+  .big1 { font-size: 1.6rem; font-weight: 900; text-align: center; margin: 6px 0 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  th { background: var(--soft); position: sticky; top: 0; }
+  td.num, th.num { text-align: right; }
+  .pct { display: inline-block; min-width: 46px; text-align: right; font-weight: 800; }
+  .hot { color: var(--bad); }
+  .scroll { max-height: 60vh; overflow: auto; border: 1px solid var(--line); border-radius: 12px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .mini { border: 0; background: none; cursor: pointer; font: inherit; padding: 4px 6px; border-radius: 8px; }
+  .mini:hover { background: var(--soft); }
+  .pill { display: inline-block; font-size: .75rem; background: #ffe9c9; color: #7a4a00; border-radius: 6px; padding: 1px 6px; font-weight: 800; }
+  .tv .wrap { max-width: none; } .tv .brow { font-size: 1.25rem; padding: 8px 14px; } .tv .brow .tr { height: 20px; }
+  @media (max-width: 900px) { .scroll table { min-width: 620px; } .grid, .two { grid-template-columns: 1fr; } .brow { grid-template-columns: 34px 1fr 1fr 90px; } .brow .sc { display: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a href="index.html" class="muted">← 🏫 선생님 본부</a> · <a href="sets.html" class="muted">📚 선생님 문제 세트</a> · <a href="report.html" class="muted">📈 통합 결과판</a> · <a href="../play/racer.html?preview=1" class="muted" target="_blank">🏁 게임 미리 해 보기</a> · <a href="raid-tv.html" class="muted">🐉 보스 레이드 (TV)</a>
+  <h1>🏁 정답 레이싱 수업 <span class="muted" style="font-size:1rem;font-weight:700">선생님은 진행만, 학생은 QR로 들어와 달려요</span></h1>
+  <div class="tabs" id="tabs">
+    <button data-t="run" class="on">🚦 수업</button>
+    <button data-t="res">📊 학급 결과</button>
+    <button data-t="vault">🗄️ 학급 보관함</button>
+    <button data-t="help">❔ 쓰는 법</button>
+    <button id="tvBtn" style="margin-left:auto">🖥️ 크게 보기</button>
+  </div>
+  <div id="view"></div>
+</div>
+<script src="../shared/common.js"></script>
+<script src="../shared/racer-profile.js"></script>
+<script src="../shared/wallet.js"></script>
+<script src="../shared/qformat.js"></script>
+<script src="../shared/questions.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script type="module">
+const { Store } = window.Game, RP = window.RacerProfile;
+const $ = id => document.getElementById(id);
+const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const clean = t => String(t ?? "").replace(/</g, "＜").replace(/>/g, "＞").trim();
+const fmt = t => { const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s.toFixed(1).padStart(4, "0")}`; };
+const MAX = 30, PREFIX = "jdracer-kr-", N = 1600, LAPS = 3;   // N·LAPS: 레이싱과 같은 값(진행 막대 계산용)
+const TRACKS = { meadow: ["🌳", "초록 언덕"], beach: ["🏖️", "햇살 해변"], snow: ["❄️", "눈꽃 마을"], sunset: ["🍁", "노을 단풍길"] };
+const ST = { lobby: "대기", race: "달리는 중", result: "결과 보는 중", wait: "다음 판" };
+
+// ───── 저장 ─────
+// class:cfg 수업 설정 · class:vault 학급 보관함(별명별 기록 묶음) · class:results 오늘 결과
+const cfg = Object.assign({ set: "none", grade: 3, track: "meadow", mode: "all", play: "lane", k: "auto", neg: "auto", gap: 10 }, Store.load("class:cfg", {}));
+const GAPS = [8, 10, 15, 20];   // 문제 간격(초)
+const saveCfg = () => Store.save("class:cfg", cfg);
+let vault = Store.load("class:vault", {});
+let vaultErr = "";
+const saveVault = () => { try { localStorage.setItem("class:vault", JSON.stringify(vault)); vaultErr = ""; } catch (e) { vaultErr = "저장 공간이 가득 찼어요. 「💾 학급 전체 백업」을 한 뒤 아래 「🧹 학기 말 정리」로 오래 안 온 별명을 지워 주세요"; } };
+const today = new Date().toDateString();
+let results = (window.Game.classResults ? window.Game.classResults() : ((R0 => R0 && R0.day === today ? R0 : { day: today, races: [], kids: {}, qs: {} })(Store.load("class:results", null))));   // 지난날 결과는 class:history 로 옮겨 쌓임 (📊 통합 결과판)
+const saveResults = () => Store.save("class:results", results);
+
+// 문제 세트
+const QF = window.QF;
+const validQ = q => !QF.check(QF.norm(q));
+const SETS = Store.load("edu:sets", []).filter(s => Array.isArray(s.qs) && s.qs.filter(validQ).length >= 3);
+// 게임 방식: 🛣️ 차선 · 📝 고르기 · ✏️ 빈칸 (세트에 그 모드에 쓸 문항이 있어야 함)
+const PLAYS = { lane: ["🛣️", "차선 고르기", "길 위 2~3개 차선 중 정답 차선으로"], pop: ["📝", "문제 팝업", "문제가 뜨면 2~5개 보기 중 고르기 · 푸는 동안 자동 주행"], blank: ["✏️", "빈칸 채우기", "답을 직접 적기 · 1~2학년은 글자 카드"] };
+const kindCount = () => { const s = SETS.find(x => x.id === cfg.set), qs = s ? s.qs.filter(validQ).map(QF.norm) : [...window.QUESTION_BANK, ...(window.BLANK_BANK || [])].map(QF.norm);
+  const b = qs.filter(q => QF.kind(q) === "blank").length; return { pick: qs.length - b, blank: b, stmt: qs.filter(q => QF.kind(q) === "stmt").length }; };
+const playOK = p => { const n = kindCount(); return p === "blank" ? n.blank >= 1 : n.pick >= 1; };
+const rules = () => ({ play: playOK(cfg.play) ? cfg.play : playOK("lane") ? "lane" : "blank", k: cfg.k, neg: cfg.neg, gap: +cfg.gap || 10 });
+const SOLO = () => cfg.mode === "solo";   // 🏃 각자 연습: 학생마다 컴퓨터 카트와 원할 때 달리고, 결과만 모음
+if (cfg.set !== "none" && !SETS.some(s => s.id === cfg.set)) cfg.set = "none";
+const setPayload = () => { const s = SETS.find(x => x.id === cfg.set); return s ? { id: s.id, title: s.title, subject: s.subject, updated: s.updated, qs: s.qs.filter(validQ).map(q => QF.pack(Object.assign(QF.norm(q), { id: q.id }))) } : null; };
+const setName = () => { const s = SETS.find(x => x.id === cfg.set); return s ? `📚 ${esc(s.title)}` : "📘 기본 문제"; };
+
+// ───── 방 ─────
+const room = { peer: null, code: "", phase: "off", err: "", conns: new Map() };
+const kids = new Map();   // 연결 id → { id, pid, name, emoji, look, grade, st, g, s(마지막 위치), conn }
+let race = null;          // { rn, list, ids, at, ended, res: Map }
+let rn = 0, tab = "run", tv = false;
+
+// 마을(배움 마을 TV)이 "지금 열린 레이싱·레이드 방"을 알 수 있게 같은 브라우저 저장 공간에 적어 둠 (20초마다 살아 있다고 표시)
+function markRoom(k, code) { try { const r = JSON.parse(localStorage.getItem("edu:rooms") || "{}"); if (code) r[k] = { code, at: Date.now() }; else delete r[k]; localStorage.setItem("edu:rooms", JSON.stringify(r)); } catch (e) {} }
+setInterval(() => { if (room.phase === "open" && room.code) markRoom("race", room.code); }, 20000);
+addEventListener("pagehide", () => markRoom("race", null));
+async function openRoom(tries = 0) {
+  window.KeepAwake && KeepAwake.on();
+  room.phase = "connecting"; room.err = ""; render();
+  let Peer; try { Peer = (await import("https://cdn.jsdelivr.net/npm/peerjs@1.5.4/+esm")).Peer; } catch (e) { room.phase = "off"; room.err = "연결 도구를 불러오지 못했어요 (인터넷 확인)"; return render(); }
+  // 새로 고침해도 같은 방 번호로 다시 열어 학생들이 자동으로 다시 들어오게 함
+  const keep = sessionStorage.getItem("class:code"), code = keep && tries < 4 ? keep : String(1000 + Math.floor(Math.random() * 9000));
+  const peer = room.peer = new Peer(PREFIX + code, { debug: 0 });
+  peer.on("open", () => { room.code = code; room.phase = "open"; sessionStorage.setItem("class:code", code); markRoom("race", code); render(); });
+  peer.on("connection", conn => {
+    room.conns.set(conn.peer, conn);
+    conn.on("data", d => onData(conn, d));
+    conn.on("close", () => drop(conn.peer));
+    conn.on("error", () => drop(conn.peer));
+  });
+  peer.on("error", e => {
+    if (e.type === "unavailable-id" && tries < 8) { peer.destroy(); setTimeout(() => openRoom(tries + 1), keep && tries < 4 ? 1500 : 0); return; }
+    if (room.phase !== "open") { room.phase = "off"; room.err = "방을 열지 못했어요 (인터넷·학교 방화벽 확인)"; render(); }
+  });
+  peer.on("disconnected", () => { if (!peer.destroyed) peer.reconnect(); });
+}
+function closeRoom() {
+  if (!confirm("수업 방을 닫을까요? 들어온 학생들의 연결이 끊겨요.")) return;
+  window.KeepAwake && KeepAwake.off();
+  sessionStorage.removeItem("class:code"); markRoom("race", null);
+  castAll({ t: "bye" });
+  const pr = room.peer; setTimeout(() => { try { pr.destroy(); } catch (e) {} }, 400);   // 학생에게 '방 닫힘'을 알린 뒤 끊음
+  room.peer = null; room.phase = "off"; room.code = ""; room.conns.clear(); kids.clear(); race = null; render();
+}
+const send = (conn, d) => { if (conn && conn.open) try { conn.send(d); } catch (e) {} };
+const castAll = d => kids.forEach(k => send(k.conn, d));
+let lobbyT = 0;
+function lobbyCast() {   // 여러 명이 한꺼번에 들어와도 0.3초에 한 번만 보냄
+  if (lobbyT) return;
+  lobbyT = setTimeout(() => { lobbyT = 0; castAll({ t: "lobby", players: [...kids.values()].map(k => ({ id: k.id, name: k.name, look: k.look, st: k.st, g: cfg.mode === "two" ? k.g : 0 })) }); render(); }, 300);
+}
+function drop(id) {
+  room.conns.delete(id);
+  if (!kids.has(id)) return;
+  kids.delete(id); lobbyCast();
+}
+const welcome = k => ({ t: "welcome", cls: true, solo: SOLO(), max: MAX, grade: cfg.grade, track: cfg.track, code: room.code, you: k.id, set: setPayload(), rules: rules() });
+function onData(conn, d) {
+  if (!d || typeof d !== "object") return;
+  const k = kids.get(conn.peer);
+  if (d.t === "hello") {
+    for (const o of kids.values()) if (d.pid && o.pid === d.pid && o.id !== conn.peer) { send(o.conn, { t: "dup" }); const oc = o.conn; setTimeout(() => { try { oc.close(); } catch (e) {} }, 300); kids.delete(o.id); }   // 같은 별명이 다시 들어옴(새로 고침·다른 기기) → 예전 연결은 끝냄(서로 밀어내기 반복 막기)
+    if (kids.size >= MAX) { send(conn, { t: "full", max: MAX }); setTimeout(() => conn.close(), 500); return; }
+    let name = clean(d.name || "친구").slice(0, 14);
+    const cl = RP.host && RP.host.clash(vault, String(d.pid || ""), name, [...kids.values()]);   // 보관함·방에 같은 별명의 다른 학생 → 숫자만 바꾸게
+    if (cl) { name = cl.name; send(conn, { t: "renum", num: cl.num, name: cl.name, sync: cl.sync || 0 }); }
+    if ([...kids.values()].some(o => o.name === name)) name = name + "·" + (2 + [...kids.values()].filter(o => o.name.startsWith(name)).length);
+    const g1 = [...kids.values()].filter(o => o.g === 1).length, g2 = kids.size - g1;
+    kids.set(conn.peer, { id: conn.peer, pid: String(d.pid || conn.peer).slice(0, 40), name, emoji: String(d.emoji || "🙂").slice(0, 4), look: d.look || {}, grade: +d.grade || 0, st: race && !race.ended ? "wait" : "lobby", g: g1 <= g2 ? 1 : 2, conn, at: Date.now() });
+    send(conn, welcome(kids.get(conn.peer))); lobbyCast();
+  } else if (d.t === "s" && k) { if (race && d.rn === race.rn) k.s = d; }
+  else if (d.t === "st" && k) { k.st = d.st; lobbyCast(); }
+  else if (d.t === "res" && k) { if (d.solo) gotSolo(k, d); else gotResult(k, d); }
+  else if (d.t === "bundle") gotBundle(d);
+  else if (d.t === "vlist") send(conn, { t: "vlist", list: RP.host ? RP.host.vlist(vault) : [] });
+  else if (d.t === "restore" && RP.host) { const r = RP.host.restore(vault, d, conn); saveVault(); if (tab === "vault") render(); send(conn, r); }   // 별명마다 틀린 횟수 · 다시 정하기는 확인 숫자
+}
+// 학급 보관함: 학생이 들어올 때·완주할 때 보내는 기록 묶음을 별명별로 보관
+function gotBundle(d) {
+  if (!d.pid || !d.meta || d.meta.id !== d.pid) return;
+  const old = vault[d.pid];
+  const reset = old && old.reset && d.meta.pin === old.meta.pin;   // 새 비밀 숫자를 정하면 '다시 정하기'가 풀림
+  vault[d.pid] = (RP.host ? RP.host.keep : (o, e) => e)(old, { pid: d.pid, meta: d.meta, data: d.data || {}, at: d.at || Date.now(), reset: !!reset });
+  saveVault(); if (tab === "vault") render();
+}
+
+// 각자 연습 결과: 한 번 달릴 때마다 오늘 결과에 더함
+function gotSolo(k, d) {
+  if (!SOLO()) return;
+  const rec = { rn: "s" + Date.now().toString(36) + String(k.id).slice(-3), solo: true, at: Date.now(), track: cfg.track, set: setName(),
+    rows: [{ pid: k.pid, name: k.name, grade: k.grade, ft: +d.ft || 0, cut: false, right: +d.right || 0, n: +d.n || 0, items: Array.isArray(d.items) ? d.items.slice(0, 40) : [] }] };
+  results.races.push(rec); apply(rec, 1); saveResults(); render();
+}
+
+// ───── 레이스 ─────
+function startRace(group) {
+  if (SOLO()) return;
+  const pool = [...kids.values()].filter(k => group === 0 || k.g === group);
+  if (!pool.length) return;
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }   // 출발 칸은 매번 섞음
+  rn = Math.max(rn, results.races.length) + 1;
+  const list = pool.map(k => ({ id: k.id, name: k.name, look: k.look }));
+  race = { rn, group, list, ids: new Set(list.map(p => p.id)), info: {}, at: Date.now(), ended: false, res: new Map(), track: cfg.track, set: setName() };
+  list.forEach(p => { const k = kids.get(p.id); race.info[p.id] = { name: k.name, emoji: k.emoji, pid: k.pid, grade: k.grade }; k.s = null; k.st = "race"; });
+  castAll({ t: "start", cls: true, rn, players: list, grade: cfg.grade, rules: rules() });
+  lobbyCast(); render();
+}
+function endRace() {
+  if (!race || race.ended) return;
+  castAll({ t: "end", rn: race.rn }); race.ended = true; render();
+}
+function backToLobby() { race = null; kids.forEach(k => { if (k.st === "wait") k.st = "lobby"; }); lobbyCast(); render(); }
+// 1초에 5번, 달리는 학생 모두의 위치표를 보냄 → 학생 화면은 가까운 카트만 그림
+setInterval(() => {
+  if (!race || race.ended) return;
+  const p = [];
+  race.list.forEach((pl, slot) => { const k = kids.get(pl.id), s = k && k.s; if (!s) return;
+    p.push([slot, s.x, s.z, s.h, s.sp, s.lat, s.pg | 0, (s.b ? 1 : 0) | (s.st ? 2 : 0) | (s.sh ? 4 : 0) | (s.sl ? 8 : 0) | (s.done ? 16 : 0), s.ft || 0]); });
+  const d = { t: "snap", rn: race.rn, p };
+  race.list.forEach(pl => { const k = kids.get(pl.id); if (k) send(k.conn, d); });
+}, 200);
+const prog = s => !s ? 0 : s.done ? 1 : Math.max(0, Math.min(0.999, ((s.pg || 0) - N) / (LAPS * N)));
+function gotResult(k, d) {
+  if (!race || d.rn !== race.rn) return;
+  const lp = race.list.find(p => race.info[p.id].pid === k.pid); if (!lp) return;   // 다시 연결된 학생도 별명으로 찾음
+  race.res.set(lp.id, { ft: +d.ft || 0, cut: !!d.cut, right: +d.right || 0, n: +d.n || 0, items: Array.isArray(d.items) ? d.items.slice(0, 40) : [] });
+  saveRace();
+  if (!race.ended && [...race.ids].every(id => race.res.has(id) || !kids.has(id))) race.allDone = true;
+  render();
+}
+// 판 결과를 오늘 결과에 더함 (같은 판을 다시 저장하면 그 판 몫을 빼고 다시 더함)
+function saveRace() {
+  if (!race || !race.res.size) return;
+  const old = results.races.findIndex(r => r.rn === race.rn);
+  if (old >= 0) { unapply(results.races[old]); results.races.splice(old, 1); }
+  const rows = [...race.res.entries()].map(([id, r]) => ({ pid: race.info[id].pid, name: race.info[id].name, grade: race.info[id].grade, ft: r.ft, cut: r.cut, right: r.right, n: r.n, items: r.items }))
+    .sort((a, b) => (a.cut - b.cut) || (a.cut ? b.right - a.right : a.ft - b.ft));
+  const rec = { rn: race.rn, at: race.at, track: race.track, set: race.set, rows };
+  results.races.push(rec); apply(rec, 1); saveResults();
+}
+function apply(rec, sgn) {
+  rec.rows.forEach(r => {
+    const kk = results.kids[r.pid] = results.kids[r.pid] || { name: r.name, grade: r.grade, races: 0, right: 0, n: 0, best: 0 };
+    kk.name = r.name; kk.races += sgn; kk.right += sgn * r.right; kk.n += sgn * r.n;
+    if (sgn > 0 && !r.cut && (!kk.best || r.ft < kk.best)) kk.best = r.ft;
+    r.items.forEach(([id, q, a, ok, chose]) => { const key = q + "‖" + a, qq = results.qs[key] = results.qs[key] || { q, a, n: 0, wrong: 0 }; qq.n += sgn; qq.wrong += sgn * (ok ? 0 : 1);
+      if (!ok && chose) { const w = qq.w = qq.w || {}, c = clean(chose).slice(0, 40); w[c] = (w[c] || 0) + sgn; if (w[c] <= 0) delete w[c]; } });
+  });
+}
+const unapply = rec => apply(rec, -1);
+const topWrong = q => { const e = Object.entries(q.w || {}).sort((a, b) => b[1] - a[1])[0]; return e ? `${e[0]}${e[1] > 1 ? ` (${e[1]}명)` : ""}` : ""; };
+
+// ───── 설정 바꾸기 ─────
+function setCfg(k, v) {
+  if (race && !race.ended) return;
+  cfg[k] = v; saveCfg();
+  if (k === "mode" && v === "solo") race = null;
+  castAll({ t: "cfg", solo: SOLO(), grade: cfg.grade, track: cfg.track, code: room.code, set: setPayload(), rules: rules() });   // '함께 ↔ 각자 연습'이 바뀌면 학생 화면이 다시 들어와 바뀜
+  if (k === "mode") lobbyCast();
+  render();
+}
+
+// ───── 화면 ─────
+function joinURL() { return new URL("../play/racer.html?room=" + room.code, location.href).href; }
+function qrSVG(text) { try { const q = qrcode(0, "M"); q.addData(text); q.make(); return q.createSvgTag(8, 2); } catch (e) { return ""; } }
+function setupHTML() {
+  const locked = race && !race.ended;
+  return `<div class="panel">
+    <div class="lab">📚 문제</div>
+    <select id="cSet" ${locked ? "disabled" : ""}><option value="none">📘 기본 문제 (수학·과학·사회 섞어서)</option>${SETS.map(s => `<option value="${esc(s.id)}" ${cfg.set === s.id ? "selected" : ""}>📚 ${esc(s.title)} · ${s.qs.filter(validQ).length}문제</option>`).join("")}</select>
+    <div class="muted" style="font-size:.8rem;margin-top:4px">세트는 <a href="sets.html">📚 선생님 문제 세트</a>에서 만들어요.</div>
+    <div class="lab">🎒 학년 (속도·글자 크기·읽는 시간)</div>
+    <div class="chips" id="cGrade">${[1, 2, 3, 4, 5, 6].map(g => `<button class="chip ${cfg.grade === g ? "on" : ""}" data-v="${g}" ${locked ? "disabled" : ""}>${g}학년</button>`).join("")}</div>
+    <div class="lab">🗺️ 트랙</div>
+    <div class="chips" id="cTrack">${Object.entries(TRACKS).map(([id, [i, n]]) => `<button class="chip ${cfg.track === id ? "on" : ""}" data-v="${id}" ${locked ? "disabled" : ""}>${i} ${n}</button>`).join("")}</div>
+    <div class="lab">🎮 게임 방식</div>
+    <div class="chips" id="cPlay">${Object.entries(PLAYS).map(([id, [i, n]]) => `<button class="chip ${rules().play === id ? "on" : ""}" data-v="${id}" ${locked || !playOK(id) ? "disabled" : ""}>${i} ${n}</button>`).join("")}</div>
+    <div class="muted" style="font-size:.8rem;margin-top:4px">${PLAYS[rules().play][2]}${!playOK("blank") ? " · 이 문제에는 빈칸 문항이 없어요" : ""}${!playOK("pop") ? " · 이 문제에는 보기 문항이 없어요" : ""}</div>
+    ${rules().play !== "blank" ? `<div class="lab">🔢 보기 수 ${rules().play === "lane" ? "<small class='muted'>(차선은 2~3개까지)</small>" : ""}</div>
+    <div class="chips" id="cK">${["auto", "2", "3", "4", "5"].filter(v => rules().play === "pop" || ["auto", "2", "3"].includes(v)).map(v => `<button class="chip ${cfg.k === v ? "on" : ""}" data-v="${v}" ${locked ? "disabled" : ""}>${v === "auto" ? "학년에 맞게" : v + "지선다"}</button>`).join("")}</div>
+    <div class="lab">🔄 '옳지 않은 것은?' 문제</div>
+    <div class="chips" id="cNeg">${[["auto", "3학년부터 자동"], ["on", "켜기"], ["off", "끄기"]].map(([v, n]) => `<button class="chip ${cfg.neg === v ? "on" : ""}" data-v="${v}" ${locked ? "disabled" : ""}>${n}</button>`).join("")}</div>
+    <div class="muted" style="font-size:.8rem;margin-top:4px">${kindCount().stmt ? `설명형 문항 ${kindCount().stmt}개에서만 나와요 (?로 끝나지 않는 문제)` : "이 문제에는 설명형 문항이 없어서 나오지 않아요"}</div>` : ""}
+    <div class="lab">⏱️ 문제 간격 <small class="muted">(다음 문제까지 최소 시간)</small></div>
+    <div class="chips" id="cGap">${GAPS.map(v => `<button class="chip ${+cfg.gap === v ? "on" : ""}" data-v="${v}" ${locked ? "disabled" : ""}>${v}초</button>`).join("")}</div>
+    <div class="muted" style="font-size:.8rem;margin-top:4px">${rules().play === "lane" ? `문제 카드가 보이고 문에 닿기까지 최소 ${cfg.gap}초 (모자라면 카트가 천천히 달려요)` : `문제 창이 닫히고 다음 문제 창이 뜨기까지 최소 ${cfg.gap}초 (그동안 카트가 천천히 달려요)`}</div>
+    <div class="lab">👥 달리기 방식</div>
+    <div class="chips" id="cMode"><button class="chip ${cfg.mode === "all" ? "on" : ""}" data-v="all" ${locked ? "disabled" : ""}>모두 함께</button><button class="chip ${cfg.mode === "two" ? "on" : ""}" data-v="two" ${locked ? "disabled" : ""}>두 모둠 번갈아</button><button class="chip ${SOLO() ? "on" : ""}" data-v="solo" ${locked ? "disabled" : ""}>🏃 각자 연습</button></div>
+    <div class="muted" style="font-size:.8rem;margin-top:4px">${SOLO() ? "학생마다 컴퓨터 카트와 <b>원할 때 출발</b>해요. 이 화면은 열어 두세요 — 결과가 학급 결과에 쌓여요." : cfg.mode === "two" ? "한 모둠이 달리는 동안 다른 모둠은 화면을 보며 응원해요. 학생 칸을 누르면 모둠이 바뀌어요." : "들어온 학생 모두가 한 번에 달려요 (최대 30명)."}</div>
+  </div>`;
+}
+function roomHTML() {
+  if (room.phase !== "open") return `<div class="panel" style="text-align:center">
+    <p style="font-weight:800;margin:4px 0 10px">설정을 고른 뒤 수업 방을 열어요</p>
+    <button class="btn primary big" id="open" ${room.phase === "connecting" ? "disabled" : ""} style="width:100%">${room.phase === "connecting" ? "📡 여는 중…" : "🚪 수업 방 열기"}</button>
+    ${room.err ? `<div class="err">⚠️ ${esc(room.err)}</div>` : ""}</div>`;
+  const url = joinURL(), local = location.protocol === "file:" || /^(localhost|127\.|\[::1\])/.test(location.hostname);
+  return `<div class="panel"><div class="code">수업 방 번호<b>${room.code}</b><span class="muted">QR을 찍거나, 게임 첫 화면에 방 번호를 적어요</span></div>
+    <div class="qr">${qrSVG(url)}</div><div class="url">${esc(url)}</div>
+    ${local ? `<div class="note">⚠️ 지금 주소(${esc(location.host || "파일")})는 <b>이 컴퓨터에서만</b> 열려요. 학생 기기에서 QR로 들어오려면 게임을 인터넷 주소에 올려야 해요(다음 단계). 지금은 같은 컴퓨터의 다른 창에서 방 번호로 시험해 볼 수 있어요.</div>` : ""}
+    <div class="bar2"><button class="btn" id="close">🚪 방 닫기</button></div></div>`;
+}
+function kidsHTML() {
+  const ks = [...kids.values()], two = cfg.mode === "two";
+  return `<div class="bar2"><span class="count">👥 ${ks.length}/${MAX}명</span>${two ? `<span class="muted">1모둠 ${ks.filter(k => k.g === 1).length}명 · 2모둠 ${ks.filter(k => k.g === 2).length}명</span>` : ""}</div>
+    ${ks.length ? `<div class="kids" id="kids">${ks.map(k => `<div class="kid ${two ? "tog g" + k.g : ""}" data-id="${k.id}"><span class="em">${k.emoji}</span>${esc(k.name)}<small>${two ? k.g + "모둠 · " : ""}${ST[k.st] || ""}</small></div>`).join("")}</div>`
+      : `<p class="muted">${room.phase === "open" ? "학생이 들어오기를 기다리는 중… QR을 찍으면 별명을 고른 뒤 바로 들어와요." : "수업 방을 열면 들어온 학생이 여기에 보여요."}</p>`}
+    ${ks.length ? `<div class="bar2" style="margin-top:14px">${two
+      ? [1, 2].map(g => { const n = ks.filter(k => k.g === g).length; return `<button class="btn primary big" data-go="${g}" ${n ? "" : "disabled"}>🏁 ${g}모둠 출발 (${n}명)</button>`; }).join("")
+      : `<button class="btn primary big" data-go="0">🏁 ${ks.length}명 출발!</button>`}</div>` : ""}`;
+}
+const SOLO_ST = { lobby: "준비", wait: "준비", race: "🏁 달리는 중", result: "결과 보는 중" };
+function soloHTML() {
+  const ks = [...kids.values()];
+  return `<div class="bar2"><span class="count">👥 ${ks.length}/${MAX}명</span><span class="muted">🏃 각자 연습 · 학생이 원할 때 출발해요</span></div>
+    ${ks.length ? `<div class="kids">${ks.map(k => { const r = results.kids[k.pid]; return `<div class="kid"><span class="em">${k.emoji}</span>${esc(k.name)}<small>${SOLO_ST[k.st] || ""}${r && r.races ? ` · ${r.races}판 · ✅ ${r.right}/${r.n}` : ""}</small></div>`; }).join("")}</div>`
+      : `<p class="muted">${room.phase === "open" ? "학생이 들어오기를 기다리는 중… QR을 찍으면 별명을 고른 뒤 바로 연습할 수 있어요." : "수업 방을 열면 들어온 학생이 여기에 보여요."}</p>`}
+    <p class="muted" style="font-size:.85rem;margin-top:12px">한 번 달릴 때마다 결과가 <b>📊 학급 결과</b>에 쌓여요. 모두 함께 달리려면 왼쪽 「달리기 방식」에서 <b>모두 함께</b>를 눌러요 (학생 화면이 자동으로 바뀌어요).</p>`;
+}
+function boardHTML() {
+  const rows = race.list.map(p => { const k = kids.get(p.id), s = k && k.s, r = race.res.get(p.id), info = race.info[p.id];
+    return { id: p.id, info, s, r, lost: !k, done: !!(r || (s && s.done)), ft: r ? r.ft : s ? s.ft : 0, cut: r && r.cut, pr: r && !r.cut ? 1 : prog(s), ok: r ? r.right : s ? s.ok || 0 : 0, qn: r ? r.n : s ? s.qn || 0 : 0 }; });
+  rows.sort((a, b) => (b.done && !b.cut) - (a.done && !a.cut) || (a.done && !a.cut ? a.ft - b.ft : b.pr - a.pr));
+  const fin = rows.filter(r => r.done).length;
+  return `<div class="big1">${race.ended ? "⏹ 레이스 끝!" : race.allDone ? "🎉 모두 완주!" : "🏁 달리는 중"} · 완주 ${fin}/${rows.length}명${race.group ? ` · ${race.group}모둠` : ""}</div>
+    <div class="board">${rows.map((r, i) => `<div class="brow ${r.done && !r.cut ? "done" : ""} ${r.lost ? "lost" : ""}"><span class="rk">${["🥇", "🥈", "🥉"][i] || i + 1}</span><span>${r.info.emoji} ${esc(r.info.name)}</span>
+      <span class="tr"><i style="width:${Math.round(r.pr * 100)}%"></i></span>
+      <span>${r.lost ? "<small>연결 끊김</small>" : r.cut ? "<small>⏹ 멈춤</small>" : r.done ? `🏁 ${fmt(r.ft)}` : r.s ? `LAP ${Math.min(LAPS, Math.max(1, Math.floor((r.s.pg || 0) / N)))}/${LAPS}` : "<small>출발 준비</small>"}</span>
+      <span class="sc">✅ ${r.ok}/${r.qn}</span></div>`).join("")}</div>
+    <div class="bar2" style="justify-content:center;margin-top:14px">${race.ended || race.allDone
+      ? `<button class="btn primary big" id="lobby">↩ 다음 판 준비</button><button class="btn big" id="toRes">📊 학급 결과 보기</button>`
+      : `<button class="btn big" id="end">⏹ 레이스 끝내기</button>`}</div>`;
+}
+function runHTML() {
+  return `<div class="grid"><div>${roomHTML()}<div style="height:12px"></div>${setupHTML()}</div>
+    <div class="panel" id="rightP">${SOLO() ? soloHTML() : race ? boardHTML() : kidsHTML()}</div></div>`;
+}
+function resHTML() {
+  const ks = Object.values(results.kids).filter(k => k.races > 0).sort((a, b) => (b.n ? b.right / b.n : 0) - (a.n ? a.right / a.n : 0));
+  const qs = Object.values(results.qs).filter(q => q.n > 0).sort((a, b) => b.wrong / b.n - a.wrong / a.n || b.n - a.n);
+  const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+  const last = results.races.filter(r => !r.solo && !r.raid && !r.town && !r.dungeon).pop(), nDg = results.races.filter(r => r.dungeon).length, nSolo = results.races.filter(r => r.solo).length, nRaid = results.races.filter(r => r.raid).length, nTown = results.races.filter(r => r.town).length;
+  return `<div class="bar2"><b>오늘 함께 ${results.races.length - nSolo - nRaid - nTown - nDg}판${nSolo ? ` · 각자 연습 ${nSolo}번` : ""}${nRaid ? ` · 🐉 보스 레이드 ${nRaid}번` : ""}${nTown ? ` · 🏡 배움 마을 ${nTown}번` : ""}${nDg ? ` · ⚔️ 지식 던전 ${nDg}번` : ""}</b><span class="muted">· 실명 없이 별명으로만 기록돼요</span><span style="margin-left:auto"></span>
+      <button class="btn" id="csvKids" ${ks.length ? "" : "disabled"}>📥 학생별 엑셀(CSV)</button><button class="btn" id="csvQs" ${qs.length ? "" : "disabled"}>📥 문제별 엑셀(CSV)</button><button class="btn" id="clrRes">🧹 오늘 결과 지우기</button><a class="btn" href="report.html" style="text-decoration:none;background:#fff1c9">📈 통합 결과판 (지난날까지 · 엑셀 한 번에)</a></div>
+    ${last ? `<div class="panel" style="margin-bottom:12px"><h2>🏁 마지막 판 (${last.rn}번째 · ${TRACKS[last.track] ? TRACKS[last.track].join(" ") : ""} · ${last.set})</h2>
+      <div class="kids">${last.rows.map((r, i) => `<div class="kid"><span class="em">${r.cut ? "⏹" : ["🥇", "🥈", "🥉"][i] || i + 1 + "."}</span>${esc(r.name)}<small>${r.cut ? "" : fmt(r.ft) + " · "}✅ ${r.right}/${r.n}</small></div>`).join("") || `<p class="muted">결과가 아직 없어요.</p>`}</div></div>` : ""}
+    <div class="two">
+      <div class="panel"><h2>🙋 학생별 (정답률 순)</h2>${ks.length ? `<div class="scroll"><table><tr><th>별명</th><th class="num" title="보스 레이드·배움 마을·지식 던전 포함">판</th><th class="num">맞힘/문제</th><th class="num">정답률</th><th class="num">최고 기록</th></tr>
+        ${ks.map(k => `<tr><td>${esc(k.name)}${k.grade ? ` <small class="muted">${k.grade}학년</small>` : ""}</td><td class="num">${k.races}</td><td class="num">${k.right}/${k.n}</td><td class="num"><span class="pct ${pct(k.right, k.n) < 60 ? "hot" : ""}">${pct(k.right, k.n)}%</span></td><td class="num">${k.best ? fmt(k.best) : "-"}</td></tr>`).join("")}</table></div>` : `<p class="muted">아직 완주한 학생이 없어요.</p>`}</div>
+      <div class="panel"><h2>❗ 많이 틀린 문제 (다시 짚어 줄 것)</h2>${qs.length ? `<div class="scroll"><table><tr><th>문제</th><th>정답</th><th>많이 고른 틀린 답</th><th class="num">푼 수</th><th class="num">오답률</th></tr>
+        ${qs.map(q => `<tr><td>${esc(q.q)}</td><td>${esc(q.a)}</td><td class="muted">${esc(topWrong(q))}</td><td class="num">${q.n}</td><td class="num"><span class="pct ${pct(q.wrong, q.n) >= 40 ? "hot" : ""}">${pct(q.wrong, q.n)}%</span></td></tr>`).join("")}</table></div>` : `<p class="muted">아직 기록이 없어요.</p>`}</div>
+    </div>`;
+}
+function vaultHTML() {
+  const vs = Object.values(vault).filter(v => v.meta).sort((a, b) => RP.nick(a.meta).localeCompare(RP.nick(b.meta), "ko"));
+  let fix = false; vs.forEach(v => { if (v.reset && !v.rcode) { v.rcode = RP.host.code(); fix = true; } }); if (fix) saveVault();   // 예전에 누른 '다시 정하기'에도 확인 숫자
+  const nLock = vs.filter(v => v.lock).length;
+  const cnt = {}; vs.forEach(v => { const n = RP.nick(v.meta); cnt[n] = (cnt[n] || 0) + 1; });
+  const when = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+  const W = window.Wallet, sm = v => W ? W.summary(v.data) : { coins: 0, today: 0, earned: 0, byGame: {} };
+  const by = g => Object.entries(g).map(([k, n]) => `${(W.GAME[k] || ["🎮"])[0]}${n}`).join(" ");
+  return `<div class="panel" style="margin-bottom:12px"><h2>🗄️ 학급 보관함 — 별명 ${vs.length}개</h2>
+      <p class="muted" style="margin:0">학생이 수업 방에 들어올 때와 완주할 때 <b>별명의 기록(코인·차고·배지·복습 노트)</b>이 이 컴퓨터에 자동으로 보관돼요. 실명은 없어요.<br>
+      · <b>🪙 코인</b>은 레이싱·레이드·마을·던전이 함께 쓰는 하나의 지갑이에요. 「🪙 내역」에서 어느 게임에서 얼마를 받고 썼는지 볼 수 있어요 (마을·레이드·던전 기록도 같은 보관함에 쌓여요).<br>
+      · <b>다른 기기</b>에서 이어 하기: 학생이 별명 화면의 「📥 선생님 방에서 내 별명 가져오기」를 누르고, 자기 별명과 비밀 숫자를 눌러요 (수업 방이 열려 있어야 해요).<br>
+      · <b>비밀 숫자를 잊었을 때</b>: 아래에서 「🔑 다시 정하기」를 누르면 <b>확인 숫자 4자리</b>가 나와요. 그 학생에게만 알려 주면, 학생이 「내 별명 가져오기」에서 확인 숫자를 넣고 새 비밀 숫자를 정해요. (다른 학생이 먼저 가져가지 못하게)<br>
+      · <b>🔒 잠김</b>: 누군가 비밀 숫자를 5번 틀린 별명이에요. 그 별명의 주인인지 확인하고 「풀기」를 눌러요.<br>
+      · <b>같은 별명</b>: 이미 보관함에 있는 별명과 같은 별명으로 다른 학생이 들어오면, 그 학생의 별명 <b>숫자만</b> 저절로 바뀌고 학생 화면에 새 별명을 알려 줘요 (기록은 그대로).</p>
+      ${vaultErr ? `<div class="err">⚠️ ${vaultErr}</div>` : ""}
+</div>
+    ${backupHTML()}
+    ${nLock ? `<div class="panel" style="background:#fff4f2;border:1px solid #f3c2bb">🔒 잠긴 별명 <b>${nLock}개</b> — 누군가 비밀 숫자를 여러 번 틀렸어요. 별명 주인에게 확인한 뒤 풀어 주세요. ${nLock > 1 ? `<button class="mini" id="unlockAll">모두 풀기</button>` : ""}</div>` : ""}
+    <div class="panel">${vs.length ? `<div class="scroll"><table><tr><th>별명</th><th>학년</th><th class="num" title="지금 가진 코인">🪙 지금</th><th title="마지막으로 보관된 때까지 오늘 번 코인 (게임별)">오늘 번 코인</th><th class="num">지금까지 번</th><th>마지막 보관</th><th>비밀 숫자</th><th></th></tr>
+      ${vs.map(v => `<tr><td>${RP.emojiOf(v.meta.ani)} <b>${esc(RP.nick(v.meta))}</b>${cnt[RP.nick(v.meta)] > 1 ? ` <span class="pill" title="보관함에 같은 별명이 있어요. 별명 주인이 들어오면 숫자가 저절로 바뀌어요">⚠️ 같은 별명</span>` : ""}${v.lock ? ` <span class="pill" style="background:#ffe9e7;color:#b3261e">🔒 잠김</span> <button class="mini" data-unlock="${esc(v.pid)}">풀기</button>` : ""}</td><td>${v.meta.grade || "-"}학년</td>${(S => `<td class="num"><b>${S.coins}</b></td><td>${S.today ? `+${S.today} <small class="muted">${by(S.byGame)}</small>` : "-"}</td><td class="num">${S.earned}</td>`)(sm(v))}<td>${when(v.at)} <button class="mini" data-wlog="${esc(v.pid)}" title="코인 받은·쓴 내역">🪙 내역</button></td>
+        <td>${v.reset ? `<span class="pill">🔑 확인 숫자 <b style="font-size:1.15em;letter-spacing:2px">${esc(v.rcode || "")}</b></span> <button class="mini" data-unreset="${esc(v.pid)}">취소</button>` : `<button class="btn" data-reset="${esc(v.pid)}">🔑 다시 정하기</button>`}</td>
+        <td><button class="mini" data-del="${esc(v.pid)}" title="보관함에서 지우기">🗑</button></td></tr>`).join("")}</table></div>`
+      : `<p class="muted">아직 보관된 별명이 없어요. 수업 방을 열고 학생이 들어오면 자동으로 쌓여요.</p>`}</div>
+    ${cleanHTML(vs)}`;
+}
+// ───── 💾 학급 백업 · 🧹 학기 말 정리 ─────
+const BK = window.Game.Backup;
+let oldDays = 60, oldSel = new Set();
+const ago = t => { if (!t) return "한 번도 안 했어요"; const d = Math.floor((Date.now() - t) / 864e5); return d <= 0 ? "오늘" : d === 1 ? "어제" : `${d}일 전`; };
+const mb = n => n < 1048576 ? Math.max(1, Math.round(n / 1024)) + "KB" : (n / 1048576).toFixed(1) + "MB";
+function needBackup() { if (!BK) return false; const s = BK.stats(); return (s.nicks || s.days) && Date.now() - BK.lastAt() > 7 * 864e5; }
+function backupBanner() {
+  if (!BK) return "";
+  if (BK.state === "need") return `<div class="note" style="margin:0 0 10px">📁 자동 백업이 잠시 쉬고 있어요 (브라우저를 다시 열면 한 번 허락이 필요해요). <button class="btn" data-bk="on">📁 자동 백업 다시 켜기</button></div>`;
+  return needBackup() ? `<div class="note" style="margin:0 0 10px">💾 학급 백업을 ${BK.lastAt() ? `<b>${ago(BK.lastAt())}</b>에 마지막으로 했어요` : "<b>아직 한 번도 안 했어요</b>"}. 컴퓨터를 바꾸거나 브라우저 기록을 지우면 보관함이 사라질 수 있어요. <button class="btn" data-bk="save">💾 지금 백업</button> <button class="mini" data-bk="tab">자세히</button></div>` : "";
+}
+function backupHTML() {
+  if (!BK) return "";
+  const s = BK.stats(), u = BK.usage(), p = Math.min(100, Math.round(u.all / u.limit * 100)), st = BK.state;
+  const auto = !BK.can() ? `<span class="muted">📁 자동 백업은 <b>크롬·엣지</b>에서만 돼요. 이 브라우저에서는 「💾 학급 전체 백업」을 가끔 눌러 주세요.</span>`
+    : st === "on" ? `<span>📁 자동 백업 <b style="color:var(--good)">켜짐</b> — 「${esc(BK.fileName)}」 파일에 기록이 바뀔 때마다 저장해요.</span> <button class="mini" data-bk="off">끄기</button>`
+    : st === "need" ? `<span>📁 자동 백업이 <b>쉬고 있어요</b>.</span> <button class="btn" data-bk="on">📁 다시 켜기</button>`
+    : `<button class="btn" data-bk="on">📁 자동 백업 켜기</button> <span class="muted">파일 하나를 골라 두면 기록이 바뀔 때마다 저절로 그 파일에 저장해요. (USB나 구글 드라이브·원드라이브 폴더에 두면 더 안전해요)</span>`;
+  return `<div class="panel" style="margin-bottom:12px"><h2>💾 학급 백업 · 다른 컴퓨터로 옮기기</h2>
+    <p class="muted" style="margin:0 0 8px">백업 파일 하나에 <b>학급 보관함(별명 ${s.nicks}개) · 지난 기록(${s.days}일) · 오늘 결과 · 선생님 문제 세트(${s.sets}개) · 수업 설정</b>이 모두 들어가요. 다른 컴퓨터에서 이 화면을 열고 「📂 백업 불러오기」를 누르면 그대로 이어서 써요. 불러오기는 <b>지우지 않고 합쳐요</b>(같은 별명은 더 최근 기록으로).</p>
+    <div class="bar2"><button class="btn" data-bk="save" style="background:#fff1c9">💾 학급 전체 백업 (파일로 저장)</button><button class="btn" data-bk="load">📂 백업 불러오기 (합치기)</button><input type="file" id="bkFile" accept=".json,application/json" style="display:none">
+      <span class="muted">마지막 백업: <b>${ago(BK.lastAt())}</b></span></div>
+    <div class="bar2">${auto}</div>
+    <div style="margin-top:6px"><small class="muted">이 컴퓨터 저장 공간 ${mb(u.all)} / 약 ${mb(u.limit)} (보관함 ${mb(u.by.vault || 0)} · 지난 기록 ${mb(u.by.history || 0)} · 이 컴퓨터로 게임한 별명 ${mb(u.by.players || 0)})</small>
+      <div style="height:10px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:4px"><i style="display:block;height:100%;width:${p}%;background:${p > 80 ? "var(--bad)" : p > 60 ? "#ffb02e" : "var(--good)"}"></i></div>
+      ${p > 70 ? `<div class="err">⚠️ 저장 공간이 ${p}% 찼어요. 백업한 뒤 아래 「🧹 학기 말 정리」로 오래 안 온 별명을 지워 주세요.</div>` : ""}</div></div>`;
+}
+function cleanHTML(vs) {
+  if (!vs.length) return "";
+  const cut = Date.now() - oldDays * 864e5, old = vs.filter(v => (v.at || 0) < cut);
+  oldSel = new Set([...oldSel].filter(pid => old.some(v => v.pid === pid)));
+  return `<div class="panel" style="margin-top:12px"><h2>🧹 학기 말 정리</h2>
+    <div class="bar2"><b>오래 안 온 별명</b> <select id="oldDays" style="width:auto">${[30, 60, 90, 180].map(d => `<option value="${d}" ${d === oldDays ? "selected" : ""}>${d}일 넘게</option>`).join("")}</select>
+      <span class="muted">${old.length ? `${old.length}개 — 지울 별명을 고르세요` : "없어요"}</span>
+      ${old.length ? `<button class="mini" id="oldAll">모두 고르기</button><button class="btn" id="oldDel" ${oldSel.size ? "" : "disabled"}>🗑 고른 ${oldSel.size}개 지우기</button>` : ""}</div>
+    ${old.length ? `<div class="kids">${old.map(v => `<label class="kid tog ${oldSel.has(v.pid) ? "" : "off"}"><input type="checkbox" data-old="${esc(v.pid)}" ${oldSel.has(v.pid) ? "checked" : ""}> ${RP.emojiOf(v.meta.ani)} ${esc(RP.nick(v.meta))}<small>${ago(v.at)}</small></label>`).join("")}</div>` : ""}
+    <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+    <div class="bar2"><b>🌱 새 학기 시작</b><span class="muted">백업 파일을 먼저 저장한 뒤, 이 컴퓨터의 <b>학급 보관함 · 지난 기록 · 오늘 결과</b>를 비워요. 문제 세트와 수업 설정은 남아요. 학생 기기 안의 기록은 그대로예요.</span><button class="btn" id="newTerm">🌱 새 학기 시작</button></div></div>`;
+}
+function bindBackup() {
+  if (!BK) return;
+  document.querySelectorAll("[data-bk]").forEach(b => b.onclick = async () => {
+    const k = b.dataset.bk;
+    if (k === "save") { BK.download(); render(); }
+    else if (k === "load") { const f = $("bkFile"); if (f) f.click(); else { tab = "vault"; render(); setTimeout(() => $("bkFile") && $("bkFile").click(), 50); } }
+    else if (k === "on") { if (await BK.turnOn()) alert("📁 자동 백업을 켰어요. 이제 기록이 바뀌면 그 파일에 저절로 저장해요."); render(); }
+    else if (k === "off") { if (confirm("자동 백업을 끌까요? (이미 저장된 파일은 그대로 남아요)")) { await BK.turnOff(); render(); } }
+    else if (k === "tab") { tab = "vault"; render(); }
+  });
+  const f = $("bkFile"); if (f) f.onchange = async e => { const file = e.target.files[0]; e.target.value = ""; if (!file) return;
+    try { const n = BK.merge(JSON.parse(await file.text())); vault = Store.load("class:vault", {});
+      const r = Store.load("class:results", null); if (r && r.day === today) results = r;
+      alert(`불러왔어요!\n· 별명 ${n.nicks}개 (새로 오거나 더 최근 기록)\n· 지난 기록 ${n.days}일\n· 문제 세트 ${n.sets}개`); if (n.sets && room.phase === "off") location.reload(); else render(); }
+    catch (er) { alert("학급 백업 파일이 아니에요. (" + (er.message || "읽을 수 없어요") + ")"); } };
+  const od = $("oldDays"); if (od) od.onchange = () => { oldDays = +od.value; oldSel.clear(); render(); };
+  document.querySelectorAll("[data-old]").forEach(c => c.onchange = () => { c.checked ? oldSel.add(c.dataset.old) : oldSel.delete(c.dataset.old); render(); });
+  const oa = $("oldAll"); if (oa) oa.onclick = () => { const cut = Date.now() - oldDays * 864e5; Object.values(vault).forEach(v => { if (v.meta && (v.at || 0) < cut) oldSel.add(v.pid); }); render(); };
+  const del = $("oldDel"); if (del) del.onclick = () => { if (!oldSel.size || !confirm(`고른 별명 ${oldSel.size}개를 보관함에서 지울까요?\n지우기 전에 백업 파일을 먼저 저장해요. (학생 기기 안의 기록은 그대로예요)`)) return;
+    BK.download(); oldSel.forEach(pid => delete vault[pid]); oldSel.clear(); saveVault(); render(); };
+  const nt = $("newTerm"); if (nt) nt.onclick = () => {
+    if (!confirm("새 학기를 시작할까요?\n\n1) 먼저 지금까지의 모든 기록을 백업 파일로 저장하고\n2) 이 컴퓨터의 학급 보관함 · 지난 기록 · 오늘 결과를 비워요.\n\n문제 세트와 수업 설정은 남아요.")) return;
+    BK.download();
+    if (!confirm("백업 파일이 저장됐는지 확인하셨나요?\n「확인」을 누르면 보관함과 기록을 비워요. 되돌리려면 그 백업 파일을 불러와야 해요.")) return;
+    ["class:vault", "class:history", "class:results"].forEach(k => Store.clear(k)); vault = {}; results = { day: today, races: [], kids: {}, qs: {} }; render(); alert("🌱 새 학기 준비가 끝났어요."); };
+}
+if (BK) { BK.on(() => { if (tab === "vault" || BK.state === "need") render(); }); BK.init(); }
+function helpHTML() {
+  return `<div class="panel"><h2>❔ 수업에서 이렇게 써요</h2><ol style="line-height:1.9;margin:0;padding-left:20px">
+    <li><b>문제·학년·트랙·게임 방식·문제 간격</b>을 고르고 <b>🚪 수업 방 열기</b>를 눌러요. TV에 이 화면을 띄우면 좋아요 (🖥️ 크게 보기).</li>
+    <li><b>달리기 방식</b>: 모두 함께 · 두 모둠 번갈아 · <b>🏃 각자 연습</b>(학생마다 컴퓨터 카트와 원할 때 달림). 학생은 <b>선생님 방에 들어와야만</b> 달릴 수 있어요.</li>
+    <li>학생은 기기로 <b>QR</b>을 찍어요 → <b>별명</b>을 고르거나 새로 만들고(실명 X) → 자동으로 수업 방에 들어와요. 최대 30명.</li>
+    <li>(함께 달리기) 모두 들어오면 <b>🏁 출발!</b> 학생마다 <b>자기 복습 노트에 맞춘 문제</b>가 나오고, 화면에는 가까운 친구 카트만 보여요.</li>
+    <li>달리는 동안 이 화면에 <b>실시간 순위</b>가 보여요. 너무 길어지면 <b>⏹ 레이스 끝내기</b>.</li>
+    <li><b>📊 학급 결과</b>에서 학생별 정답률과 <b>많이 틀린 문제</b>를 보고 다시 짚어 줘요. 엑셀(CSV)로 저장할 수 있어요.</li>
+    <li>기기가 바뀌거나 비밀 숫자를 잊은 학생은 <b>🗄️ 학급 보관함</b>으로 이어 하게 해 줘요.</li></ol>
+    <p class="muted" style="margin-top:10px">💡 게임을 직접 해 보려면 위쪽 <b>🏁 게임 미리 해 보기</b>(모든 기능이 열린 선생님용 화면). 수업 중 이 화면을 새로 고쳐도 같은 방 번호로 다시 열리고, 학생들은 자동으로 다시 연결돼요. 학생 기록과 보관함은 이 컴퓨터(브라우저)에만 저장되니, 가끔 <b>🗄️ 학급 보관함 → 💾 학급 전체 백업</b>을 해 두거나, 크롬·엣지라면 <b>📁 자동 백업</b>을 켜 두세요.</p></div>`;
+}
+function render() {
+  document.querySelectorAll("#tabs [data-t]").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
+  const v = $("view");
+  v.innerHTML = (typeof backupBanner === "function" && !document.body.classList.contains("tv") ? backupBanner() : "") + (tab === "run" ? runHTML() : tab === "res" ? resHTML() : tab === "vault" ? vaultHTML() : helpHTML());
+  bind(); if (typeof bindBackup === "function") bindBackup();
+}
+function bind() {
+  const on = (id, f) => { const e = $(id); if (e) e.onclick = f; };
+  on("open", () => openRoom()); on("close", closeRoom); on("end", () => { if (confirm("아직 달리는 학생도 지금까지 푼 문제로 끝내요. 끝낼까요?")) endRace(); });
+  on("lobby", backToLobby); on("toRes", () => { tab = "res"; render(); });
+  const sel = $("cSet"); if (sel) sel.onchange = () => setCfg("set", sel.value);
+  [["cGrade", "grade", Number], ["cGap", "gap", Number], ["cTrack", "track", String], ["cMode", "mode", String], ["cPlay", "play", String], ["cK", "k", String], ["cNeg", "neg", String]].forEach(([id, k, T]) => { const e = $(id); if (e) e.onclick = ev => { const b = ev.target.closest("[data-v]"); if (b && !b.disabled) setCfg(k, T(b.dataset.v)); }; });
+  const ke = $("kids"); if (ke) ke.onclick = e => { const el = e.target.closest(".kid"); if (!el || cfg.mode !== "two" || (race && !race.ended)) return; const k = kids.get(el.dataset.id); if (k) { k.g = k.g === 1 ? 2 : 1; lobbyCast(); render(); } };
+  document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => startRace(+b.dataset.go));
+  on("csvKids", () => csv("학생별", [["별명", "학년", "달린 판", "맞힌 문제", "푼 문제", "정답률(%)", "최고 기록(초)"],
+    ...Object.values(results.kids).filter(k => k.races > 0).map(k => [k.name, k.grade || "", k.races, k.right, k.n, k.n ? Math.round(k.right / k.n * 100) : 0, k.best ? k.best.toFixed(1) : ""])]));
+  on("csvQs", () => csv("문제별", [["문제", "정답", "많이 고른 틀린 답", "푼 횟수", "틀린 횟수", "오답률(%)"],
+    ...Object.values(results.qs).filter(q => q.n > 0).sort((a, b) => b.wrong / b.n - a.wrong / a.n).map(q => [q.q, q.a, topWrong(q), q.n, q.wrong, Math.round(q.wrong / q.n * 100)])]));
+  on("clrRes", () => { if (!confirm("오늘 결과를 지울까요? (학생 기록·보관함은 그대로예요)")) return; results = { day: today, races: [], kids: {}, qs: {} }; saveResults(); render(); });
+  document.querySelectorAll("[data-reset]").forEach(b => b.onclick = () => { const v = vault[b.dataset.reset]; if (!v || !confirm(`「${RP.nick(v.meta)}」의 비밀 숫자를 다시 정하게 할까요?\n화면에 나오는 확인 숫자 4자리를 그 학생에게만 알려 주세요.\n학생이 「📥 선생님 방에서 내 별명 가져오기」에서 확인 숫자를 넣고 새 비밀 숫자를 정하면 끝나요.`)) return; v.reset = true; v.rcode = RP.host.code(); v.lock = false; v.bad = 0; saveVault(); render(); });
+  const ua = document.getElementById("unlockAll"); if (ua) ua.onclick = () => { if (!confirm("잠긴 별명을 모두 풀까요?")) return; Object.values(vault).forEach(v => { v.lock = false; v.bad = 0; }); saveVault(); render(); };
+  document.querySelectorAll("[data-unlock]").forEach(b => b.onclick = () => { const v = vault[b.dataset.unlock]; if (v) { v.lock = false; v.bad = 0; saveVault(); render(); } });
+  document.querySelectorAll("[data-unreset]").forEach(b => b.onclick = () => { const v = vault[b.dataset.unreset]; if (v) { v.reset = false; delete v.rcode; saveVault(); render(); } });
+  document.querySelectorAll("[data-wlog]").forEach(b => b.onclick = () => { const v = vault[b.dataset.wlog]; if (v && window.Wallet) Wallet.showSummary(`🪙 ${esc(RP.nick(v.meta))}의 코인 내역`, v.data, `<small>마지막 보관 ${new Date(v.at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })} 기준 · 학생 기기에는 그 뒤 기록이 더 있을 수 있어요</small>`); });
+  document.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { const v = vault[b.dataset.del]; if (!v || !confirm(`「${RP.nick(v.meta)}」를 보관함에서 지울까요? (학생 기기의 기록은 그대로예요)`)) return; delete vault[b.dataset.del]; saveVault(); render(); });
+}
+function download(name, text, type) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+function csv(kind, rows) {   // 엑셀에서 한글이 깨지지 않게 BOM을 붙임
+  const cell = v => { v = String(v ?? ""); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
+  download(`정답레이싱-${kind}-${new Date().toISOString().slice(0, 10)}.csv`, "﻿" + rows.map(r => r.map(cell).join(",")).join("\r\n"), "text/csv;charset=utf-8");
+}
+// 보스 레이드 화면(같은 브라우저의 다른 탭)이 결과·보관함을 저장하면 여기도 새로 읽음
+addEventListener("storage", e => {
+  if (e.key === "class:results") { const r = Store.load("class:results", null); if (r && r.day === today) { results = r; if (tab === "res" || SOLO()) render(); } }
+  else if (e.key === "class:vault") { vault = Store.load("class:vault", {}); if (tab === "vault") render(); }
+});
+{ const t0 = new URLSearchParams(location.search).get("tab"); if (t0 === "res" || t0 === "vault") tab = t0; }
+$("tabs").onclick = e => { const b = e.target.closest("[data-t]"); if (!b) return; tab = b.dataset.t; render(); };
+$("tvBtn").onclick = () => { tv = !tv; document.body.classList.toggle("tv", tv); $("tvBtn").textContent = tv ? "🖥️ 보통 크기" : "🖥️ 크게 보기"; if (tv && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); else if (!tv && document.fullscreenElement) document.exitFullscreen(); };
+// 달리는 동안 순위판만 0.5초마다 새로 그림
+setInterval(() => { const rp = $("rightP"); if (tab === "run" && race && !race.ended && rp) { rp.innerHTML = boardHTML(); bind(); } }, 500);
+addEventListener("beforeunload", e => { if (room.peer) try { room.peer.destroy(); } catch (er) {} });
+render();
+if (sessionStorage.getItem("class:code")) openRoom();   // 수업 중 새로 고침 → 같은 번호로 다시 열기
+window.__class = { room, kids, vault: () => vault, results: () => results, cfg, get race() { return race; }, startRace, endRace, backToLobby, openRoom, setCfg };
+</script>
+</body>
+</html>

@@ -1,0 +1,843 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>지식 던전 · 배움 포트폴리오</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #120f1c; font-family: "Pretendard", "Malgun Gothic", system-ui, sans-serif; color: #1f2430; touch-action: none; -webkit-user-select: none; user-select: none; }
+  #view { position: fixed; inset: 0; } #view canvas { display: block; width: 100%; height: 100%; }
+  #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 1.2rem; background: #1b1630; color: #fff; z-index: 50; }
+  .hud { position: fixed; z-index: 5; }
+  body.lobby .hud, body.lobby #mini { display: none !important; }
+  #stats { top: max(10px, env(safe-area-inset-top)); left: 10px; display: flex; gap: 6px; flex-wrap: wrap; max-width: calc(100vw - 170px); }
+  .pill { background: rgba(255,255,255,.93); border-radius: 99px; padding: 6px 12px; font-weight: 900; font-size: .95rem; box-shadow: 0 3px 10px rgba(0,0,0,.3); white-space: nowrap; }
+  .pill.hp { letter-spacing: -.08em; }
+  #tools { top: max(10px, env(safe-area-inset-top)); right: 10px; display: flex; gap: 6px; flex-direction: column; align-items: flex-end; }
+  .tb { font: inherit; font-weight: 900; font-size: .9rem; border: 0; border-radius: 14px; padding: 8px 12px; background: rgba(255,255,255,.94); box-shadow: 0 3px 10px rgba(0,0,0,.3); cursor: pointer; color: inherit; }
+  .tb:active { transform: scale(.96); }
+  #mini { width: 120px; height: 120px; border-radius: 16px; background: rgba(10,8,20,.6); border: 2px solid rgba(255,255,255,.5); }
+  #act { left: 50%; bottom: calc(150px + env(safe-area-inset-bottom)); transform: translateX(-50%) scale(.9); opacity: 0; pointer-events: none; transition: .18s; font: inherit; font-weight: 900; font-size: 1.12rem; padding: 14px 22px; border: 0; border-radius: 18px; background: #2f6fdf; color: #fff; box-shadow: 0 6px 18px rgba(47,111,223,.45); max-width: 86vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+  #act.on { opacity: 1; pointer-events: auto; transform: translateX(-50%) scale(1); }
+  #act.gold { background: #e8a317; box-shadow: 0 6px 18px rgba(232,163,23,.45); }
+  #joy { left: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); width: 124px; height: 124px; border-radius: 50%; background: rgba(255,255,255,.18); border: 3px solid rgba(255,255,255,.7); touch-action: none; cursor: grab; }
+  #joy i { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: rgba(255,255,255,.92); box-shadow: 0 3px 10px rgba(0,0,0,.3); pointer-events: none; }
+  #tag { left: 50%; bottom: calc(4px + env(safe-area-inset-bottom)); transform: translateX(-50%); font-size: .72rem; font-weight: 800; background: rgba(0,0,0,.55); color: #fff; padding: 3px 10px; border-radius: 99px; pointer-events: none; white-space: nowrap; }
+  #tag:empty { display: none; }
+  #doorBar { box-sizing: border-box; position: fixed; z-index: 15; left: 50%; top: calc(58px + env(safe-area-inset-top)); transform: translateX(-50%); display: flex; gap: 10px; align-items: center; background: rgba(40,24,70,.92); color: #fff; border: 2px solid #ffd23f; border-radius: 14px; padding: 8px 10px 8px 14px; font-weight: 800; box-shadow: 0 6px 20px rgba(0,0,0,.4); width: max-content; max-width: calc(100vw - 20px); }
+  #doorBar .btn { white-space: nowrap; padding: 7px 12px; }
+  @media (max-width: 520px) { #doorBar { font-size: .85rem; top: auto; bottom: calc(190px + env(safe-area-inset-bottom)); } }
+  #hurt { position: fixed; inset: 0; pointer-events: none; z-index: 4; box-shadow: inset 0 0 120px 40px rgba(255,30,30,.75); opacity: 0; transition: opacity .5s; }
+  #hurt.on { opacity: 1; transition: none; }
+  #flyer { position: fixed; inset: 0; pointer-events: none; z-index: 30; }
+  .fly { position: absolute; left: 50%; top: 36%; transform: translateX(-50%); font-weight: 900; font-size: 1.6rem; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.6), 0 0 2px #000; animation: fly 1.4s ease-out forwards; white-space: nowrap; }
+  .fly.gold { color: #ffd84d; }
+  @keyframes fly { 0% { opacity: 0; transform: translate(-50%, 10px) scale(.7); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1.1); } 100% { opacity: 0; transform: translate(-50%, -70px) scale(1); } }
+  #panel { position: fixed; inset: 0; z-index: 20; display: none; align-items: center; justify-content: center; background: rgba(5,5,15,.45); padding: 12px; box-sizing: border-box; }
+  #panel.on { display: flex; }
+  .card { background: #fff; border-radius: 22px; padding: 16px 16px 14px; width: min(560px, 100%); max-height: calc(100% - 8px); overflow: auto; box-shadow: 0 12px 40px rgba(0,0,0,.4); box-sizing: border-box; }
+  .card.shake { animation: shake .35s; } @keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+  .card.okfx { animation: pop .35s; } @keyframes pop { 50% { transform: scale(1.03); } }
+  .bhead { display: flex; gap: 10px; align-items: center; margin-bottom: 6px; }
+  .bhead .em { font-size: 2.2rem; } .bhead b { font-size: 1.08rem; }
+  .hpbar { height: 10px; border-radius: 99px; background: #eee; overflow: hidden; margin: 4px 0 2px; width: 160px; } .hpbar i { display: block; height: 100%; background: linear-gradient(90deg, #ff5b5b, #ff9a5b); transition: width .3s; }
+  .bhead small { color: #6b7385; font-weight: 700; font-size: .8rem; }
+  .hearts { margin-left: auto; font-size: 1.15rem; text-align: right; letter-spacing: -.1em; }
+  .pq-text { font-size: 1.22rem; font-weight: 900; line-height: 1.45; margin: 6px 0 12px; word-break: keep-all; }
+  .negw { color: #d6336c; text-decoration: underline; }
+  .pq-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .pq-opts.one { grid-template-columns: 1fr; }
+  .pq-o { font: inherit; font-weight: 800; font-size: 1.05rem; text-align: left; display: flex; gap: 10px; align-items: center; padding: 12px; border-radius: 14px; border: 2px solid #dbe3f0; background: #f7faff; cursor: pointer; color: inherit; }
+  .pq-o .num { width: 28px; height: 28px; border-radius: 50%; background: #2f6fdf; color: #fff; display: flex; align-items: center; justify-content: center; font-size: .9rem; flex: none; }
+  .pq-o.right { border-color: #22b866; background: #e8fbef; } .pq-o.wrong { border-color: #e5484d; background: #fff0f0; }
+  .pq-o .mk { margin-left: auto; font-weight: 900; } .mk.t { color: #22b866; } .mk.f { color: #e5484d; }
+  .pq-row { display: flex; gap: 8px; } .pq-row input { flex: 1; font: inherit; font-size: 1.2rem; padding: 10px 12px; border-radius: 12px; border: 2px solid #dbe3f0; min-width: 0; -webkit-user-select: text; user-select: text; }
+  .pq-boxes { letter-spacing: .2em; color: #8b93a5; margin-bottom: 8px; font-weight: 900; }
+  .btn { font: inherit; font-weight: 900; border: 0; border-radius: 14px; padding: 10px 16px; cursor: pointer; background: #eef3fd; color: #2f4a80; text-decoration: none; display: inline-block; }
+  .btn.primary { background: #2f6fdf; color: #fff; } .btn.red { background: #e8453c; color: #fff; } .btn:disabled { opacity: .45; cursor: default; }
+  .bot { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; gap: 8px; flex-wrap: wrap; }
+  .fb { margin-top: 10px; padding: 10px 12px; border-radius: 14px; font-weight: 800; line-height: 1.5; } .fb.ok { background: #e8fbef; color: #146c3c; } .fb.no { background: #fff3e6; color: #8a4b10; }
+  .fb .ex { font-weight: 600; color: #4b5363; font-size: .92rem; margin-top: 4px; }
+  .center { text-align: center; } .big { font-size: 3rem; line-height: 1.2; }
+  .muted { color: #6b7385; font-size: .86rem; line-height: 1.5; }
+  .help li { margin: 6px 0; line-height: 1.5; }
+  .stat { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; margin: 10px 0; } .stat div { background: #f4f6fb; border-radius: 14px; padding: 8px; text-align: center; font-weight: 900; } .stat small { display: block; color: #6b7385; font-weight: 700; }
+  /* 던전 고르기 */
+  #lobby { position: fixed; inset: 0; z-index: 10; overflow: auto; background: radial-gradient(circle at 50% 0%, #3a2f63, #15111f 70%); color: #fff; display: none; }
+  body.lobby #lobby { display: block; }
+  .lob { max-width: 760px; margin: 0 auto; padding: max(18px, env(safe-area-inset-top)) 14px 40px; }
+  .lob h1 { margin: 4px 0 2px; font-size: 1.7rem; } .lob h2 { font-size: 1.15rem; margin: 22px 0 10px; }
+  .me { display: flex; gap: 14px; align-items: center; background: rgba(255,255,255,.1); border-radius: 20px; padding: 14px; margin-top: 12px; }
+  .me .ava { font-size: 3rem; } .me b { font-size: 1.15rem; } .me .row { font-weight: 800; margin-top: 2px; }
+  .xpbar { height: 10px; border-radius: 99px; background: rgba(255,255,255,.2); overflow: hidden; margin: 6px 0 2px; width: min(260px, 50vw); } .xpbar i { display: block; height: 100%; background: linear-gradient(90deg, #7dff9a, #4fd1ff); }
+  .me small, .lob small { color: #c9c2e8; font-weight: 700; }
+  .dlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+  .dcard { font: inherit; text-align: left; border: 2px solid var(--g); border-radius: 18px; padding: 14px; cursor: pointer; color: #fff; background: linear-gradient(150deg, var(--w), #1b1630); box-shadow: 0 0 18px -6px var(--g); }
+  .dcard:hover { transform: translateY(-2px); } .dcard .em { font-size: 2rem; } .dcard b { display: block; font-size: 1.08rem; margin: 4px 0 2px; } .dcard small { color: #e6e0ff; }
+  .dcard:disabled { opacity: .45; cursor: default; }
+  .book { display: flex; flex-wrap: wrap; gap: 6px; } .book span { background: rgba(255,255,255,.1); border-radius: 12px; padding: 6px 9px; font-weight: 800; font-size: .88rem; } .book span.no { opacity: .45; }
+  .lob a { color: #bcd2ff; font-weight: 800; }
+  @media (max-width: 520px) { .tb { font-size: .8rem; padding: 6px 9px; } .pill { font-size: .82rem; padding: 5px 9px; } .pq-opts { grid-template-columns: 1fr; } .pq-text { font-size: 1.1rem; } #mini { width: 92px; height: 92px; } .hpbar { width: 110px; } #tag { display: none; } .hearts { font-size: .85rem; } }
+</style>
+</head>
+<body class="lobby">
+<div id="view"></div>
+<div id="loading">⚔️ 지식 던전을 여는 중… (인터넷 연결 필요)</div>
+<div id="lobby"></div>
+<div class="hud" id="stats"></div>
+<div class="hud" id="tools"><button class="tb" id="bCam"></button><button class="tb" id="bOut">🚪 나가기</button><button class="tb" id="bHelp">❔ 도움말</button><canvas id="mini" width="144" height="144"></canvas></div>
+<button class="hud" id="act"></button>
+<div class="hud" id="joy"><i></i></div>
+<div class="hud" id="tag"></div>
+<div id="doorBar" style="display:none"></div>
+<div id="hurt"></div>
+<div id="flyer"></div>
+<div id="panel"><div class="card" id="card"></div></div>
+<script src="../shared/common.js"></script>
+<script src="../shared/racer-profile.js"></script>
+<script src="../shared/wallet.js"></script>
+<script src="../shared/qformat.js"></script>
+<script src="../shared/questions.js"></script>
+<script type="importmap">{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<script type="module">
+const { QuizEngine, Store } = window.Game, QF = window.QF;
+const $ = id => document.getElementById(id);
+const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const clean = t => String(t ?? "").replace(/</g, "＜").replace(/>/g, "＞").trim();
+
+// ───────────────── 어떤 화면? ─────────────────
+//   dungeon.html?preview  → 선생님 혼자 미리 보기 (마을 미리 보기와 코인·복습 노트를 함께 씀)
+//   dungeon.html?room=1234 → 학생: 선생님이 연 '마을 방'의 던전 문으로 들어옴 (그 방에 연결된 동안만 탐험)
+const URLQ = new URLSearchParams(location.search);
+const PREVIEW = URLQ.has("preview"), PLAY = !PREVIEW;
+const PREFIX = "jdracer-kr-", TOWN_URL = "village.html", HUB_URL = "../index.html";   // 📒 나의 배움 포트폴리오(학생 홈)
+let code = (URLQ.get("room") || "").replace(/\D/g, "").slice(0, 4);
+if (URLQ.has("room")) history.replaceState(null, "", location.pathname + "?play");
+if (PLAY && !code) code = sessionStorage.getItem("dgn:room") || "";
+const EMOJI = { 수달: "🦦", 토끼: "🐰", 거북: "🐢", 펭귄: "🐧", 여우: "🦊", 판다: "🐼", 코알라: "🐨", 사자: "🦁", 호랑이: "🐯", 고양이: "🐱", 강아지: "🐶", 다람쥐: "🐿️", 부엉이: "🦉", 돌고래: "🐬", 고래: "🐳", 기린: "🦒", 코끼리: "🐘", 하마: "🦛", 공룡: "🦖", 문어: "🐙", 병아리: "🐥", 오리: "🦆", 앵무새: "🦜", 고슴도치: "🦔", 너구리: "🦝", 곰: "🐻", 원숭이: "🐵", 햄스터: "🐹", 나비: "🦋", 꿀벌: "🐝", 개구리: "🐸", 상어: "🦈", 유니콘: "🦄", 용: "🐉", 알파카: "🦙", 물개: "🦭", 얼룩말: "🦓", 사슴: "🦌" };
+if (PLAY && !code) {
+  $("loading").innerHTML = `<div style="text-align:center;line-height:1.7;padding:20px">🏰 지식 던전은 <b>배움 마을의 던전 문</b>으로 들어와요.<br><span style="opacity:.75;font-size:.95rem">선생님이 연 마을 방에 들어가서, 섬 북쪽의 보라색 문으로 걸어가요</span><br><br><a href="${TOWN_URL}?play" style="color:#bcd2ff">🏡 마을 방 번호 적기</a></div>`;
+  throw new Error("no room");
+}
+let PLAYER;
+if (PREVIEW) PLAYER = { id: "preview", nick: "미리 보기", ani: URLQ.get("ani") || "펭귄", grade: Math.min(6, Math.max(1, +URLQ.get("grade") || 3)), ns: "town-preview:" };
+else { $("loading").style.display = "none"; PLAYER = await window.RacerProfile.pick({ title: "⚔️ 누가 던전에 들어갈까요?" }); $("loading").style.display = ""; }
+const NS = PLAYER.ns; let grade = PLAYER.grade || 3;
+
+const THREE = await import("three");
+const { mergeGeometries } = await import("three/addons/utils/BufferGeometryUtils.js");
+const { EffectComposer } = await import("three/addons/postprocessing/EffectComposer.js");
+const { RenderPass } = await import("three/addons/postprocessing/RenderPass.js");
+const { UnrealBloomPass } = await import("three/addons/postprocessing/UnrealBloomPass.js");
+const { OutputPass } = await import("three/addons/postprocessing/OutputPass.js");
+const rnd = (a, b) => a + Math.random() * (b - a), ri = (a, b) => Math.floor(rnd(a, b + 1)), clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp;
+const TAU = Math.PI * 2;
+const COARSE = matchMedia("(pointer: coarse)").matches;
+const angDiff = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
+const lerpAng = (a, b, k) => a + angDiff(b, a) * k;
+
+// ───────────────── 문제 (마을·레이싱과 같은 문제은행 · 같은 복습 노트) ─────────────────
+const cleanQ = o => Object.assign(o, { q: clean(o.q), c: o.c.map(clean), e: clean(o.e), ans: clean(o.ans), kind: QF.kind(o) });
+const validQ = q => !QF.check(QF.norm(q));
+const BASE_BANK = [...window.QUESTION_BANK, ...(window.BLANK_BANK || [])].map(q => { const o = cleanQ(QF.norm(q)); delete o.id; return o; });
+const SETS = PREVIEW ? Store.load("edu:sets", []).filter(s => Array.isArray(s.qs) && s.qs.filter(validQ).length >= 3) : [];   // 학생은 선생님이 방에서 보낸 세트만
+function storeSet(d) {   // 선생님이 보낸 세트를 이 기기에도 저장 (마을·레이싱과 같은 방식)
+  const all = Store.load("edu:sets", []), i = all.findIndex(x => x.id === d.id);
+  const s = { id: String(d.id).slice(0, 40), title: String(d.title || "받은 세트").slice(0, 30), subject: String(d.subject || "기타").slice(0, 10), updated: d.updated || Date.now(), from: i >= 0 && !all[i].from ? undefined : "room",
+    qs: d.qs.slice(0, 200).map((q, k) => { const o = QF.pack(QF.norm(q)); o.id = String(q.id || k).slice(0, 40); o.q = o.q.slice(0, 120); o.c = o.c.map(x => x.slice(0, 30)); o.e = o.e.slice(0, 120); o.ans = o.ans.slice(0, 60); return o; }) };
+  if (i >= 0) all[i] = s; else all.unshift(s);
+  Store.save("edu:sets", all); return s;
+}
+const ansText = q => q.kind === "blank" ? QF.answers(q)[0] || "" : q.c.filter((x, i) => x && q.ok.includes(i)).join(" / ");
+const toBank = s => s.qs.filter(validQ).map(q => cleanQ(Object.assign(QF.norm(q), { id: "t:" + q.id, s: clean(s.subject) || "기타" })));
+const baseEngine = new QuizEngine(NS.slice(0, -1), BASE_BANK);
+const wantK = () => [2, 2, 2, 3, 3, 4, 5][grade] || 4, negOK = () => grade >= 3;
+const stemHTML = (t, neg) => neg ? t.replace(/옳지 않은 것은\?$/, '<span class="negw">옳지 않은</span> 것은?') : t;
+
+// ───────────────── 던전 종류 · 내 성장 기록 ─────────────────
+const THEMES = {
+  수학: { name: "수학 숫자 동굴", em: "🔢", wall: "#6f5fa0", cap: "#a597d6", floor: "#4a4063", floor2: "#3d3552", glow: "#7fd4ff", fog: "#150f26", boss: ["분수 드래곤", "🐲"] },
+  과학: { name: "과학 실험실 던전", em: "🔬", wall: "#3f7a72", cap: "#76b8ad", floor: "#32504c", floor2: "#2a4340", glow: "#7dff9a", fog: "#0a1a18", boss: ["실험 괴물", "🧪"] },
+  사회: { name: "사회 고대 유적", em: "🏛️", wall: "#a8895f", cap: "#dcc297", floor: "#62503a", floor2: "#544430", glow: "#ffc857", fog: "#1c140b", boss: ["고대 석상", "🗿"] },
+  국어: { name: "국어 마법 도서관", em: "📖", wall: "#8a4f3c", cap: "#c4836a", floor: "#45332c", floor2: "#3b2b25", glow: "#ff9fc6", fog: "#1a0e0c", boss: ["마법책 대왕", "📕"] },
+  영어: { name: "영어 기사의 성", em: "🏰", wall: "#7d8794", cap: "#b3bdca", floor: "#414751", floor2: "#373c45", glow: "#9fb7ff", fog: "#0e121a", boss: ["알파벳 드래곤", "🐉"] },
+  set: { name: "선생님 던전", em: "📚", wall: "#5a6b8a", cap: "#91a2c2", floor: "#39425a", floor2: "#30384c", glow: "#ffd84d", fog: "#0d111b", boss: ["던전 대왕", "👑"] } };
+let DUNGEONS = [];
+function buildDungeons(sets) {   // 과목 던전 5개 + 선생님 세트 던전
+  DUNGEONS = [...sets.map(s => ({ key: "set:" + s.id, th: Object.assign({}, THEMES.set, { name: s.title.slice(0, 16) + " 던전" }), set: s, n: s.qs.filter(validQ).length, teacher: true })),
+    ...["수학", "과학", "사회", "국어", "영어"].map(s => ({ key: s, th: THEMES[s], subj: s, n: BASE_BANK.filter(q => q.s === s).length }))];
+}
+buildDungeons(SETS);
+// 🏆 보물 가방: 던전마다 보스 트로피 (예전에 정복한 던전도 조용히 넣어 줌)
+const BAG = window.Wallet.bag ? window.Wallet.bag(NS) : null;
+const bossTrophy = (key, quiet) => { const th = THEMES[key] || THEMES.set; return BAG ? BAG.add(THEMES[key] ? "dgn:" + key : "dgn:set", th.boss[1], th.boss[0] + " 트로피", "dungeon", quiet) : false; };
+const MKIND = { slime: ["슬라임", "🟢"], bat: ["박쥐", "🦇"], ghost: ["유령", "👻"], golem: ["바위 골렘", "🗿"], review: ["복습 유령", "⭐"] };
+const DK = NS + "dungeon";
+const D = Object.assign({ lv: 1, xp: 0, book: {}, best: {}, helped: false, cam: "top" }, Store.load(DK, {}));
+Object.entries(D.best || {}).forEach(([k, b]) => { if (b && b.clears > 0) bossTrophy(THEMES[k] ? k : "set", true); });   // 예전에 정복한 던전의 트로피
+const saveD = () => Store.save(DK, D);
+const needXP = lv => 40 + lv * 20;
+const maxHearts = () => Math.min(10, 5 + Math.floor((D.lv - 1) / 2));
+const atk = () => Math.min(3, 1 + Math.floor((D.lv - 1) / 3));
+const prof = () => Store.load(NS + "profile", null) || {};
+const coins = () => W.coins();
+document.addEventListener("click", e => { if (e.target.closest(".coinp")) { e.preventDefault(); window.Wallet.showLog(NS); } });   // 🪙 누르면 내 코인 내역
+const W = window.Wallet(NS, "dungeon");   // 모든 게임이 같이 쓰는 공용 지갑
+const gain = n => { if (run) run.gain.coins += n; return n; };
+function addXP(n) {
+  D.xp += n; if (run) run.gain.xp += n; let up = false;
+  while (D.xp >= needXP(D.lv)) { D.xp -= needXP(D.lv); D.lv++; up = true; }
+  saveD();
+  if (up) { hostSend({ t: "dg", e: "lv", lv: D.lv }); const mh = maxHearts(); if (run) run.hearts = mh; setTimeout(() => { fly(`⬆️ 레벨 업! Lv ${D.lv}`, "gold"); burst(me.x, 1.5, me.z, "#ffe066", 40); }, 500); }
+  return up;
+}
+
+// ───────────────── 장면 ─────────────────
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+renderer.setPixelRatio(Math.min(devicePixelRatio, COARSE ? 1.5 : 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+$("view").appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color("#120f1c"); scene.fog = new THREE.Fog("#120f1c", 18, 40);
+const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 300);
+const hemi = new THREE.HemisphereLight("#c9c4ff", "#2a2238", 1.1); scene.add(hemi);
+const sun = new THREE.DirectionalLight("#fff0dc", 1.35);
+sun.castShadow = true; sun.shadow.mapSize.set(COARSE ? 1024 : 2048, COARSE ? 1024 : 2048);
+Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 80 });
+sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04; scene.add(sun, sun.target);
+const lamp = new THREE.PointLight("#ffd9a0", 22, 16, 1.4); scene.add(lamp);   // 내 주변을 비추는 등불
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: renderer.capabilities.isWebGL2 ? 4 : 0 }));
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.55, 0.5, 0.82); composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+// ───────────────── 모양 도구 (마을과 같은 방식) ─────────────────
+const MATS = new Map();
+const mat = (c, r = 0.8, m = 0, o = null) => { const k = c + "|" + r + "|" + m + "|" + (o ? JSON.stringify(o) : ""); if (!MATS.has(k)) MATS.set(k, new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: r, metalness: m }, o || {}))); return MATS.get(k); };
+const glow = (c, i = 1.8) => mat(c, 0.4, 0, { emissive: c, emissiveIntensity: i });
+const T3 = (g, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => g.clone().scale(sx, sy, sz).rotateX(rx).rotateY(ry).rotateZ(rz).translate(x, y, z);
+const CYL = (rt, rb, h, s = 16) => new THREE.CylinderGeometry(rt, rb, h, s);
+const SPH = (r, w = 16, h = 12) => new THREE.SphereGeometry(r, w, h);
+const CONE = (r, h, s = 12) => new THREE.ConeGeometry(r, h, s);
+const BOX = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+const plain = geo => { const g = geo.index ? geo.toNonIndexed() : geo.clone(); for (const k of Object.keys(g.attributes)) if (!["position", "normal", "uv"].includes(k)) g.deleteAttribute(k);
+  if (!g.attributes.uv) g.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); g.clearGroups(); return g; };
+class Batch {
+  constructor() { this.m = new Map(); }
+  add(geo, m) { if (!this.m.has(m)) this.m.set(m, []); this.m.get(m).push(plain(geo)); return this; }
+  build(parent, cast = true, receive = true) { for (const [m, gs] of this.m) { const mesh = new THREE.Mesh(mergeGeometries(gs, false), m); mesh.castShadow = cast; mesh.receiveShadow = receive; parent.add(mesh); gs.forEach(g => g.dispose()); } this.m.clear(); return parent; }
+}
+const VCOL = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 });
+class VBatch {
+  constructor() { this.gs = []; }
+  add(geo, c) { const g = plain(geo), col = new THREE.Color(c), n = g.attributes.position.count, a = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { a[i * 3] = col.r; a[i * 3 + 1] = col.g; a[i * 3 + 2] = col.b; } g.setAttribute("color", new THREE.BufferAttribute(a, 3)); this.gs.push(g); return this; }
+  mesh(m = VCOL) { const me = new THREE.Mesh(mergeGeometries(this.gs, false), m); me.castShadow = true; this.gs.forEach(g => g.dispose()); this.gs = []; return me; }
+}
+function canvasTex(w, h, draw) { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+function pillSprite(txt, bg, hgt = 0.5) {
+  const f = "900 34px 'Malgun Gothic', sans-serif", x0 = document.createElement("canvas").getContext("2d"); x0.font = f;
+  const w = Math.min(520, Math.ceil(x0.measureText(txt).width) + 48), h = 64;
+  const t = canvasTex(w, h, x => { x.fillStyle = bg; x.beginPath(); x.roundRect(4, 4, w - 8, h - 8, 28); x.fill(); x.strokeStyle = "rgba(255,255,255,.9)"; x.lineWidth = 5; x.stroke(); x.fillStyle = "#fff"; x.font = f; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(txt, w / 2, h / 2 + 2, w - 30); });
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthWrite: false, transparent: true, fog: false })); s.scale.set(hgt * w / h, hgt, 1); s.renderOrder = 5; return s;
+}
+const HALO = canvasTex(128, 128, (x) => { const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, "rgba(255,255,255,.95)"); g.addColorStop(0.35, "rgba(255,255,255,.35)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
+const haloSprite = (c, s) => { const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: HALO, color: c, depthWrite: false, transparent: true, blending: THREE.AdditiveBlending, fog: false })); h.scale.set(s, s, 1); return h; };
+
+// ───────────────── 나 (마을과 같은 동물 캐릭터) ─────────────────
+const ANIMAL = {
+  수달: ["#9b6b43", "#ead2b4", "small"], 토끼: ["#f6f2ec", "#ffd9e0", "long"], 거북: ["#7cc36a", "#cdeaa8", "none"], 펭귄: ["#2f3542", "#ffffff", "none", "beak"],
+  여우: ["#f08a3c", "#fff3e6", "tri"], 판다: ["#f8f8f6", "#f8f8f6", "round", "panda"], 코알라: ["#a9adb5", "#dcdee3", "big"], 사자: ["#e8b04a", "#f8e2ac", "round", "mane"],
+  호랑이: ["#f39a2e", "#fff3e0", "round"], 고양이: ["#f2c48d", "#fff3e6", "tri"], 강아지: ["#d9a066", "#f5e1c8", "floppy"], 다람쥐: ["#b8743d", "#f0d2b0", "tri"],
+  부엉이: ["#9a7652", "#ecd9bc", "tri", "beak"], 돌고래: ["#6fa8dc", "#e2f0fb", "none", "fin"], 고래: ["#4a78c2", "#d2e2f6", "none", "fin"], 기린: ["#f0c75e", "#fff0c8", "small", "antler"],
+  코끼리: ["#a8aeb8", "#c4c9d1", "big", "trunk"], 하마: ["#a98bb5", "#dccbe3", "small"], 공룡: ["#6cc26c", "#d6f0c4", "none", "spikes"], 문어: ["#ff7b8a", "#ffc4cb", "none"],
+  병아리: ["#ffd84d", "#fff2ad", "none", "beak"], 오리: ["#fff8e2", "#ffffff", "none", "beak"], 앵무새: ["#4cc16a", "#f7e35a", "none", "beak"], 고슴도치: ["#8a6a52", "#f0dcc4", "small", "spikes"],
+  너구리: ["#8f8f96", "#ececee", "round"], 곰: ["#9a6a45", "#dbb690", "round"], 원숭이: ["#9a6a45", "#f2d3b0", "round"], 햄스터: ["#f2b872", "#fff1dc", "small"],
+  나비: ["#c48cf0", "#f3e3ff", "none", "antenna"], 꿀벌: ["#ffd23f", "#fff3b0", "none", "antenna"], 개구리: ["#74c95c", "#d9f2c8", "none"], 상어: ["#7d8da3", "#eef2f6", "none", "fin"],
+  유니콘: ["#fbf7ff", "#ffffff", "tri", "horn"], 용: ["#ef6a6a", "#ffd2ac", "small", "horn"], 알파카: ["#f3ead8", "#fffaf0", "tri"], 물개: ["#8a9099", "#cdd2d9", "none"],
+  얼룩말: ["#f4f4f4", "#dedede", "tri"], 사슴: ["#c08a55", "#f2ddc2", "tri", "antler"] };
+const darker = (c, k = 0.6) => "#" + new THREE.Color(c).multiplyScalar(k).getHexString();
+function headInto(b, ani) {
+  const [f, m, ear, x] = ANIMAL[ani] || ["#d9b48f", "#f3e2c8", "round"], DARK = darker(f, 0.62), BL = "#1d1f26", WH = "#ffffff", PK = "#ffb3c1";
+  const S = (g, c, ...t) => b.add(T3(g, ...t), c);
+  S(SPH(0.64, 24, 18), f, 0, 0, 0);
+  if (x === "beak") S(CONE(0.15, 0.36, 12), "#ffa53a", 0, -0.08, 0.68, Math.PI / 2);
+  else { S(SPH(0.27, 14, 10), m, 0, -0.15, 0.48, 0, 0, 0, 1.15, 0.78, 0.75); S(SPH(0.075, 8, 6), BL, 0, -0.06, 0.69); }
+  if (x === "panda") [-1, 1].forEach(s => S(SPH(0.16, 10, 8), BL, s * 0.22, 0.05, 0.5, 0, 0, 0, 1, 1.25, 0.6));
+  [-1, 1].forEach(s => { S(SPH(0.085, 10, 8), x === "panda" ? WH : BL, s * 0.22, 0.06, 0.57); S(SPH(0.03, 6, 5), x === "panda" ? BL : WH, s * 0.2, 0.1, 0.645); S(SPH(0.1, 8, 6), PK, s * 0.38, -0.13, 0.46, 0, 0, 0, 1, 0.6, 0.35); });
+  [-1, 1].forEach(s => {
+    if (ear === "round") { S(SPH(0.21, 12, 8), x === "panda" ? BL : f, s * 0.43, 0.5, -0.02, 0, 0, 0, 1, 1, 0.6); S(SPH(0.12, 8, 6), m, s * 0.43, 0.5, 0.08, 0, 0, 0, 1, 1, 0.4); }
+    else if (ear === "small") S(SPH(0.14, 10, 8), f, s * 0.42, 0.48, 0, 0, 0, 0, 1, 1, 0.6);
+    else if (ear === "long") { S(new THREE.CapsuleGeometry(0.12, 0.55, 4, 10), f, s * 0.2, 0.98, -0.02, 0, 0, -s * 0.12); S(new THREE.CapsuleGeometry(0.06, 0.45, 4, 8), PK, s * 0.2, 0.98, 0.07, 0, 0, -s * 0.12); }
+    else if (ear === "tri") { S(CONE(0.2, 0.42, 12), f, s * 0.36, 0.64, 0, 0, 0, -s * 0.38); S(CONE(0.1, 0.24, 10), PK, s * 0.35, 0.62, 0.08, 0, 0, -s * 0.38); }
+    else if (ear === "big") S(SPH(0.42, 12, 8), x === "trunk" ? DARK : f, s * 0.62, 0.08, -0.05, 0, 0, 0, 0.28, 1, 0.9);
+    else if (ear === "floppy") S(new THREE.CapsuleGeometry(0.13, 0.32, 4, 10), DARK, s * 0.58, 0.06, 0, 0, 0, s * 0.35);
+  });
+  if (x === "mane") S(new THREE.TorusGeometry(0.62, 0.2, 8, 24), DARK, 0, 0.02, -0.08);
+  if (x === "horn") S(CONE(0.1, 0.55, 12), "#ffd36b", 0, 0.78, 0.22, 0.35);
+  if (x === "antler") [-1, 1].forEach(s => { S(CYL(0.045, 0.05, 0.5, 6), DARK, s * 0.24, 0.78, 0, 0, 0, -s * 0.25); S(SPH(0.09, 8, 6), DARK, s * 0.3, 1.04, 0); });
+  if (x === "trunk") S(new THREE.CapsuleGeometry(0.12, 0.5, 4, 10), f, 0, -0.38, 0.66, 0.55);
+  if (x === "fin") S(CONE(0.25, 0.5, 10), DARK, 0, 0.66, -0.12, -0.45, 0, 0, 0.35, 1, 1);
+  if (x === "spikes") for (let i = 0; i < 5; i++) S(CONE(0.12, 0.34, 8), DARK, (i - 2) * 0.2, 0.5 - Math.abs(i - 2) * 0.08, -0.45, -0.7);
+  if (x === "antenna") [-1, 1].forEach(s => { S(CYL(0.025, 0.025, 0.5, 6), BL, s * 0.2, 0.82, 0, 0, 0, -s * 0.3); S(SPH(0.08, 8, 6), BL, s * 0.28, 1.05, 0); });
+}
+function makeHero() {   // 모험가 차림: 파란 옷 + 작은 칼과 방패
+  const g = new THREE.Group(), b = new THREE.Group(); g.add(b);
+  const [f] = ANIMAL[PLAYER.ani] || ["#d9b48f"], shirt = "#2f6fdf";
+  b.add(Object.assign(new VBatch().add(T3(new THREE.CapsuleGeometry(0.42, 0.42, 6, 14), 0, 1.02, 0), shirt).add(T3(CYL(0.47, 0.47, 0.12, 20), 0, 0.82, 0), "#7a4b2a").add(T3(BOX(0.16, 0.14, 0.06), 0, 0.82, 0.46), "#ffd36b").mesh(), {}));
+  const legs = [1, -1].map(s => { const l = new THREE.Group(); l.position.set(s * 0.2, 0.55, 0); b.add(l); const m = new VBatch().add(T3(new THREE.CapsuleGeometry(0.16, 0.2, 4, 8), 0, -0.22, 0), "#2b3550").mesh(); m.castShadow = false; l.add(m); return l; });
+  const arms = [1, -1].map(s => { const a = new THREE.Group(); a.position.set(s * 0.5, 1.36, 0); b.add(a); const vb = new VBatch().add(T3(new THREE.CapsuleGeometry(0.13, 0.36, 4, 8), 0, -0.24, 0), shirt).add(T3(SPH(0.15, 10, 8), 0, -0.5, 0), f);
+    if (s < 0) vb.add(T3(BOX(0.08, 0.9, 0.05), 0, -0.55, 0.42, Math.PI / 2), "#dfe7f2").add(T3(BOX(0.3, 0.06, 0.08), 0, -0.55, 0.06, Math.PI / 2), "#8a5a36");   // 칼
+    else vb.add(T3(CYL(0.32, 0.32, 0.07, 20), 0.12, -0.45, 0, 0, 0, Math.PI / 2), "#c0392b").add(T3(CYL(0.12, 0.12, 0.08, 12), 0.15, -0.45, 0, 0, 0, Math.PI / 2), "#ffd36b");   // 방패
+    const m = vb.mesh(); m.castShadow = false; a.add(m); a.rotation.z = s * 0.22; return a; });
+  const head = new THREE.Group(); head.position.set(0, 2.02, 0); b.add(head); const hb = new VBatch(); headInto(hb, PLAYER.ani); head.add(hb.mesh());
+  const tag = pillSprite(`${EMOJI[PLAYER.ani] || "🙂"} ${PLAYER.nick}`, "#2f6fdf", 0.42); tag.position.y = 3.2; g.add(tag);
+  g.userData = { b, arms, legs, head, ph: 0, hop: 0, swing: 0 }; scene.add(g); return g;
+}
+const me = { g: makeHero(), x: 0, z: 0, h: 0, sp: 0, tx: null, tz: null, inv: 0, hit: 0 };
+function animHero(dt, m, t) {
+  const u = me.g.userData; u.ph += dt * (5 + 6 * m); const s = Math.sin(u.ph), idle = 1 - m;
+  u.legs[0].rotation.x = s * 0.65 * m; u.legs[1].rotation.x = -s * 0.65 * m;
+  u.arms[0].rotation.x = -s * 0.55 * m; u.arms[1].rotation.x = s * 0.45 * m;
+  u.b.position.y = Math.abs(Math.cos(u.ph)) * 0.09 * m + Math.sin(t * 2) * 0.02 * idle;
+  if (u.hop > 0) { u.hop = Math.max(0, u.hop - dt * 2.4); u.b.position.y += Math.sin(u.hop * Math.PI) * 0.45; }
+  if (u.swing > 0) { u.swing = Math.max(0, u.swing - dt * 3); u.arms[1].rotation.x = -2.2 * Math.sin(u.swing * Math.PI); }
+  me.g.visible = me.inv <= 0 || Math.floor(t * 12) % 2 === 0;
+}
+
+// ───────────────── 던전 만들기 (방 + 통로, 층마다 새로) ─────────────────
+const GW = 36, GH = 36, C = 2, WH = 2.2;
+const cx2x = i => (i - GW / 2 + 0.5) * C, cy2z = j => (j - GH / 2 + 0.5) * C;
+const x2c = x => Math.floor(x / C + GW / 2), z2c = z => Math.floor(z / C + GH / 2);
+let grid = null, rooms = [], seen = null, floorG = null;
+const isFloor = (i, j) => i >= 0 && j >= 0 && i < GW && j < GH && grid[j][i] === 1;
+const walkable = (x, z) => isFloor(x2c(x), z2c(z));
+function genMap(boss) {
+  grid = Array.from({ length: GH }, () => new Uint8Array(GW)); rooms = [];
+  for (let t = 0; t < 600 && rooms.length < 7; t++) {
+    const big = boss && rooms.length === 0, w = big ? 11 : ri(5, 8), h = big ? 11 : ri(5, 7), x = ri(1, GW - w - 2), y = ri(1, GH - h - 2);
+    if (rooms.some(r => x < r.x + r.w + 2 && x + w + 2 > r.x && y < r.y + r.h + 2 && y + h + 2 > r.y)) continue;
+    rooms.push({ x, y, w, h, cx: x + (w >> 1), cy: y + (h >> 1), big });
+  }
+  rooms.forEach(r => { for (let j = r.y; j < r.y + r.h; j++) for (let i = r.x; i < r.x + r.w; i++) grid[j][i] = 1; });
+  const dig = (x, y) => { for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) { const yy = y + dy, xx = x + dx; if (yy > 0 && yy < GH - 1 && xx > 0 && xx < GW - 1) grid[yy][xx] = 1; } };
+  const carve = (a, b) => { let x = a.cx, y = a.cy; const hf = Math.random() < 0.5;
+    const hx = () => { while (x !== b.cx) { dig(x, y); x += Math.sign(b.cx - x); } }, vy = () => { while (y !== b.cy) { dig(x, y); y += Math.sign(b.cy - y); } };
+    if (hf) { hx(); vy(); } else { vy(); hx(); } dig(x, y); };
+  const con = [rooms[0]], rest = rooms.slice(1);   // 가까운 방끼리 이어서 모든 방이 연결되게
+  while (rest.length) { let best = null; for (const a of rest) for (const b of con) { const d = Math.abs(a.cx - b.cx) + Math.abs(a.cy - b.cy); if (!best || d < best.d) best = { a, b, d }; }
+    carve(best.a, best.b); con.push(best.a); rest.splice(rest.indexOf(best.a), 1); }
+  if (rooms.length > 3) carve(rooms[rooms.length - 1], rooms[1]);   // 고리 길 하나(막다른 길만 있지 않게)
+  // 길 찾기 거리로 시작 방 · 끝 방 정하기
+  const dist = (sx, sy) => { const d = Array.from({ length: GH }, () => new Int16Array(GW).fill(-1)), q = [[sx, sy]]; d[sy][sx] = 0;
+    for (let k = 0; k < q.length; k++) { const [x, y] = q[k]; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (isFloor(nx, ny) && d[ny][nx] < 0) { d[ny][nx] = d[y][x] + 1; q.push([nx, ny]); } } } return d; };
+  let start, end;
+  if (boss) { end = rooms[0]; const d = dist(end.cx, end.cy); start = rooms.slice(1).sort((a, b) => d[b.cy][b.cx] - d[a.cy][a.cx])[0]; }
+  else { start = rooms[0]; const d = dist(start.cx, start.cy); end = rooms.slice(1).sort((a, b) => d[b.cy][b.cx] - d[a.cy][a.cx])[0]; }
+  if (boss) [[2, 2], [8, 2], [2, 8], [8, 8]].forEach(([dx, dy]) => grid[end.y + dy][end.x + dx] = 0);   // 보스 방 기둥
+  return { start, end };
+}
+function disposeTree(o) { o.traverse(c => { if (c.geometry) c.geometry.dispose(); if (c.isSprite && c.material.map !== HALO) { c.material.map && c.material.map.dispose(); } if (c.isSprite || c.isInstancedMesh) c.material.dispose && !MATS_has(c.material) && c.material.dispose(); }); }
+const MATS_has = m => [...MATS.values()].includes(m) || m === VCOL;
+function buildFloorMeshes(th) {
+  if (floorG) { scene.remove(floorG); disposeTree(floorG); }
+  floorG = new THREE.Group(); scene.add(floorG);
+  const col = new THREE.Color(), m4 = new THREE.Matrix4();
+  // 바닥 타일
+  const fl = []; for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) if (grid[j][i]) fl.push([i, j]);
+  const tiles = new THREE.InstancedMesh(BOX(C * 0.95, 0.16, C * 0.95), new THREE.MeshStandardMaterial({ roughness: 0.9 }), fl.length);
+  fl.forEach(([i, j], k) => { m4.makeTranslation(cx2x(i), 0.02, cy2z(j)); tiles.setMatrixAt(k, m4); col.set((i + j) % 2 ? th.floor : th.floor2).offsetHSL(0, 0, rnd(-0.025, 0.025)); tiles.setColorAt(k, col); });
+  tiles.receiveShadow = true; floorG.add(tiles);
+  const under = new THREE.Mesh(new THREE.PlaneGeometry(GW * C, GH * C).rotateX(-Math.PI / 2), mat(darker(th.floor2, 0.55), 1)); under.position.y = -0.04; under.receiveShadow = true; floorG.add(under);
+  // 벽 (바닥 옆 칸만)
+  const wl = []; for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) if (!grid[j][i]) { let n = false; for (let dy = -1; dy <= 1 && !n; dy++) for (let dx = -1; dx <= 1; dx++) if (isFloor(i + dx, j + dy)) { n = true; break; } if (n) wl.push([i, j]); }
+  const walls = new THREE.InstancedMesh(BOX(C, WH, C), new THREE.MeshStandardMaterial({ roughness: 0.85 }), wl.length);
+  const caps = new THREE.InstancedMesh(BOX(C * 1.02, 0.16, C * 1.02), new THREE.MeshStandardMaterial({ roughness: 0.8 }), wl.length);
+  wl.forEach(([i, j], k) => { const hh = WH + ((i * 7 + j * 13) % 3) * 0.12; m4.makeScale(1, hh / WH, 1).setPosition(cx2x(i), hh / 2, cy2z(j)); walls.setMatrixAt(k, m4); col.set(th.wall).offsetHSL(0, 0, rnd(-0.05, 0.04)); walls.setColorAt(k, col);
+    m4.makeTranslation(cx2x(i), hh + 0.08, cy2z(j)); caps.setMatrixAt(k, m4); col.set(th.cap).offsetHSL(0, 0, rnd(-0.04, 0.03)); caps.setColorAt(k, col); });
+  walls.castShadow = walls.receiveShadow = true; caps.castShadow = true; floorG.add(walls, caps);
+  // 횃불 · 수정 · 돌무더기
+  const b = new Batch(), FL = glow("#ffb347", 2.6), GL = glow(th.glow, 2.2), torches = [];
+  const roomOf = (i, j) => rooms.find(r => i >= r.x && i < r.x + r.w && j >= r.y && j < r.y + r.h);
+  const cand = wl.filter(([i, j]) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => isFloor(i + dx, j + dy) && roomOf(i + dx, j + dy))).sort(() => Math.random() - 0.5);
+  for (const [i, j] of cand) { if (torches.length >= 16) break; const [dx, dy] = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(([dx, dy]) => isFloor(i + dx, j + dy));
+    const x = cx2x(i) + dx * (C / 2 + 0.1), z = cy2z(j) + dy * (C / 2 + 0.1); if (torches.some(t => Math.hypot(t.x - x, t.z - z) < 7)) continue;
+    b.add(T3(BOX(0.14, 0.5, 0.14), x, 1.45, z), mat("#3a2c22", 0.7, 0.3)).add(T3(CONE(0.15, 0.4, 8), x, 1.9, z), FL);
+    const h = haloSprite("#ffb347", 1.6); h.position.set(x, 1.95, z); floorG.add(h); torches.push({ x, z, h }); }
+  rooms.forEach(r => { for (let k = 0; k < (r.big ? 4 : ri(0, 2)); k++) { const i = r.x + (Math.random() < 0.5 ? 0 : r.w - 1), j = ri(r.y, r.y + r.h - 1); if (!isFloor(i, j)) continue;
+      const x = cx2x(i) + rnd(-0.4, 0.4), z = cy2z(j) + rnd(-0.4, 0.4), s = rnd(0.5, 0.9); b.add(T3(new THREE.OctahedronGeometry(0.5, 0), x, 0.6 * s + 0.1, z, 0, rnd(0, 3), 0, s * 0.7, s * 1.6, s * 0.7), GL); }
+    for (let k = 0; k < ri(1, 3); k++) { const i = ri(r.x, r.x + r.w - 1), j = ri(r.y, r.y + r.h - 1); if (Math.abs(i - r.cx) + Math.abs(j - r.cy) < 3) continue;
+      b.add(T3(new THREE.DodecahedronGeometry(rnd(0.18, 0.32), 0), cx2x(i) + rnd(-0.6, 0.6), 0.15, cy2z(j) + rnd(-0.6, 0.6), rnd(0, 3), rnd(0, 3)), mat(darker(th.wall, 0.8), 0.9)); } });
+  b.build(floorG);
+  return torches;
+}
+
+// ───────────────── 몬스터 ─────────────────
+function makeMonster(kind, th) {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body); const u = { body, kind, wings: null };
+  const eyes = (vb, y, z, sp, r, c = "#1d1f26") => [-1, 1].forEach(s => { vb.add(T3(SPH(r, 10, 8), s * sp, y, z), c); vb.add(T3(SPH(r * 0.38, 6, 5), s * sp + r * 0.3, y + r * 0.35, z + r * 0.75), "#ffffff"); });
+  if (kind === "slime") { const vb = new VBatch(); vb.add(T3(SPH(0.62, 22, 16), 0, 0.5, 0, 0, 0, 0, 1, 0.82, 1), th.glow).add(T3(SPH(0.25, 10, 8), -0.2, 0.78, 0.25, 0, 0, 0, 1, 0.6, 1), "#ffffff"); eyes(vb, 0.6, 0.5, 0.2, 0.1);
+    body.add(vb.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, emissive: th.glow, emissiveIntensity: 0.25 }))); }
+  else if (kind === "bat") { const vb = new VBatch(); vb.add(SPH(0.38, 16, 12), "#8a64c4"); [-1, 1].forEach(s => vb.add(T3(CONE(0.12, 0.3, 8), s * 0.2, 0.38, 0, 0, 0, -s * 0.3), "#8a64c4")); body.add(vb.mesh());
+    const ev = new VBatch(); [-1, 1].forEach(s => ev.add(T3(SPH(0.07, 8, 6), s * 0.14, 0.06, 0.33), "#ff4d4d")); body.add(ev.mesh(glow("#ff4d4d", 2.5)));
+    const wingShape = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(0.9, 0.35), new THREE.Vector2(0.75, -0.05), new THREE.Vector2(0.55, 0.1), new THREE.Vector2(0.35, -0.12)]);
+    u.wings = [-1, 1].map(s => { const w = new THREE.Group(); w.position.x = s * 0.3; const m = new THREE.Mesh(new THREE.ShapeGeometry(wingShape), mat("#6a4a98", 0.8, 0, { side: THREE.DoubleSide, emissive: "#3a2060", emissiveIntensity: 0.6 })); m.rotation.x = -Math.PI / 2; m.scale.x = s; w.add(m); body.add(w); return w; });
+    body.position.y = 1.4; body.scale.setScalar(1.35); }
+  else if (kind === "ghost" || kind === "review") { const c = kind === "review" ? "#b48cff" : "#eef2ff", vb = new VBatch();
+    vb.add(T3(SPH(0.55, 20, 14), 0, 1.25, 0), c).add(T3(CYL(0.55, 0.62, 0.8, 20, 1, true), 0, 0.72, 0), c); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; vb.add(T3(CONE(0.16, 0.3, 8), Math.cos(a) * 0.5, 0.25, Math.sin(a) * 0.5, Math.PI), c); }
+    eyes(vb, 1.32, 0.46, 0.18, 0.11); vb.add(T3(SPH(0.09, 8, 6), 0, 1.1, 0.52, 0, 0, 0, 1, 1.3, 0.5), "#1d1f26");
+    body.add(vb.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, emissive: c, emissiveIntensity: kind === "review" ? 0.55 : 0.25, transparent: true, opacity: 0.9 })));
+    if (kind === "review") { const h = haloSprite("#c79bff", 3.4); h.position.y = 1.1; g.add(h); u.halo = h; } }
+  else if (kind === "golem" || kind === "boss") { const S = kind === "boss" ? 2.1 : 1, st = kind === "boss" ? th.wall : "#8d8a96", vb = new VBatch();
+    vb.add(T3(BOX(1.1, 1.0, 0.8), 0, 1.15, 0), st).add(T3(BOX(0.8, 0.7, 0.7), 0, 2.0, 0.05), st).add(T3(BOX(0.5, 0.25, 0.5), -0.32, 2.45, 0), "#5f9e4f");
+    [-1, 1].forEach(s => { vb.add(T3(BOX(0.38, 0.9, 0.38), s * 0.78, 1.1, 0.05, 0, 0, s * 0.1), st).add(T3(BOX(0.42, 0.42, 0.42), s * 0.85, 0.55, 0.12), darker(st, 0.85)).add(T3(BOX(0.36, 0.65, 0.4), s * 0.3, 0.33, 0), darker(st, 0.8)); });
+    if (kind === "boss") { for (let i = 0; i < 5; i++) vb.add(T3(CONE(0.1, 0.32, 6), (i - 2) * 0.16, 2.48, 0.25), "#ffd23f"); vb.add(T3(BOX(0.7, 0.1, 0.5), 0, 2.38, 0.08), "#ffd23f"); [-1, 1].forEach(s => vb.add(T3(CONE(0.12, 0.5, 8), s * 0.42, 2.5, -0.05, 0, 0, -s * 0.5), "#f2eee5")); }
+    body.add(vb.mesh());
+    const ev = new VBatch(); [-1, 1].forEach(s => ev.add(T3(BOX(0.16, 0.1, 0.05), s * 0.18, 2.05, 0.42), "#fff")); body.add(ev.mesh(glow(kind === "boss" ? "#ff5b3c" : th.glow, 3)));
+    body.scale.setScalar(S); }
+  g.userData = u; return g;
+}
+
+// ───────────────── 한 번의 탐험(3층) ─────────────────
+let run = null, monsters = [], chests = [], stairs = null, torches = [], parts = null;
+const FLOORS = 3;
+function reviewIds() { return run.eng.bank.filter(q => run.filter(q)).filter(q => { const c = run.eng.card(q.id); return c.box === 1 && c.wrong > 0; }).map(q => q.id); }
+function startRun(d) {
+  const eng = d.set ? new QuizEngine(NS + "set:" + d.set.id, toBank(d.set)) : baseEngine;
+  run = { d, th: d.th, eng, filter: d.subj ? (q => q.s === d.subj) : (() => true), floor: 1, hearts: maxHearts(), gain: { xp: 0, coins: 0, kills: 0, ok: 0, n: 0 }, start: null };
+  document.body.classList.remove("lobby"); buildFloor();
+  if (!D.helped) openHelp();
+}
+function spot(r, avoid = []) {   // 방 안 빈 칸
+  for (let t = 0; t < 60; t++) { const i = ri(r.x + 1, r.x + r.w - 2), j = ri(r.y + 1, r.y + r.h - 2); if (!isFloor(i, j)) continue; const x = cx2x(i), z = cy2z(j);
+    if (avoid.some(o => Math.hypot(o.x - x, o.z - z) < 2.6)) continue; return { x, z }; }
+  return { x: cx2x(r.cx), z: cy2z(r.cy) };
+}
+function buildFloor() {
+  const th = run.th, boss = run.floor === FLOORS;
+  monsters.forEach(m => { scene.remove(m.g); disposeTree(m.g); }); chests.forEach(c => { scene.remove(c.g); disposeTree(c.g); }); if (stairs) { scene.remove(stairs.g); disposeTree(stairs.g); }
+  monsters = []; chests = []; stairs = null;
+  const { start, end } = genMap(boss); run.start = start; run.end = end;
+  scene.background.set(th.fog); scene.fog.color.set(th.fog); hemi.color.set(new THREE.Color(th.glow).lerp(new THREE.Color("#ffffff"), 0.6)); hemi.groundColor.set(th.fog);
+  torches = buildFloorMeshes(th);
+  seen = new Uint8Array(GW * GH);
+  me.x = cx2x(start.cx); me.z = cy2z(start.cy); me.h = 0; me.tx = null; me.inv = 1;
+  camPos.set(me.x, 16, me.z + 10); camLook.set(me.x, 0, me.z);
+  const used = [{ x: me.x, z: me.z }];
+  const others = rooms.filter(r => r !== start && r !== end), place = (kind, r) => { const p = spot(r, used); used.push(p); return spawn(kind, p.x, p.z, r); };
+  const kinds = ["slime", "bat", "ghost"], n = boss ? 3 : 3 + run.floor;
+  for (let k = 0; k < n; k++) place(kinds[k % 3], others.length ? others[k % others.length] : end);
+  if (run.floor === 2) place("golem", end);
+  reviewIds().slice(0, 2).forEach((id, k) => { const m = place("review", others.length ? others[(k + 1) % others.length] : end); m.qid = id; });
+  if (boss) { const m = spawn("boss", cx2x(end.cx), cy2z(end.cy), end); used.push(m); }
+  else { const g = new THREE.Group(); g.position.set(cx2x(end.cx), 0, cy2z(end.cy)); scene.add(g);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.14, 10, 40).rotateX(Math.PI / 2), glow("#9aa0b5", 0.4)); ring.position.y = 0.2; g.add(ring);
+    const pad = new THREE.Mesh(CYL(1.0, 1.1, 0.12, 32), mat("#2b2838", 0.6)); pad.position.y = 0.1; g.add(pad);
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 6, 32, 1, true), new THREE.MeshBasicMaterial({ color: th.glow, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); beam.position.y = 3; g.add(beam);
+    const lab = pillSprite("🔒 몬스터를 모두 물리치면 열려요", "#4a4458", 0.42); lab.position.y = 2.6; g.add(lab);
+    stairs = { g, ring, beam, lab, x: g.position.x, z: g.position.z, open: false }; used.push(stairs); }
+  for (let k = 0; k < (boss ? 1 : 2); k++) { const r = others.length ? others[(k * 2 + 1) % others.length] : start, p = spot(r, used); used.push(p); makeChest(p.x, p.z); }
+  hud(); fly(boss ? `👑 ${run.floor}층 · 보스가 기다려요!` : `🏰 ${run.th.name} ${run.floor}층`, "gold");
+  const bst = D.best[run.d.key] = D.best[run.d.key] || { floor: 0, clears: 0 }; if (run.floor > bst.floor) { bst.floor = run.floor; saveD(); }
+}
+function spawn(kind, x, z, room) {
+  const th = run.th, g = makeMonster(kind, th); g.position.set(x, 0.1, z); scene.add(g);
+  const [nm, em] = kind === "boss" ? th.boss : MKIND[kind], hp = kind === "boss" ? 6 : kind === "golem" ? 2 : 1;
+  if (kind !== "slime" && kind !== "bat" && kind !== "ghost") { const t = pillSprite(`${em} ${nm}`, kind === "boss" ? "#c0392b" : kind === "review" ? "#7b3fc4" : "#5b6475", kind === "boss" ? 0.7 : 0.45); t.position.y = kind === "boss" ? 6 : 3.1; g.add(t); }
+  const m = { kind, g, x, z, h: rnd(0, TAU), room, hp, max: hp, name: nm, em, stun: 0, hitT: 0, ph: rnd(0, 6), tx: null, tz: null, wait: rnd(0, 2), r: kind === "boss" ? 1.9 : kind === "golem" ? 0.9 : 0.6,
+    sp: { slime: 1.8, bat: 2.6, ghost: 2.1, golem: 1.5, review: 2.0, boss: 1.3 }[kind], qid: null, dead: false };
+  monsters.push(m); return m;
+}
+function makeChest(x, z) {
+  const g = new THREE.Group(); g.position.set(x, 0.1, z); g.rotation.y = rnd(-0.6, 0.6); scene.add(g);
+  const W = mat("#8a5a36", 0.7), GD = mat("#ffcf4a", 0.35, 0.6);
+  new Batch().add(BOX(1.0, 0.55, 0.7).translate(0, 0.3, 0), W).add(BOX(1.04, 0.1, 0.74).translate(0, 0.08, 0), GD).add(BOX(0.12, 0.56, 0.74).translate(-0.4, 0.3, 0), GD).add(BOX(0.12, 0.56, 0.74).translate(0.4, 0.3, 0), GD).build(g);
+  const lid = new THREE.Group(); lid.position.set(0, 0.58, -0.35); g.add(lid);
+  new Batch().add(new THREE.CylinderGeometry(0.35, 0.35, 1.0, 16, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateX(Math.PI / 2).scale(1, 0.75, 1).translate(0, 0, 0.35), W).add(BOX(0.16, 0.16, 0.08).translate(0, 0.02, 0.73), GD).build(lid);
+  const h = haloSprite("#ffd84d", 2.2); h.position.y = 0.7; g.add(h);
+  chests.push({ g, lid, h, x, z, open: false, t: 0 });
+}
+function openChest(c) {
+  if (c.open) return; c.open = true; c.t = 0.0;
+  const got = gain(W.bonus("chest", ri(5, 10), "보물 상자")); let msg = got ? `💰 보물 상자! +${got} 🪙` : "💰 보물 상자! (오늘 상자 코인은 다 받았어요)";
+  if (run.hearts < maxHearts() && Math.random() < 0.7) { run.hearts = Math.min(maxHearts(), run.hearts + 2); msg += " · 🧪 회복 물약 ❤️+2"; }
+  fly(msg, "gold"); burst(c.x, 1, c.z, "#ffd84d", 30); hud();
+}
+function stairsCheck() {
+  if (!stairs || stairs.open || monsters.some(m => !m.dead)) return;
+  stairs.open = true; stairs.ring.material = glow(run.th.glow, 2.2); stairs.beam.material.opacity = 0.25;
+  stairs.g.remove(stairs.lab); disposeTree(stairs.lab); stairs.lab = pillSprite("🌀 다음 층으로!", "#2f6fdf", 0.5); stairs.lab.position.y = 2.6; stairs.g.add(stairs.lab);
+  fly("🌀 계단이 열렸어요! 빛나는 곳으로 가요", "gold");
+}
+function nextFloor() { run.floor++; buildFloor(); }
+
+// ───────────────── 싸움 (부딪히면 문제) ─────────────────
+const B = { m: null, q: null, b: null, play: "pop", answered: false };
+const heartsHTML = () => "❤️".repeat(Math.max(0, run.hearts)) + "🤍".repeat(Math.max(0, maxHearts() - run.hearts));
+function battle(m) { B.m = m; m.fight = true; me.tx = null; keys.clear(); joy.x = joy.y = 0; askQ(); }
+function pickQ() {
+  const pop = grade <= 2, kOK = x => !pop || x.kind !== "blank", m = B.m;
+  if (m.qid != null && m.hp === m.max) { const q = run.eng.bank.find(x => x.id === m.qid); if (q && kOK(q)) return q; }
+  return run.eng.next(x => run.filter(x) && kOK(x));
+}
+function askQ() {
+  const m = B.m, q = pickQ(), play = q.kind === "blank" ? "blank" : "pop", b = play === "pop" ? QF.build(q, wantK(), negOK()) : null;
+  Object.assign(B, { q, b, play, answered: false });
+  const head = `<div class="bhead"><span class="em">${m.em}</span><div><b>${esc(m.name)}</b>${m.max > 1 ? `<div class="hpbar"><i style="width:${m.hp / m.max * 100}%"></i></div><small><span id="bHp">체력 ${m.hp}/${m.max}</span> · 내 공격력 ⚔️${m.kind === "boss" ? atk() : 1}</small>` : `<br><small>${m.kind === "review" ? "전에 틀린 문제를 들고 있어요!" : "정답을 맞히면 물리쳐요"}</small>`}</div><div class="hearts">${heartsHTML()}</div></div>`;
+  let body;
+  if (play === "pop") { const long = b.opts.some(o => q.c[o].length > 14) || b.opts.length <= 2;
+    body = `<div class="pq-text">${stemHTML(b.stem, b.neg)}</div><div class="pq-opts ${long ? "one" : ""}" id="pqOpts">${b.opts.map((o, i) => `<button class="pq-o" data-i="${i}"><span class="num">${i + 1}</span><span>${q.c[o]}</span></button>`).join("")}</div>`; }
+  else { const main = (QF.answers(q)[0] || "").replace(/\s/g, "");
+    body = `<div class="pq-text">${esc(q.q)}</div><div class="pq-boxes">${[...main].map(() => "□").join(" ")}</div><div class="pq-row"><input id="pqIn" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="답을 적어요"><button class="btn primary" id="pqGo">⚔️ 공격</button></div>`; }
+  openPanel("battle", `${head}${body}<div id="pqFb"></div><div class="bot" id="pqBot"><button class="btn" id="pqSkip">🤔 모르겠어요</button><button class="btn" id="pqRun">🏃 도망가기</button></div>`);
+  const o = $("pqOpts"); if (o) o.onclick = e => { const bt = e.target.closest(".pq-o"); if (bt && !bt.disabled) answer(+bt.dataset.i); };
+  const inp = $("pqIn"); if (inp) { inp.onkeydown = e => { e.stopPropagation(); if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); answer(inp.value); } }; $("pqGo").onclick = () => answer(inp.value); if (!COARSE) setTimeout(() => inp.focus({ preventScroll: true }), 40); }
+  $("pqSkip").onclick = () => answer(null, true); $("pqRun").onclick = () => endBattle(false);
+}
+function answer(v, skip) {
+  if (panel.mode !== "battle" || B.answered) return;
+  const q = B.q, m = B.m;
+  if (!skip && B.play === "blank" && !String(v).trim()) return;
+  B.answered = true;
+  let ok, chose, ans;
+  if (B.play === "pop") { ok = !skip && B.b.opts[v] === B.b.ans; chose = skip ? "" : q.c[B.b.opts[v]]; ans = q.c[B.b.ans]; }
+  else { ok = !skip && QF.grade(q, v); chose = skip ? "" : String(v).trim().slice(0, 40); ans = QF.answers(q).join(" / "); }
+  const c0 = run.eng.card(q.id), review = c0.box === 1 && c0.wrong > 0, fresh = W.fresh(q);
+  run.eng.record(q, ok); run.gain.n++; if (ok) run.gain.ok++;
+  hostSend({ t: "ans", ok: ok ? 1 : 0, review: ok && review ? 1 : 0, it: [String(q.id), q.q, ansText(q), ok ? 1 : 0, String(chose || (skip ? "(모르겠어요)" : "")).slice(0, 40), B.play] });
+  let msg, btns;
+  if (ok) {
+    const dmg = m.kind === "boss" ? atk() : 1; m.hp = Math.max(0, m.hp - dmg); m.hitT = 0.45; me.g.userData.swing = 1; burst(m.x, 1.2 * (m.kind === "boss" ? 2 : 1), m.z, "#ffffff", 16);
+    if (review) addXP(5);
+    let cg = gain(W.answer(q, { review }));
+    if (m.hp <= 0) {
+      const xp = { slime: 10, bat: 10, ghost: 10, golem: 25, review: 20, boss: 60 }[m.kind];
+      if (m.kind === "boss") cg += gain(W.bonus("boss", 50, run.th.boss[0] + " 물리침"));
+      const bk = m.kind === "boss" ? "boss:" + run.th.boss[0] : m.kind; D.book[bk] = (D.book[bk] || 0) + 1; saveD();
+      const up = addXP(xp); run.gain.kills++;
+      msg = `🎉 ${esc(m.name)}을(를) 물리쳤어요! <b>+${xp} 경험치 · +${cg} 🪙</b>${fresh ? "" : `<br><small class="muted">오늘 여러 번 푼 문제라 코인이 적어요</small>`}${review ? "<br>💚 복습 성공! 전에 틀린 문제를 맞혔어요" : ""}${up ? `<br>⬆️ 레벨 업! 이제 Lv ${D.lv}` : ""}`;
+      btns = `<span></span><button class="btn primary" id="bNext">${m.kind === "boss" ? "👑 보물 받기 ▶" : "계속 탐험 ▶"}</button>`;
+      setTimeout(() => { const b = $("bNext"); if (b) { b.onclick = () => endBattle(true); b.focus(); } }, 0);
+    } else {
+      msg = `⚔️ 명중! ${esc(m.name)} 체력 ${m.hp}/${m.max}${review ? "<br>💚 복습 성공!" : ""}`;
+      btns = `<button class="btn" id="bRun">🏃 도망가기</button><button class="btn primary" id="bNext">다음 공격 ▶</button>`;
+      setTimeout(() => { $("bNext").onclick = askQ; $("bRun").onclick = () => endBattle(false); $("bNext").focus(); }, 0);
+    }
+  } else {
+    run.hearts--; hurtFlash();
+    msg = (skip ? "🤔 괜찮아요! 정답을 봐 두어요" : `💥 ${esc(m.name)}의 반격! ❤️ -1`) + ` · 정답: <b>${esc(ans)}</b>` + (B.play === "blank" && !skip ? ` (내 답: ${esc(chose)})` : "")
+      + `<div class="ex">${m.kind === "review" ? "⭐ 이 문제는 계속 복습 유령이 되어 나타나요." : "틀린 문제는 ⭐ 복습 유령이 되어 다음 층·다음 탐험에 나타나요. 다시 맞히면 경험치 두 배!"}</div>`;
+    if (run.hearts <= 0) { btns = `<span></span><button class="btn red" id="bNext">😵 처음 자리에서 다시</button>`; setTimeout(() => { $("bNext").onclick = faint; $("bNext").focus(); }, 0); }
+    else { btns = `<button class="btn" id="bRun">🏃 도망가기</button><button class="btn primary" id="bNext">다시 싸우기 ▶</button>`; setTimeout(() => { $("bNext").onclick = askQ; $("bRun").onclick = () => endBattle(false); $("bNext").focus(); }, 0); }
+  }
+  if (B.play === "pop") [...$("pqOpts").children].forEach((bt, i) => { const o = B.b.opts[i], tr = q.ok.includes(o); bt.disabled = true;
+    if (o === B.b.ans) bt.classList.add("right"); else if (i === v) bt.classList.add("wrong");
+    bt.insertAdjacentHTML("beforeend", `<span class="mk ${tr ? "t" : "f"}">${tr ? "○" : "✕"}</span>`); });
+  else { $("pqIn").disabled = true; $("pqGo").disabled = true; }
+  $("pqFb").className = "fb " + (ok ? "ok" : "no"); $("pqFb").innerHTML = msg + (q.e ? `<div class="ex">💡 ${q.e}</div>` : "");
+  $("pqBot").innerHTML = btns;
+  const hb = document.querySelector(".bhead .hearts"); if (hb) hb.textContent = heartsHTML();
+  const bar = document.querySelector(".hpbar i"); if (bar) bar.style.width = m.hp / m.max * 100 + "%";
+  const bh = $("bHp"); if (bh) bh.textContent = `체력 ${m.hp}/${m.max}`;
+  $("card").classList.remove("okfx", "shake"); void $("card").offsetWidth; $("card").classList.add(ok ? "okfx" : "shake");
+  hud();
+}
+function endBattle(won) {
+  const m = B.m; B.m = null; closePanel(); if (!m) return; m.fight = false;
+  if (won) {
+    m.dead = true; burst(m.x, 1.2, m.z, m.kind === "review" ? "#c79bff" : run.th.glow, m.kind === "boss" ? 90 : 36); m.dieT = 0.5;
+    if (m.kind === "boss") { makeChest(m.x, m.z); setTimeout(() => victory(), 1400); }
+    else stairsCheck();
+  } else {   // 도망: 몬스터는 잠깐 멈추고 뒤로 물러남
+    m.stun = 2.6; me.inv = 2.2; const dx = m.x - me.x, dz = m.z - me.z, d = Math.hypot(dx, dz) || 1;
+    for (let k = 0; k < 10; k++) { const nx = m.x + dx / d * 0.25, nz = m.z + dz / d * 0.25; if (!walkable(nx, nz)) break; m.x = nx; m.z = nz; }
+  }
+  hud();
+}
+function faint() {
+  closePanel(); const m = B.m; B.m = null; if (m) { m.fight = false; m.stun = 3; }
+  run.hearts = maxHearts(); me.x = cx2x(run.start.cx); me.z = cy2z(run.start.cy); me.inv = 3; me.tx = null;
+  fly("😵 기절! 처음 자리에서 다시 힘내요"); hud();
+}
+function victory() {
+  hostSend({ t: "dg", e: "clear", n: run.th.name, b: run.th.boss[1] + " " + run.th.boss[0] });
+  setTimeout(() => hostSend(bundle()), 300);   // 정복 기록(코인·레벨)을 바로 학급 보관함에
+  const k = run.d.key; D.best[k] = Object.assign(D.best[k] || {}, { floor: FLOORS, clears: ((D.best[k] || {}).clears || 0) + 1 }); saveD();
+  const g = run.gain, tNew = bossTrophy(run.d.subj ? run.d.key : "set");
+  if (tNew) setTimeout(() => window.Wallet.trophyToast(run.th.boss[1], run.th.boss[0] + " 트로피"), 600);
+  openPanel("end", `<div class="center"><div class="big">👑🎉</div><h2>${esc(run.th.name)} 정복!</h2><p>${esc(run.th.boss[1] + " " + run.th.boss[0])}을(를) 물리쳤어요!</p>${tNew ? `<p style="background:#fff6d6;border-radius:12px;padding:8px">🏆 새 보물 <b>${run.th.boss[1]} ${esc(run.th.boss[0])} 트로피</b>!<br><small>배움 마을 내 집 마당에 놓을 수 있어요</small></p>` : ""}</div>
+    <div class="stat"><div>${g.kills}<small>물리친 몬스터</small></div><div>${g.ok}/${g.n}<small>맞힌 문제</small></div><div>+${g.coins}<small>🪙 코인</small></div><div>Lv ${D.lv}<small>+${g.xp} 경험치</small></div></div>
+    <div class="bot"><button class="btn" id="eAgain">🔁 다시 도전</button><button class="btn primary" id="eLobby">🏰 던전 고르기</button></div>`);
+  $("eAgain").onclick = () => { closePanel(); startRun(run.d); }; $("eLobby").onclick = () => { closePanel(); toLobby(); };
+}
+
+// ───────────────── 화면 ─────────────────
+function hud() {
+  if (!run) return;
+  const left = monsters.filter(m => !m.dead).length;
+  $("stats").innerHTML = `<span class="pill hp">${heartsHTML()}</span><span class="pill">Lv ${D.lv}</span><span class="pill coinp" title="내 코인 내역 보기" style="cursor:pointer">🪙 ${coins()}</span><span class="pill">${run.th.em} ${run.floor}/${FLOORS}층</span><span class="pill">👾 ${left}</span>`;
+  $("bCam").textContent = D.cam === "top" ? "🎥 위에서 보기" : "🎥 뒤에서 보기";
+  $("tag").textContent = PREVIEW ? "🧪 혼자 미리 보기 · 기록은 미리 보기 칸에만 (마을 미리 보기와 코인·복습 노트를 함께 써요)" : net.alive ? `⚔️ ${code}번 마을 방 · 푼 문제는 선생님 학급 결과에 쌓여요` : "📡 마을 방에 다시 연결하는 중…";
+}
+function fly(html, cls = "") { const d = document.createElement("div"); d.className = "fly " + cls; d.innerHTML = html; $("flyer").appendChild(d); setTimeout(() => d.remove(), 1500); }
+function hurtFlash() { const h = $("hurt"); h.classList.add("on"); setTimeout(() => h.classList.remove("on"), 80); }
+const panel = { mode: null };
+function openPanel(mode, html) { panel.mode = mode; $("card").innerHTML = html; $("card").className = "card"; $("panel").className = "on"; joy.x = joy.y = 0; me.tx = null; keys.clear(); }
+function closePanel() { panel.mode = null; $("panel").className = ""; $("card").innerHTML = ""; hud(); }
+function openHelp() {
+  openPanel("help", `<h2>⚔️ 지식 던전에 온 걸 환영해요!</h2><ul class="help">
+    <li>🕹️ <b>걷기</b>: 왼쪽 아래 동그라미 · 방향키·WASD · <b>땅을 누르면</b> 그곳으로</li>
+    <li>👾 몬스터에 <b>부딪히면 문제</b>! 맞히면 공격, 틀리면 ❤️가 줄어요. 정답을 보고 다시 싸우거나 🏃 도망갈 수 있어요</li>
+    <li>🌀 한 층의 몬스터를 모두 물리치면 <b>계단</b>이 열려요. <b>3층에는 보스</b>가 기다려요</li>
+    <li>⭐ 틀린 문제는 <b>복습 유령</b>이 되어 다시 나타나요. 맞히면 경험치 두 배</li>
+    <li>💰 보물 상자에는 코인과 ❤️ 회복 물약 · 경험치가 쌓이면 <b>레벨 업</b>(❤️·⚔️가 늘어요)</li>
+    <li>🗺️ 오른쪽 위 작은 지도 · 🎥 위에서 ↔ 뒤에서 보기</li></ul>
+    <div class="bot"><span class="muted">❤️가 모두 없어지면 그 층 처음 자리에서 다시 시작해요</span><button class="btn primary" id="hX">탐험 시작!</button></div>`);
+  $("hX").onclick = () => { D.helped = true; saveD(); closePanel(); };
+}
+function toLobby() {
+  if (run && run.gain.n) hostSend(bundle());   // 던전에서 나올 때도 학급 보관함에 기록 맡기기
+  run = null; monsters.forEach(m => { scene.remove(m.g); disposeTree(m.g); }); monsters = []; chests.forEach(c => { scene.remove(c.g); disposeTree(c.g); }); chests = [];
+  if (stairs) { scene.remove(stairs.g); disposeTree(stairs.g); stairs = null; }
+  document.body.classList.add("lobby"); paintLobby();
+}
+function paintLobby() {
+  const nx = needXP(D.lv), bookKeys = ["slime", "bat", "ghost", "golem", "review", ...Object.values(THEMES).map(t => "boss:" + t.boss[0])];
+  const bookName = k => k.startsWith("boss:") ? Object.values(THEMES).find(t => "boss:" + t.boss[0] === k).boss.slice().reverse().join(" ") : MKIND[k][1] + " " + MKIND[k][0];
+  $("lobby").innerHTML = `<div class="lob"><a href="${PREVIEW ? TOWN_URL + "?preview" : "#"}" id="toTown">← 🏡 배움 마을로 돌아가기</a>
+    <h1>⚔️ 지식 던전</h1><small>몬스터에 부딪히면 문제! 맞혀서 물리치고 3층의 보스를 무찔러요</small>
+    <div class="me"><div class="ava">${EMOJI[PLAYER.ani] || "🙂"}</div><div><b>${esc(PLAYER.nick)}</b> <small>${grade}학년</small>${PREVIEW ? "" : ` <a href="${HUB_URL}" id="toHub" style="font-size:.8rem;font-weight:800">📒 내 포트폴리오</a>`}
+      <div class="row">Lv ${D.lv} · ❤️ ${maxHearts()} · ⚔️ ${atk()} · <a href="#" class="coinp" title="내 코인 내역 보기">🪙 ${coins()}</a></div><div class="xpbar"><i style="width:${D.xp / nx * 100}%"></i></div><small>다음 레벨까지 경험치 ${D.xp}/${nx}</small></div></div>
+    <h2>🏰 어느 던전에 들어갈까요?</h2><div class="dlist">${DUNGEONS.map((d, i) => { const b = D.best[d.key];
+      return `<button class="dcard" data-i="${i}" style="--g:${d.th.glow};--w:${darker(d.th.wall, 0.7)}" ${d.n ? "" : "disabled"}><span class="em">${d.th.em}</span><b>${esc(d.th.name)}</b><small>문제 ${d.n}개${d.n < 10 ? " · 같은 문제가 자주 나와요" : ""}${b ? b.clears ? ` · 👑 ${b.clears}번 정복` : ` · 최고 ${b.floor}층` : ""}${d.teacher ? (PLAY ? " · ⭐ 오늘 선생님 문제" : " · 선생님 세트") : ""}</small></button>`; }).join("")}</div>
+    <h2>📖 몬스터 도감</h2><div class="book">${bookKeys.map(k => D.book[k] ? `<span>${bookName(k)} ×${D.book[k]}</span>` : `<span class="no">❓ ???</span>`).join("")}</div>
+    <p class="muted" style="color:#a9a2c8;margin-top:22px">${PREVIEW ? "🧪 선생님 혼자 미리 보기예요. 학생은 선생님이 연 마을 방에서 던전 문으로 들어와요." : `⚔️ ${code}번 마을 방에서 들어왔어요. 푼 문제는 선생님 학급 결과에 쌓여요.`} 문제·복습 노트·코인은 마을·레이싱과 같은 것을 써요.</p></div>`;
+  $("lobby").onclick = e => { const c = e.target.closest(".dcard"); if (c && !c.disabled) startRun(DUNGEONS[+c.dataset.i]); };
+  if (PLAY) $("toTown").onclick = e => { e.preventDefault(); goTown(); };
+  if ($("toHub")) $("toHub").onclick = e => { e.preventDefault(); leaving = true; hostSend({ t: "bye" }); sessionStorage.removeItem("dgn:room"); location.href = HUB_URL; };   // 마을 TV에서 깔끔하게 나간 뒤 포트폴리오로
+}
+
+// ───────────────── 조작 (마을과 같음) ─────────────────
+const keys = new Set(), joy = { x: 0, y: 0, id: null };
+let actFn = null;
+addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" || !run) return;
+  if (panel.mode) { if (e.key === "Escape" && panel.mode === "help") closePanel(); return; }
+  const k = e.key.toLowerCase(); if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"].includes(k)) { keys.add(k); me.tx = null; e.preventDefault(); }
+  if (k === "e" || k === " " || k === "enter") { e.preventDefault(); if (actFn) actFn(); }
+});
+addEventListener("keyup", e => keys.delete(e.key.toLowerCase()));
+addEventListener("blur", () => keys.clear());
+{ const J = $("joy"), knob = J.firstElementChild;
+  const moveJ = e => { const r = J.getBoundingClientRect(), R = r.width / 2; let dx = e.clientX - r.left - R, dy = e.clientY - r.top - R; const d = Math.hypot(dx, dy), m = R - 16; if (d > m) { dx *= m / d; dy *= m / d; }
+    knob.style.transform = `translate(${dx}px, ${dy}px)`; joy.x = dx / m; joy.y = dy / m; me.tx = null; };
+  J.addEventListener("pointerdown", e => { if (panel.mode) return; joy.id = e.pointerId; J.setPointerCapture(e.pointerId); moveJ(e); e.preventDefault(); });
+  J.addEventListener("pointermove", e => { if (e.pointerId === joy.id) moveJ(e); });
+  const up = e => { if (e.pointerId === joy.id) { joy.id = null; joy.x = joy.y = 0; knob.style.transform = ""; } };
+  J.addEventListener("pointerup", up); J.addEventListener("pointercancel", up); }
+const ring = new THREE.Mesh(new THREE.RingGeometry(0.35, 0.55, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0, depthWrite: false })); scene.add(ring);
+let ringT = 0;
+{ const cv = renderer.domElement, ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.1), hit = new THREE.Vector3(); let down = null;
+  cv.addEventListener("pointerdown", e => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+  cv.addEventListener("pointerup", e => { if (!down || panel.mode || !run) return; const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), dt = performance.now() - down.t; down = null; if (moved > 12 || dt > 450) return;
+    ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1), camera);
+    if (ray.ray.intersectPlane(plane, hit) && walkable(hit.x, hit.z)) { me.tx = hit.x; me.tz = hit.z; ring.position.set(hit.x, 0.14, hit.z); ringT = 0.6; } }); }
+$("act").onclick = () => { if (actFn) actFn(); };
+$("bCam").onclick = () => { D.cam = D.cam === "top" ? "back" : "top"; saveD(); camYaw = D.cam === "back" ? me.h : Math.PI; hud(); };
+$("bHelp").onclick = openHelp;
+$("bOut").onclick = () => { if (panel.mode) return; openPanel("out", `<div class="center"><div class="big">🚪</div><h2>던전에서 나갈까요?</h2><p class="muted">지금까지 얻은 코인·경험치·도감은 그대로 남아요.</p></div><div class="bot"><button class="btn" id="oNo">계속 탐험</button><button class="btn primary" id="oYes">던전 고르기로</button></div>`);
+  $("oNo").onclick = closePanel; $("oYes").onclick = () => { closePanel(); toLobby(); }; };
+
+// ───────────────── 움직임 · 부딪힘 ─────────────────
+const R0 = 0.42;
+function blocked(x, z, r = R0) { return !walkable(x - r, z - r) || !walkable(x + r, z - r) || !walkable(x - r, z + r) || !walkable(x + r, z + r); }
+function moveBy(o, dx, dz, r = R0) { const nx = o.x + dx; if (!blocked(nx, o.z, r)) o.x = nx; const nz = o.z + dz; if (!blocked(o.x, nz, r)) o.z = nz; }
+let camYaw = D.cam === "back" ? 0 : Math.PI;
+function stepMe(dt) {
+  let fwd = 0, side = 0;
+  if (!panel.mode) { fwd = -joy.y + (keys.has("arrowup") || keys.has("w") ? 1 : 0) - (keys.has("arrowdown") || keys.has("s") ? 1 : 0); side = joy.x + (keys.has("arrowright") || keys.has("d") ? 1 : 0) - (keys.has("arrowleft") || keys.has("a") ? 1 : 0); }
+  let mag = Math.min(1, Math.hypot(fwd, side)), mx = 0, mz = 0;
+  if (mag > 0.12) { const f = { x: Math.sin(camYaw), z: Math.cos(camYaw) }, r = { x: -Math.cos(camYaw), z: Math.sin(camYaw) }, n = Math.hypot(fwd, side); mx = (f.x * fwd + r.x * side) / n; mz = (f.z * fwd + r.z * side) / n; }
+  else if (me.tx != null && !panel.mode) { const dx = me.tx - me.x, dz = me.tz - me.z, d = Math.hypot(dx, dz); if (d < 0.35) { me.tx = null; mag = 0; } else { mx = dx / d; mz = dz / d; mag = Math.min(1, d / 0.8); } }
+  else mag = 0;
+  me.sp = lerp(me.sp, mag * 5.6, 1 - Math.exp(-dt * 10));
+  if (mag > 0) me.h = lerpAng(me.h, Math.atan2(mx, mz), 1 - Math.exp(-dt * 12));
+  const ox = me.x, oz = me.z;
+  if (me.sp > 0.01) { const hx = mag > 0 ? mx : Math.sin(me.h), hz = mag > 0 ? mz : Math.cos(me.h); moveBy(me, hx * me.sp * dt, hz * me.sp * dt); }
+  if (me.tx != null && Math.hypot(me.x - ox, me.z - oz) < me.sp * dt * 0.15 && me.sp > 2) me.tx = null;
+  if (me.inv > 0) me.inv -= dt;
+  me.g.position.set(me.x, 0.1, me.z); me.g.rotation.y = me.h;
+}
+function inRoom(r, x, z, pad = 0) { const i = x2c(x), j = z2c(z); return i >= r.x - pad && i < r.x + r.w + pad && j >= r.y - pad && j < r.y + r.h + pad; }
+function stepMonster(m, dt, t) {
+  const u = m.g.userData;
+  if (m.dead) { m.dieT -= dt; m.g.scale.setScalar(Math.max(0.001, m.dieT * 2)); m.g.position.y += dt * 2; if (m.dieT <= 0) { scene.remove(m.g); disposeTree(m.g); monsters.splice(monsters.indexOf(m), 1); } return; }
+  m.ph += dt; const d = Math.hypot(me.x - m.x, me.z - m.z);
+  let moving = false;
+  if (!m.fight && !panel.mode) {
+    if (m.stun > 0) m.stun -= dt;
+    else {
+      const chase = d < (m.kind === "boss" ? 9 : 7) && (m.kind !== "boss" || inRoom(m.room, me.x, me.z, 0)) && me.inv <= 0;
+      let tx = null, tz = null;
+      if (chase) { tx = me.x; tz = me.z; }
+      else { if (m.wait > 0) m.wait -= dt; else if (m.tx == null) { const p = spot(m.room); m.tx = p.x; m.tz = p.z; } tx = m.tx; tz = m.tz; }
+      if (tx != null) { const dx = tx - m.x, dz = tz - m.z, dd = Math.hypot(dx, dz);
+        if (!chase && dd < 0.4) { m.tx = null; m.wait = rnd(1, 3.5); }
+        else { m.h = lerpAng(m.h, Math.atan2(dx, dz), 1 - Math.exp(-dt * 6)); const sp = m.sp * (chase ? 1.15 : 0.6) * dt, ox = m.x, oz = m.z;
+          moveBy(m, Math.sin(m.h) * sp, Math.cos(m.h) * sp, Math.min(m.r, 0.8)); moving = true; if (Math.hypot(m.x - ox, m.z - oz) < sp * 0.2) { m.tx = null; m.wait = 0.5; } } }
+      if (d < m.r + 0.6 && me.inv <= 0) battle(m);
+    }
+  }
+  const look = m.fight ? Math.atan2(me.x - m.x, me.z - m.z) : m.h; m.g.rotation.y = lerpAng(m.g.rotation.y, look, 1 - Math.exp(-dt * 8));
+  m.g.position.set(m.x, 0.1, m.z);
+  // 모양별 움직임
+  const b = u.body; let sq = 1;
+  if (m.kind === "slime") { const k = Math.abs(Math.sin(m.ph * (moving ? 7 : 3))); b.position.y = k * (moving ? 0.35 : 0.08); sq = 1 + (1 - k) * 0.18; b.scale.set(sq, 2 - sq, sq); }
+  else if (m.kind === "bat") { b.position.y = 1.4 + Math.sin(m.ph * 3) * 0.2; u.wings.forEach((w, i) => w.rotation.z = (i ? 1 : -1) * Math.sin(m.ph * 16) * 0.7); }
+  else if (m.kind === "ghost" || m.kind === "review") { b.position.y = 0.2 + Math.sin(m.ph * 2) * 0.18; b.rotation.z = Math.sin(m.ph * 1.3) * 0.08; if (u.halo) u.halo.material.opacity = 0.6 + Math.sin(m.ph * 3) * 0.3; }
+  else { b.position.y = moving ? Math.abs(Math.sin(m.ph * 5)) * 0.08 : 0; b.rotation.z = moving ? Math.sin(m.ph * 5) * 0.05 : 0; }
+  if (m.hitT > 0) { m.hitT -= dt; b.position.x = Math.sin(m.hitT * 60) * 0.12; } else b.position.x = 0;
+  if (m.stun > 0) b.rotation.y = Math.sin(t * 20) * 0.15; else b.rotation.y = 0;
+}
+function checkNear() {
+  let best = null, bd = 1e9; const cand = (d, label, fn, gold) => { if (d < bd) { bd = d; best = { label, fn, gold }; } };
+  chests.forEach(c => { if (c.open) return; const d = Math.hypot(c.x - me.x, c.z - me.z); if (d < 1.9) cand(d, "💰 보물 상자 열기", () => openChest(c), true); });
+  if (stairs) { const d = Math.hypot(stairs.x - me.x, stairs.z - me.z); if (d < 1.6) cand(d, stairs.open ? `🌀 ${run.floor + 1}층으로 내려가기` : `🔒 남은 몬스터 ${monsters.filter(m => !m.dead).length}마리`, stairs.open ? nextFloor : () => fly("🔒 이 층 몬스터를 모두 물리쳐야 열려요"), stairs.open); }
+  actFn = best && !panel.mode ? best.fn : null;
+  $("act").classList.toggle("on", !!actFn); $("act").classList.toggle("gold", !!(best && best.gold));
+  if (best) $("act").textContent = best.label + (COARSE ? "" : "  (E)");
+}
+// 작은 지도
+const mini = $("mini").getContext("2d");
+function drawMini() {
+  const ci = x2c(me.x), cj = z2c(me.z);
+  for (let dj = -4; dj <= 4; dj++) for (let di = -4; di <= 4; di++) { const i = ci + di, j = cj + dj; if (i >= 0 && j >= 0 && i < GW && j < GH && di * di + dj * dj <= 20) seen[j * GW + i] = 1; }
+  rooms.forEach(r => { if (inRoom(r, me.x, me.z)) for (let j = r.y - 1; j <= r.y + r.h; j++) for (let i = r.x - 1; i <= r.x + r.w; i++) if (i >= 0 && j >= 0 && i < GW && j < GH) seen[j * GW + i] = 1; });
+  const S = 144 / GW; mini.clearRect(0, 0, 144, 144);
+  mini.fillStyle = run.th.glow; mini.globalAlpha = 0.55;
+  for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) if (seen[j * GW + i] && grid[j][i]) mini.fillRect(i * S, j * S, S + 0.3, S + 0.3);
+  mini.globalAlpha = 1;
+  const dot = (x, z, c, r) => { const i = x / C + GW / 2, j = z / C + GH / 2; if (!seen[Math.floor(j) * GW + Math.floor(i)]) return; mini.fillStyle = c; mini.beginPath(); mini.arc(i * S, j * S, r, 0, TAU); mini.fill(); };
+  if (stairs) dot(stairs.x, stairs.z, stairs.open ? "#4fd1ff" : "#8a8a9a", 4);
+  chests.forEach(c => !c.open && dot(c.x, c.z, "#ffd84d", 3));
+  monsters.forEach(m => !m.dead && dot(m.x, m.z, m.kind === "review" ? "#c79bff" : m.kind === "boss" ? "#ff3b3b" : "#ff7b7b", m.kind === "boss" ? 5 : 3));
+  mini.fillStyle = "#ffffff"; mini.beginPath(); mini.arc((me.x / C + GW / 2) * S, (me.z / C + GH / 2) * S, 4, 0, TAU); mini.fill();
+}
+// 반짝이 조각
+{ const N = 300, g = new THREE.BufferGeometry(), p = new Float32Array(N * 3), c = new Float32Array(N * 3); g.setAttribute("position", new THREE.BufferAttribute(p, 3)); g.setAttribute("color", new THREE.BufferAttribute(c, 3));
+  const pts = new THREE.Points(g, new THREE.PointsMaterial({ size: 0.22, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, map: HALO })); pts.frustumCulled = false; scene.add(pts);
+  parts = { N, p, c, g, v: Array.from({ length: N }, () => ({ life: 0, vx: 0, vy: 0, vz: 0 })), i: 0 }; for (let i = 0; i < N; i++) p[i * 3 + 1] = -99; }
+function burst(x, y, z, color, n) { const col = new THREE.Color(color); for (let k = 0; k < n; k++) { const i = parts.i = (parts.i + 1) % parts.N, v = parts.v[i];
+  parts.p[i * 3] = x; parts.p[i * 3 + 1] = y; parts.p[i * 3 + 2] = z; const a = rnd(0, TAU), s = rnd(1.5, 5); v.vx = Math.cos(a) * s; v.vz = Math.sin(a) * s; v.vy = rnd(1, 6); v.life = rnd(0.5, 1.1); parts.c[i * 3] = col.r; parts.c[i * 3 + 1] = col.g; parts.c[i * 3 + 2] = col.b; } }
+function stepParts(dt) { for (let i = 0; i < parts.N; i++) { const v = parts.v[i]; if (v.life <= 0) continue; v.life -= dt; v.vy -= 9 * dt; parts.p[i * 3] += v.vx * dt; parts.p[i * 3 + 1] += v.vy * dt; parts.p[i * 3 + 2] += v.vz * dt; if (v.life <= 0) parts.p[i * 3 + 1] = -99; }
+  parts.g.attributes.position.needsUpdate = true; parts.g.attributes.color.needsUpdate = true; }
+
+// ───────────────── 그리기 ─────────────────
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); composer.setSize(w, h); bloom.resolution.set(w / 2, h / 2); camera.aspect = w / h; camera.fov = w < h ? 64 : 50; camera.updateProjectionMatrix(); }
+addEventListener("resize", resize); resize();
+const camPos = new THREE.Vector3(0, 16, 10), camLook = new THREE.Vector3(), tmpV = new THREE.Vector3(), tmpL = new THREE.Vector3();
+let last = performance.now(), T = 0, nearT = 0, miniT = 0;
+function frame(now) { requestAnimationFrame(frame); const dt = Math.min(0.05, (now - last) / 1000); last = now; tick(dt); }
+function tick(dt) {
+  T += dt;
+  if (!run) { camera.position.set(Math.sin(T * 0.1) * 30, 22, Math.cos(T * 0.1) * 30); camera.lookAt(0, 0, 0); composer.render(); return; }
+  stepMe(dt); animHero(dt, clamp(me.sp / 5.6, 0, 1), T);
+  [...monsters].forEach(m => stepMonster(m, dt, T));
+  chests.forEach(c => { if (c.open && c.t < 1) { c.t = Math.min(1, c.t + dt * 2.5); c.lid.rotation.x = -1.9 * c.t; c.h.material.opacity = 1 - c.t; } else if (!c.open) c.h.material.opacity = 0.55 + Math.sin(T * 3 + c.x) * 0.3; });
+  if (stairs) { stairs.ring.rotation.y += dt * (stairs.open ? 2 : 0.3); stairs.lab.position.y = 2.6 + Math.sin(T * 2) * 0.1; if (stairs.open) { stairs.beam.material.opacity = 0.2 + Math.sin(T * 3) * 0.08; if (Math.random() < dt * 20) burst(stairs.x + rnd(-0.8, 0.8), 0.3, stairs.z + rnd(-0.8, 0.8), run.th.glow, 1); } }
+  torches.forEach((t, i) => { const s = 1.5 + Math.sin(T * 9 + i * 1.7) * 0.15 + Math.sin(T * 23 + i) * 0.08; t.h.scale.set(s, s, 1); });
+  stepParts(dt);
+  if (ringT > 0) { ringT -= dt; ring.material.opacity = Math.max(0, ringT / 0.6) * 0.9; ring.scale.setScalar(1 + (0.6 - ringT) * 1.2); } else ring.material.opacity = 0;
+  if ((nearT -= dt) <= 0) { nearT = 0.12; checkNear(); }
+  if ((miniT -= dt) <= 0) { miniT = 0.2; drawMini(); }
+  // 카메라
+  let want, look;
+  if (D.cam === "back") { if (me.sp > 0.5) camYaw = lerpAng(camYaw, me.h, 1 - Math.exp(-dt * 1.8)); const f = { x: Math.sin(camYaw), z: Math.cos(camYaw) };
+    let dist = 6.5; for (let s = 0.5; s <= 6.5; s += 0.25) if (!walkable(me.x - f.x * s, me.z - f.z * s)) { dist = Math.max(1.6, s - 0.6); break; }   // 벽에 막히면 가까이
+    want = tmpV.set(me.x - f.x * dist, 3.4 + (6.5 - dist) * 0.45, me.z - f.z * dist); look = tmpL.set(me.x + f.x * 3, 1.3, me.z + f.z * 3); }
+  else { camYaw = Math.PI; const tall = innerWidth < innerHeight; want = tmpV.set(me.x, tall ? 19 : 16, me.z + (tall ? 9 : 10)); look = tmpL.set(me.x, 0.5, me.z); }
+  const k = 1 - Math.exp(-dt * 6); camPos.lerp(want, k); camLook.lerp(look, k); camera.position.copy(camPos); camera.lookAt(camLook);
+  lamp.position.set(me.x, 5.5, me.z + 1.5);
+  sun.position.set(me.x + 8, 30, me.z + 12); sun.target.position.set(me.x, 0, me.z);
+  composer.render();
+}
+// ───────────────── 마을 방 연결 (학생) ─────────────────
+const net = { peer: null, conn: null, alive: false, tries: 0, started: false };
+let leaving = false;
+function hostSend(d) { if (PLAY && net.conn && net.conn.open) try { net.conn.send(d); } catch (e) {} }
+function bundle() {
+  const data = {}; try { for (const k of Object.keys(localStorage)) if (k.startsWith(NS)) data[k.slice(NS.length)] = localStorage.getItem(k); } catch (e) {}
+  return { t: "bundle", pid: PLAYER.id, meta: Store.load("demo-racer:players", []).find(p => p.id === PLAYER.id) || null, data, at: Date.now() };
+}
+function goTown() { leaving = true; hostSend({ t: "bye" }); sessionStorage.removeItem("dgn:room"); location.href = TOWN_URL + "?room=" + code; }
+function blockMsg(html) {   // 던전 위를 덮는 안내 (방에 연결되지 않으면 탐험 못 함)
+  let el = $("loading"); if (!el) { el = document.createElement("div"); el.id = "loading"; document.body.appendChild(el); }
+  el.style.display = ""; el.innerHTML = `<div style="text-align:center;line-height:1.7;padding:20px;max-width:420px">${html}</div>`;
+}
+const unblock = () => { const el = $("loading"); if (el) el.style.display = "none"; };
+let Peer = null;
+async function connect() {
+  if (!net.started) blockMsg(`📡 <b>${esc(code)}</b>번 마을 방에 연결하는 중…`);
+  try { Peer = Peer || (await import("https://cdn.jsdelivr.net/npm/peerjs@1.5.4/+esm")).Peer; } catch (e) { return fail("연결 도구를 불러오지 못했어요 (인터넷 확인)"); }
+  try { if (net.peer) net.peer.destroy(); } catch (e) {}
+  net.alive = false; const peer = net.peer = new Peer({ debug: 0 });
+  const timer = setTimeout(() => { if (!net.alive) retry("연결 시간이 너무 오래 걸려요"); }, 12000);
+  peer.on("open", () => {
+    const c = net.conn = peer.connect(PREFIX + code, { reliable: true });
+    c.on("open", () => c.send({ t: "hello", dungeon: 1, pid: PLAYER.id, name: PLAYER.nick, emoji: EMOJI[PLAYER.ani] || "🙂", ani: PLAYER.ani, grade: PLAYER.grade }));
+    c.on("data", d => { if (d && d.t === "welcome") clearTimeout(timer); gotHost(d); });
+    c.on("close", () => { if (net.alive && !leaving) retry("연결이 끊겼어요"); });
+  });
+  peer.on("error", e => { clearTimeout(timer); if (leaving) return; if ((net.started || net.tries < 4) && net.tries < 15) return retry(net.started ? "연결이 끊겼어요" : "마을 방을 찾는 중");   // 마을 TV를 막 새로 고친 때처럼 잠깐 없을 수 있어 처음에도 몇 번 더 시도
+    fail(e.type === "peer-unavailable" ? `${code}번 마을 방을 찾지 못했어요. 선생님이 방을 닫았을 수 있어요` : "연결하지 못했어요 (인터넷·학교 방화벽 확인)"); });
+}
+function retry(msg) {
+  net.alive = false; if (leaving) return;
+  if (++net.tries > 15) return fail(msg);
+  $("tag").textContent = `📡 ${msg} · 다시 연결하는 중… (${net.tries})`;
+  setTimeout(connect, 2000);
+}
+function fail(msg) {
+  net.alive = false; sessionStorage.removeItem("dgn:room");
+  blockMsg(`⚠️ ${esc(msg)}<br><br><button class="btn primary" id="reTry">🔁 다시 연결</button> <a class="btn" href="${TOWN_URL}?play">🏡 마을로</a>`);
+  $("reTry").onclick = () => { net.tries = 0; leaving = false; connect(); };
+}
+function closed(msg) { leaving = true; net.alive = false; sessionStorage.removeItem("dgn:room"); try { net.peer.destroy(); } catch (e) {} closePanel();
+  blockMsg(`👋 <b>${esc(msg)}</b><br><span style="opacity:.8">지금까지 얻은 코인·경험치·도감은 그대로 남아요</span><br><br><a class="btn primary" href="${TOWN_URL}?play">🏡 마을로</a>`); }
+function gotHost(d) {
+  if (!d || typeof d !== "object") return;
+  if (d && d.t === "renum") { if (window.RacerProfile.applyRenum) window.RacerProfile.applyRenum(PLAYER, d); return; }   // 같은 별명의 다른 친구가 있어 숫자만 바뀜
+  if (d.t === "welcome") {
+    if (d.game !== "town") return fail("배움 마을 방 번호가 아니에요");
+    net.alive = true; net.tries = 0; sessionStorage.setItem("dgn:room", code);
+    if (d.grade) grade = +d.grade;
+    buildDungeons(d.set && Array.isArray(d.set.qs) ? [storeSet(d.set)] : []);
+    if (!net.started) { net.started = true; paintLobby(); }
+    else if (!run) paintLobby();
+    unblock(); hostSend(bundle()); hud(); showDoors(d.doors || {});
+  }
+  else if (d.t === "door") showDoors(d.d || {}, d.was || {});
+  else if (d.t === "cfg") { if (d.grade) grade = +d.grade; buildDungeons(d.set && Array.isArray(d.set.qs) ? [storeSet(d.set)] : []); if (!run) paintLobby(); }
+  else if (d.t === "dup") closed("같은 별명이 다른 화면에서 들어와서 이 화면은 나왔어요");
+  else if (d.t === "full") fail("방이 꽉 찼어요");
+  else if (d.t === "bye") closed("선생님이 마을 방을 닫았어요");
+}
+// 선생님이 레이싱 수업 방·레이드 방을 열면 던전 안에서도 알려 줌 → 마을로 돌아가 문으로 들어가요
+function showDoors(d, was) {
+  const bar = $("doorBar"), open = d.race ? "race" : d.raid ? "raid" : "";
+  if (!open) { bar.style.display = "none"; return; }
+  bar.innerHTML = `<span>${open === "race" ? "🏁 선생님이 <b>레이싱 문</b>을 열었어요!" : "🐉 선생님이 <b>보스 동굴</b>을 열었어요!"}</span><button class="btn primary" id="dbGo">🏡 마을로 가기</button>`;
+  bar.style.display = ""; $("dbGo").onclick = goTown;
+  if (was && !was[open]) { fly(open === "race" ? "🏁 레이싱 문이 열렸어요!" : "🐉 보스 동굴이 열렸어요!", "gold"); }
+}
+addEventListener("pagehide", () => { if (PLAY && !leaving) hostSend({ t: "bye" }); });
+setInterval(() => { if (PLAY && net.alive && run) hostSend(bundle()); }, 60000);   // 1분마다 학급 보관함에 기록 맡기기
+if (PREVIEW) { $("loading").remove(); paintLobby(); } else connect();
+requestAnimationFrame(frame);
+window.__dgn = { tick: (sec = 1) => { for (let i = 0; i < sec * 30; i++) tick(1 / 30); }, get run() { return run; }, me, get monsters() { return monsters; }, get chests() { return chests; }, get stairs() { return stairs; }, get grid() { return grid; }, get rooms() { return rooms; },
+  D, get DUNGEONS() { return DUNGEONS; }, startRun, battle, answer, B, panel, endBattle, nextFloor, openChest, toLobby, closePanel, renderer, cx2x, cy2z, walkable };
+</script>
+</body>
+</html>

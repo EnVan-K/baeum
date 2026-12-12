@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>문제 세트 · 선생님 본부</title>
+<link rel="stylesheet" href="../shared/common.css">
+<style>
+  body { margin: 0; }
+  h1 { margin: 6px 0 2px; font-size: 1.6rem; }
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+  .steps div { background: var(--soft); border-radius: 12px; padding: 10px 12px; font-size: .88rem; }
+  .steps div > b:first-child { display: block; font-size: .95rem; margin-bottom: 2px; }
+  .layout { display: grid; grid-template-columns: 250px 1fr; gap: 14px; align-items: start; }
+  .slist { display: grid; gap: 6px; }
+  .sitem { text-align: left; border: 2px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 12px; padding: 8px 10px; cursor: pointer; font: inherit; }
+  .sitem.on { border-color: var(--accent); background: var(--soft); }
+  .sitem b { display: block; } .sitem small { color: var(--muted); }
+  .tag { display: inline-block; font-size: .72rem; background: #fff1c9; border-radius: 6px; padding: 1px 6px; margin-left: 4px; color: #7a5a00; font-weight: 700; }
+  input, textarea, select { font: inherit; border: 2px solid var(--line); border-radius: 10px; padding: 7px 9px; background: var(--panel); color: var(--ink); min-width: 0; box-sizing: border-box; }
+  input:focus, textarea:focus { outline: none; border-color: var(--accent); }
+  .head { display: grid; grid-template-columns: 1fr 160px; gap: 8px; margin-bottom: 10px; }
+  .head input { font-size: 1.15rem; font-weight: 800; }
+  .qcard { border: 1px solid var(--line); border-radius: 12px; padding: 10px; margin-bottom: 8px; background: var(--panel); }
+  .qcard.bad { border-color: #f0b4b4; background: #fff8f8; }
+  .qtop { display: flex; gap: 8px; align-items: flex-start; }
+  .qtop .n { font-weight: 900; color: var(--muted); min-width: 26px; padding-top: 8px; }
+  .qtop textarea { flex: 1; resize: vertical; min-height: 40px; font-weight: 700; }
+  .del { border: 0; background: none; font-size: 1.1rem; cursor: pointer; padding: 6px; color: var(--muted); }
+  .del:hover { color: var(--bad); }
+  .opts { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 6px 0 0 34px; }
+  .opt { display: flex; flex-direction: column; gap: 3px; }
+  .okb { font: inherit; font-size: .8rem; font-weight: 800; border: 2px solid var(--line); border-radius: 8px; padding: 2px 4px; cursor: pointer; background: #f3f4f6; color: var(--muted); }
+  .okb.on { background: #e7f8ec; border-color: #7fd39b; color: #1e8449; }
+  .opt input.ok { border-color: #7fd39b; background: #f1fbf4; }
+  .kindbar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 6px 0 0 34px; }
+  .kindbar button { font: inherit; font-size: .82rem; font-weight: 800; border: 2px solid var(--line); border-radius: 99px; padding: 3px 10px; background: var(--panel); color: var(--ink); cursor: pointer; }
+  .kindbar button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .cap { font-size: .8rem; font-weight: 700; color: #1e8449; margin-left: 4px; }
+  .ansIn { margin: 6px 0 0 34px; width: calc(100% - 34px); border-color: #7fd39b !important; background: #f1fbf4 !important; }
+  .rules { font-size: .85rem; line-height: 1.6; margin: 6px 0; } .rules code { background: #fff; border-radius: 4px; padding: 0 4px; }
+  .neg { color: #c0392b; text-decoration: underline; font-weight: 800; }
+  .exp { margin: 6px 0 0 34px; width: calc(100% - 34px); }
+  .warn { margin: 4px 0 0 34px; color: var(--bad); font-size: .8rem; font-weight: 700; }
+  .bar2 { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 10px 0; }
+  .saved { font-size: .85rem; color: var(--good); font-weight: 700; margin-left: auto; }
+  .paste { background: var(--soft); border-radius: 12px; padding: 12px; margin: 10px 0; }
+  .paste textarea { width: 100%; min-height: 140px; font-size: .9rem; font-family: inherit; }
+  .empty { text-align: center; padding: 40px 10px; color: var(--muted); }
+  .sum { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  @media (max-width: 760px) { .layout { grid-template-columns: 1fr; } .steps { grid-template-columns: 1fr; } .opts { grid-template-columns: 1fr 1fr; margin-left: 0; } .exp, .warn, .kindbar, .ansIn { margin-left: 0; width: 100%; } .opts { grid-template-columns: 1fr 1fr; } .head { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a href="index.html" class="muted">← 🏫 선생님 본부</a> · <a href="../play/racer.html?preview=1" class="muted">🏁 게임 미리 해 보기</a> · <a href="class.html" class="muted">🏫 수업 진행 화면</a>
+  <h1>📚 선생님 문제 세트</h1>
+  <p class="muted" style="margin:0">수업에 맞는 문제를 직접 만들어 <b>레이싱·보스 레이드·배움 마을·지식 던전</b>에서 쓰게 해요. 만든 세트는 이 컴퓨터(브라우저)에 저장돼요.</p>
+  <div class="steps">
+    <div><b>① 세트 만들기</b>"+ 새 세트"를 누르고 제목·과목을 적어요.</div>
+    <div><b>② 문제 넣기</b>보기 최대 5개에 맞는 보기를 <b>○</b>로 표시해요(여러 개 가능). 보기를 비우면 <b>빈칸 채우기</b> 문항. <a href="문제양식.xlsx" download>📥 엑셀 양식</a>에 적어 <b>붙여넣기</b>로 한꺼번에 넣을 수도 있어요.</div>
+    <div><b>③ 수업에서 쓰기</b><a href="class.html"><b>🏫 수업 진행 화면</b></a>에서 이 세트를 고르고 수업 방을 열면, QR로 들어온 학생에게 세트가 자동으로 전달돼요. 또는 <b>파일로 내보내</b> 학생 기기에서 불러와요.</div>
+  </div>
+  <div class="layout">
+    <div>
+      <div class="slist" id="slist"></div>
+      <div class="bar2" style="flex-direction:column;align-items:stretch">
+        <button class="btn primary" id="newSet">+ 새 세트</button>
+        <button class="btn" id="importBtn">📂 파일 불러오기</button>
+        <input type="file" id="fileIn" accept=".json,application/json" style="display:none">
+      </div>
+    </div>
+    <div class="panel" id="editor"></div>
+  </div>
+</div>
+<script src="../shared/common.js"></script>
+<script src="../shared/qformat.js"></script>
+<script>
+const { Store, toast } = Game;
+const KEY = "edu:sets", ACTIVE = "demo-racer:set";
+const SUBJECTS = ["수학", "과학", "사회", "국어", "영어", "기타"];
+const LIM = QF.LIM;
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+// 저장된 세트를 새 형식으로 읽음 (예전 '정답+오답' 세트도 그대로)
+const asQ = q => Object.assign(QF.norm(q), { id: String(q.id || uid()) });
+let sets = Store.load(KEY, []).filter(s => s && Array.isArray(s.qs)).map(s => Object.assign({}, s, { qs: s.qs.map(asQ) }));
+let cur = sets[0] ? sets[0].id : null, pasteOpen = false, saveT = 0;
+const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const $ = id => document.getElementById(id);
+const getSet = () => sets.find(s => s.id === cur);
+const check = q => QF.check(q);
+const isEmpty = q => !q.q && q.c.every(x => !x) && !q.ans && !q.e;
+const kindsOf = s => { const ok = s.qs.filter(q => !check(q)); return { ok: ok.length, pick: ok.filter(q => QF.kind(q) !== "blank").length, blank: ok.filter(q => QF.kind(q) === "blank").length }; };
+function save(now) {
+  const s = getSet(); if (s) s.updated = Date.now();
+  clearTimeout(saveT); const go = () => { Store.save(KEY, sets.map(x => Object.assign({}, x, { qs: x.qs.map(QF.pack) }))); const el = $("saved"); if (el) el.textContent = "저장됨 ✓"; renderList(); };
+  if (now) go(); else { const el = $("saved"); if (el) el.textContent = "저장 중…"; saveT = setTimeout(go, 400); }
+}
+function renderList() {
+  $("slist").innerHTML = sets.length ? sets.map(s => { const k = kindsOf(s);
+    return `<button class="sitem ${s.id === cur ? "on" : ""}" data-id="${s.id}"><b>${esc(s.title || "(제목 없음)")}${s.from ? `<span class="tag">받은 세트</span>` : ""}</b><small>${esc(s.subject)} · 고르기 ${k.pick} · 빈칸 ${k.blank}</small></button>`; }).join("")
+    : `<p class="muted">아직 세트가 없어요.</p>`;
+}
+const sumHTML = s => { const k = kindsOf(s), bad = s.qs.filter(q => check(q) && !isEmpty(q)).length;
+  return `<span class="stat">✅ 쓸 수 있는 문제 ${k.ok}개 (고르기 ${k.pick} · 빈칸 ${k.blank})</span>${bad ? `<span class="stat" style="color:var(--bad)">⚠️ 고칠 문제 ${bad}개</span>` : ""}
+    <span class="muted" style="align-self:center">레이스 한 판에 15문제 (적으면 반복). 모드마다 <b>3개 이상</b> 필요 — 고르기 문항: 🛣️ 차선·📝 고르기 팝업 / 빈칸 문항: ✏️ 빈칸 채우기</span>`; };
+function renderEditor() {
+  const s = getSet(), ed = $("editor");
+  if (!s) { ed.innerHTML = `<div class="empty">왼쪽 <b>+ 새 세트</b>를 눌러 시작하세요.</div>`; return; }
+  const k = kindsOf(s);
+  ed.innerHTML = `
+    <div class="head"><input id="title" maxlength="30" placeholder="세트 제목 (예: 5학년 1단원 분수)" value="${esc(s.title)}">
+      <select id="subject">${SUBJECTS.map(x => `<option ${x === s.subject ? "selected" : ""}>${x}</option>`).join("")}</select></div>
+    <div class="sum" id="sum">${sumHTML(s)}</div>
+    <div id="qlist">${s.qs.map((q, i) => qHTML(q, i)).join("")}</div>
+    <div class="bar2"><button class="btn" id="addQ">+ 문제 추가</button><button class="btn" id="pasteBtn">📋 엑셀에서 붙여넣기</button><a class="btn" href="문제양식.xlsx" download style="text-decoration:none">📥 엑셀 양식 내려받기</a><span class="saved" id="saved">저장됨 ✓</span></div>
+    ${pasteOpen ? `<div class="paste"><b>📋 한꺼번에 넣기</b>
+      <div class="rules">엑셀 양식의 <b>② 문제 입력</b> 시트에서 다 쓴 줄을 복사해 아래에 붙여 넣어요 (머리글·<code>예)</code> 줄은 저절로 건너뛰어요).<br>
+      칸 순서: <b>문제 · 보기1 · 보기2 · 보기3 · 보기4 · 보기5 · 정답 · 해설</b> — 정답은 맞는 보기 번호(여러 개면 <code>1,3</code>), 보기를 모두 비우면 빈칸 문항(정답 칸에 답 글자, 다른 답은 <code>/</code>).<br>
+      <span class="muted">예전 양식(문제 · 정답 · 오답1~3 · 해설)도 그대로 받아요. 직접 쓸 때는 칸을 <code>|</code> 로 나눠요.</span></div>
+      <textarea id="pasteTxt" placeholder="광합성에 대한 설명으로 | 빛이 필요하다 | 주로 잎에서 일어난다 | 밤에 더 활발하다 | 산소를 흡수한다 | | 1,2 | &#10;물이 얼어 얼음이 되는 현상을 ( )(이)라고 한다 | | | | | | 응고 | 액체가 고체로"></textarea>
+      <div class="bar2"><button class="btn primary" id="pasteGo">추가하기</button><button class="btn" id="pasteCancel">닫기</button><span class="muted" id="pasteInfo"></span></div></div>` : ""}
+    <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+    <div class="bar2">
+      <button class="btn primary big" id="race" ${k.ok < 3 ? "disabled" : ""}>🏁 이 세트로 레이싱</button>
+      <button class="btn" id="exportBtn" ${k.ok < 1 ? "disabled" : ""}>💾 파일로 내보내기</button>
+      <button class="btn" id="copyBtn">📄 복사본 만들기</button>
+      <button class="btn" id="delSet" style="margin-left:auto;color:var(--bad)">🗑️ 세트 삭제</button>
+    </div>
+    ${k.ok < 3 ? `<p class="muted" style="margin:0">레이싱에 쓰려면 문제가 3개 이상 필요해요.</p>` : ""}`;
+  bindEditor();
+}
+function statusHTML(q) { const err = check(q); return err ? (isEmpty(q) ? `<span class="muted" style="font-size:.8rem">빈 문제 (저장할 때 건너뛰어요)</span>` : `⚠️ ${esc(err)}`) : `<span class="cap">${esc(QF.capText(q))}</span>`; }
+function qHTML(q, i) {
+  const err = check(q) && !isEmpty(q), blank = q.blankUI || (QF.kind(q) === "blank" && !!q.ans);
+  return `<div class="qcard ${err ? "bad" : ""}" data-i="${i}">
+    <div class="qtop"><span class="n">${i + 1}</span><textarea data-f="q" maxlength="${LIM.q}" rows="1" placeholder="${blank ? "빈칸 자리에 ( )를 넣어요 · 예) 물이 얼어 얼음이 되는 현상을 ( )(이)라고 한다" : "문제 · ?로 끝나면 답 고르기형, ?가 없으면 설명형(옳은 것/옳지 않은 것)"}">${esc(q.q)}</textarea><button class="del" data-del="${i}" title="이 문제 지우기">✕</button></div>
+    <div class="kindbar"><button data-kind="choice" class="${blank ? "" : "on"}">🔘 고르기</button><button data-kind="blank" class="${blank ? "on" : ""}">✏️ 빈칸</button>
+      ${blank ? `<span class="muted" style="font-size:.8rem">답을 직접 적는 문항 (✏️ 빈칸 채우기 모드)</span>` : `<span class="muted" style="font-size:.8rem">맞는 보기는 <b>○</b> (여러 개 가능)</span>`}</div>
+    ${blank ? `<input class="ansIn" data-f="ans" maxlength="${LIM.ans}" placeholder="✅ 정답 (다른 답도 맞게 하려면 / 로 · 예) 서울 / 서울특별시)" value="${esc(q.ans)}">`
+      : `<div class="opts">${[0, 1, 2, 3, 4].map(k => { const on = q.ok.includes(k);
+        return `<div class="opt"><button class="okb ${on ? "on" : ""}" data-ok="${k}">${on ? "○ 맞음" : "✕ 틀림"}</button><input class="${on ? "ok" : ""}" data-c="${k}" maxlength="${LIM.c}" placeholder="보기 ${k + 1}${k >= 2 ? " (선택)" : ""}" value="${esc(q.c[k])}"></div>`; }).join("")}</div>`}
+    <input class="exp" data-f="e" maxlength="${LIM.e}" placeholder="💡 해설 (선택) — 답한 뒤 보여요" value="${esc(q.e)}">
+    <div class="warn">${statusHTML(q)}</div></div>`;
+}
+function bindEditor() {
+  const s = getSet();
+  $("title").oninput = e => { s.title = e.target.value; save(); };
+  $("subject").onchange = e => { s.subject = e.target.value; save(true); };
+  $("qlist").oninput = e => {
+    const card = e.target.closest(".qcard"); if (!card) return;
+    const q = s.qs[+card.dataset.i], f = e.target.dataset.f, c = e.target.dataset.c;
+    if (c != null) q.c[+c] = e.target.value.trim(); else if (f === "q") { q.q = e.target.value.trim(); delete q.legacy; } else if (f) q[f] = e.target.value.trim();
+    // 경고만 바로 고침 (칸은 그대로 두어 입력 중 커서가 튀지 않게)
+    card.classList.toggle("bad", !!check(q) && !isEmpty(q)); card.querySelector(".warn").innerHTML = statusHTML(q);
+    $("sum").innerHTML = sumHTML(s); updateBtns(); save();
+  };
+  $("qlist").onclick = e => {
+    const card = e.target.closest(".qcard"); if (!card) return; const i = +card.dataset.i, q = s.qs[i];
+    const d = e.target.dataset.del, ok = e.target.dataset.ok, kd = e.target.dataset.kind;
+    if (d != null) { if (!isEmpty(q) && !confirm(`${i + 1}번 문제를 지울까요?`)) return; s.qs.splice(i, 1); save(true); renderEditor(); return; }
+    if (ok != null) { const k = +ok; q.ok = q.ok.includes(k) ? q.ok.filter(x => x !== k) : [...q.ok, k].sort(); save(); card.outerHTML = qHTML(q, i); $("sum").innerHTML = sumHTML(s); updateBtns(); return; }
+    if (kd) {
+      if (kd === "blank" && !q.blankUI) { if (q.c.some(Boolean)) { q._c = q.c.slice(); q._ok = q.ok.slice(); } q.c = ["", "", "", "", ""]; q.ok = []; q.blankUI = true; }
+      else if (kd === "choice" && (q.blankUI || QF.kind(q) === "blank")) { if (q._c) { q.c = q._c; q.ok = q._ok; } q.blankUI = false; q.ans = ""; }
+      save(); card.outerHTML = qHTML(q, i); $("sum").innerHTML = sumHTML(s); updateBtns();
+    }
+  };
+  $("addQ").onclick = () => { if (s.qs.length >= LIM.n) return toast(`문제는 ${LIM.n}개까지 넣을 수 있어요`); s.qs.push(newQ()); save(true); renderEditor(); const cards = document.querySelectorAll(".qcard textarea"); cards[cards.length - 1].focus(); };
+  $("pasteBtn").onclick = () => { pasteOpen = !pasteOpen; renderEditor(); if (pasteOpen) $("pasteTxt").focus(); };
+  if (pasteOpen) {
+    $("pasteCancel").onclick = () => { pasteOpen = false; renderEditor(); };
+    $("pasteTxt").oninput = () => { const r = QF.parse($("pasteTxt").value); const bad = r.filter(q => check(q)).length, bl = r.filter(q => !check(q) && QF.kind(q) === "blank").length;
+      $("pasteInfo").textContent = r.length ? `${r.length}문제 (고르기 ${r.length - bad - bl} · 빈칸 ${bl}${bad ? ` · 고칠 것 ${bad}` : ""})` : ""; };
+    $("pasteGo").onclick = () => { const r = QF.parse($("pasteTxt").value).map(q => Object.assign(q, { id: uid() })); if (!r.length) return toast("넣을 문제가 없어요");
+      s.qs = s.qs.filter(q => !isEmpty(q));   // 빈 칸 문제는 치움
+      const room = LIM.n - s.qs.length; s.qs.push(...r.slice(0, room)); pasteOpen = false; save(true); renderEditor();
+      toast(`${Math.min(room, r.length)}문제를 넣었어요${r.filter(q => check(q)).length ? " · 빨간 칸을 확인해 주세요" : ""}`); };
+  }
+  $("race").onclick = () => { save(true); location.href = "../play/racer.html?preview=1&set=" + encodeURIComponent(s.id); };   // 레이싱은 별명마다 고른 세트를 따로 기억 → 주소로 알려 줌
+  $("exportBtn").onclick = () => exportSet(s);
+  $("copyBtn").onclick = () => { const c = JSON.parse(JSON.stringify(s)); c.id = uid(); c.title = (s.title || "세트") + " (복사)"; delete c.from; c.qs = c.qs.map(q => Object.assign(asQ(q), { id: uid() })); sets.unshift(c); cur = c.id; save(true); renderEditor(); toast("복사본을 만들었어요"); };
+  $("delSet").onclick = () => { if (!confirm(`「${s.title || "제목 없음"}」 세트를 지울까요? 되돌릴 수 없어요.\n(필요하면 먼저 파일로 내보내 두세요)`)) return;
+    sets = sets.filter(x => x.id !== s.id); if (Store.load(ACTIVE, null) === s.id) Store.clear(ACTIVE); cur = sets[0] ? sets[0].id : null; save(true); renderEditor(); };
+}
+function updateBtns() { const k = kindsOf(getSet()); $("race").disabled = k.ok < 3; $("exportBtn").disabled = k.ok < 1; }
+const newQ = () => Object.assign(QF.norm({ q: "", c: [], ok: [] }), { id: uid() });
+// 파일: 레이싱에서도 같은 모양으로 불러옴 (v2: 보기 5개 + 맞는 보기 번호 / 빈칸 정답)
+function exportSet(s) {
+  const data = { kind: "edu-question-set", v: 2, id: s.id, title: s.title, subject: s.subject, updated: s.updated, qs: s.qs.filter(q => !check(q)).map(QF.pack) };
+  const blob = new Blob([JSON.stringify(data, null, 1)], { type: "application/json" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `문제세트_${(s.title || "세트").replace(/[\\/:*?"<>|]/g, "_")}.json`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast("파일을 저장했어요 (다운로드 폴더)");
+}
+const cut = (q) => Object.assign(q, { q: q.q.slice(0, LIM.q), c: q.c.map(x => x.slice(0, LIM.c)), e: q.e.slice(0, LIM.e), ans: q.ans.slice(0, LIM.ans) });
+function importData(d) {
+  if (!d || d.kind !== "edu-question-set" || !Array.isArray(d.qs)) throw new Error("문제 세트 파일이 아니에요");
+  const s = { id: String(d.id || uid()).slice(0, 40), title: String(d.title || "받은 세트").slice(0, 30), subject: SUBJECTS.includes(d.subject) ? d.subject : "기타", updated: d.updated || Date.now(), from: "file",
+    qs: d.qs.slice(0, LIM.n).map(q => cut(Object.assign(QF.norm(q), { id: String(q.id || uid()).slice(0, 40) }))) };
+  const old = sets.findIndex(x => x.id === s.id);
+  if (old >= 0) { if (!confirm(`같은 세트 「${sets[old].title}」가 이미 있어요. 파일 내용으로 바꿀까요?`)) return; delete s.from; s.from = sets[old].from; sets[old] = s; } else sets.unshift(s);
+  cur = s.id; save(true); renderEditor(); toast(`「${s.title}」 ${s.qs.length}문제를 불러왔어요`);
+}
+$("newSet").onclick = () => { const s = { id: uid(), title: "", subject: "수학", updated: Date.now(), qs: [newQ(), newQ(), newQ()] }; sets.unshift(s); cur = s.id; pasteOpen = false; save(true); renderEditor(); $("title").focus(); };
+$("slist").onclick = e => { const b = e.target.closest(".sitem"); if (!b) return; cur = b.dataset.id; pasteOpen = false; renderList(); renderEditor(); };
+$("importBtn").onclick = () => $("fileIn").click();
+$("fileIn").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try { importData(JSON.parse(await f.text())); } catch (err) { toast("⚠️ " + (err.message.includes("JSON") ? "파일을 읽지 못했어요" : err.message)); } };
+renderList(); renderEditor();
+window.__teacher = { get sets() { return sets; }, importData, parse: QF.parse };
+</script>
+</body>
+</html>

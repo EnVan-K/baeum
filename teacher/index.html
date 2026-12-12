@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>선생님 본부 · 배움 포트폴리오</title>
+<link rel="stylesheet" href="../shared/common.css">
+<style>
+  body { margin: 0; }
+  .wrap { max-width: 980px; }
+  h1 { margin: 8px 0 2px; font-size: 1.7rem; }
+  h2 { font-size: 1.05rem; margin: 22px 0 10px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+  a.card { display: flex; gap: 14px; align-items: center; background: var(--panel); border: 2px solid var(--line); border-radius: 16px; padding: 14px 16px; text-decoration: none; color: inherit; }
+  a.card:hover { border-color: var(--accent); }
+  a.card .em { font-size: 2.1rem; } a.card b { display: block; font-size: 1.05rem; } a.card small { color: var(--muted); font-size: .85rem; line-height: 1.45; display: block; }
+  a.card.main { background: #f2f7ff; border-color: #9cc0ff; }
+  .addr { background: var(--panel); border: 2px dashed #9cc0ff; border-radius: 16px; padding: 12px 16px; margin-top: 12px; }
+  .addr b.u { font-size: 1.25rem; word-break: break-all; }
+  .note { background: #fff6dc; color: #6b5200; border-radius: 12px; padding: 8px 12px; font-size: .86rem; margin-top: 10px; }
+  .mini { font-size: .85rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🏫 선생님 본부</h1>
+  <p class="muted" style="margin:0">나의 배움 포트폴리오의 선생님 쪽 문이에요. 이 페이지는 학생 화면에는 보이지 않아요 — 주소를 즐겨찾기 해 두세요.</p>
+  <div id="bk"></div>
+  <div class="addr">📱 학생에게 알려 줄 주소 (학생 홈 · 별명으로 들어가요)<br><b class="u" id="stuUrl"></b> <button class="btn mini" id="copyU">📋 복사</button>
+    <div class="muted mini" style="margin-top:4px">수업 방을 열면 화면에 나오는 QR을 찍어도 돼요. 학생은 자기 포트폴리오에서 코인·보물·복습 노트를 모아 가요.</div></div>
+
+  <h2>🚦 수업 열기 — 활동을 골라 방을 열어요</h2>
+  <div class="grid">
+    <a class="card main" href="class.html"><span class="em">🏁</span><span><b>정답 레이싱</b><small>3D 카트로 달리며 문제 풀기 · 모두 함께 / 모둠 번갈아 / 각자 연습 · 최대 30명</small></span></a>
+    <a class="card main" href="raid-tv.html"><span class="em">🐉</span><span><b>보스 레이드 (TV)</b><small>반 전체가 함께 문제를 맞혀 보스를 물리쳐요 · 3/5/10분</small></span></a>
+    <a class="card main" href="../play/village.html"><span class="em">🏡</span><span><b>배움 마을 (TV)</b><small>3D 마을을 함께 걸으며 문제 풀기 · 내 집 꾸미기 · ⚔️ 지식 던전 문 · 레이싱·레이드 문</small></span></a>
+  </div>
+
+  <h2>📚 수업 준비 · 기록</h2>
+  <div class="grid">
+    <a class="card" href="sets.html"><span class="em">📚</span><span><b>문제 세트</b><small>우리 반 단원 문제 만들기 · 엑셀 양식으로 한꺼번에 · 모든 활동에서 함께 써요</small></span></a>
+    <a class="card" href="report.html"><span class="em">📈</span><span><b>통합 결과판</b><small>네 활동의 학급 기록을 날짜를 넘어 · 학생별 틀린 문제 · 과목별 정답률 · 엑셀 한 번에</small></span></a>
+    <a class="card" href="class.html?tab=vault"><span class="em">🗄️</span><span><b>학급 보관함 · 백업</b><small>별명 기록 보관 · 비밀 숫자 다시 정하기 · 💾 백업·다른 컴퓨터로 옮기기 · 🧹 학기 말 정리</small></span></a>
+    <a class="card" href="문제양식.xlsx" download><span class="em">📄</span><span><b>문제 양식 (엑셀)</b><small>엑셀에 문제를 적어 「문제 세트」에서 불러와요</small></span></a>
+  </div>
+
+  <h2>👀 학생 화면 미리 보기 (선생님 혼자 해 보기)</h2>
+  <div class="grid">
+    <a class="card" href="../index.html" target="_blank"><span class="em">📒</span><span><b>나의 배움 포트폴리오</b><small>학생이 보는 첫 화면 (이 컴퓨터의 별명으로)</small></span></a>
+    <a class="card" href="../play/racer.html?preview=1" target="_blank"><span class="em">🏁</span><span><b>레이싱 해 보기</b><small>모든 기능이 열린 선생님용</small></span></a>
+    <a class="card" href="../play/raid.html?preview=1" target="_blank"><span class="em">🐉</span><span><b>레이드 학생 화면</b><small>학생 기기에 보이는 문제 창</small></span></a>
+    <a class="card" href="../play/village.html?preview" target="_blank"><span class="em">🏡</span><span><b>마을 혼자 걸어 보기</b><small>컴퓨터 친구들과 함께</small></span></a>
+    <a class="card" href="../play/dungeon.html?preview" target="_blank"><span class="em">⚔️</span><span><b>던전 탐험해 보기</b><small>과목별 던전 · 선생님 던전</small></span></a>
+  </div>
+  <p class="note">🔒 학생은 실명 대신 <b>별명</b>으로만 참여해요. 학생 기록은 학생 기기에, 학급 보관함·결과는 <b>이 컴퓨터</b>에 저장돼요 — 가끔 「🗄️ 학급 보관함 · 백업」에서 백업해 두세요.</p>
+</div>
+<script src="../shared/common.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const stu = new URL("../", location.href).href;
+  $("stuUrl").textContent = stu;
+  $("copyU").onclick = async () => { try { await navigator.clipboard.writeText(stu); $("copyU").textContent = "✅ 복사됨"; } catch (e) { prompt("주소를 복사하세요", stu); } };
+  const BK = window.Game && window.Game.Backup; if (!BK) return;
+  const paint = () => {
+    const s = BK.stats(), last = BK.lastAt(), d = last ? Math.floor((Date.now() - last) / 864e5) : -1;
+    $("bk").innerHTML = BK.state === "need" ? `<div class="note">📁 자동 백업이 잠시 쉬고 있어요. <button class="btn mini" id="bkOn">📁 다시 켜기</button></div>`
+      : (s.nicks || s.days) && (d < 0 || d > 7) ? `<div class="note">💾 학급 백업을 ${d < 0 ? "<b>아직 한 번도 안 했어요</b>" : `<b>${d}일 전</b>에 마지막으로 했어요`}. <button class="btn mini" id="bkSave">💾 지금 백업</button> <a href="class.html?tab=vault">자동 백업·옮기기 →</a></div>` : "";
+    const a = $("bkOn"); if (a) a.onclick = async () => { await BK.turnOn(); paint(); };
+    const b = $("bkSave"); if (b) b.onclick = () => { BK.download(); paint(); };
+  };
+  BK.on(paint); BK.init(); paint();
+})();
+</script>
+</body>
+</html>

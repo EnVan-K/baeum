@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>보스 레이드 TV · 선생님 본부</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #140f26; font-family: "Pretendard", "Malgun Gothic", system-ui, sans-serif; color: #fff; }
+  #view { position: fixed; inset: 0; }
+  #view canvas { display: block; width: 100%; height: 100%; }
+  .hud { position: fixed; pointer-events: none; }
+  /* 보스 체력 */
+  #bossBar { top: 18px; left: 50%; transform: translateX(-50%); width: min(720px, 86vw); text-align: center; }
+  #bossName { font-weight: 900; font-size: 1.35rem; letter-spacing: .02em; text-shadow: 0 2px 8px rgba(0,0,0,.6); margin-bottom: 6px; }
+  #bossName small { font-size: .85rem; font-weight: 800; opacity: .85; margin-left: 8px; padding: 2px 8px; border-radius: 99px; background: rgba(255,255,255,.14); }
+  .bar { position: relative; height: 22px; border-radius: 99px; background: rgba(10,8,25,.72); border: 2px solid rgba(255,255,255,.55); overflow: hidden; box-shadow: 0 4px 18px rgba(0,0,0,.45); }
+  .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; }
+  #hpLag { background: #fff; opacity: .75; transition: width .6s ease .25s; }
+  #hpFill { background: linear-gradient(180deg, #ff6a7a, #d8263f); transition: width .12s; }
+  #hpTxt { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: .82rem; text-shadow: 0 1px 3px #000; }
+  .ticks { position: absolute; inset: 0; display: flex; } .ticks b { flex: 1; border-right: 2px solid rgba(10,8,25,.5); } .ticks b:last-child { border: 0; }
+  /* 우리 반 */
+  #teamBar { left: 50%; bottom: 18px; transform: translateX(-50%); width: min(560px, 80vw); }
+  #teamBar .lab { display: flex; justify-content: space-between; font-weight: 900; font-size: .95rem; margin-bottom: 5px; text-shadow: 0 2px 6px rgba(0,0,0,.7); }
+  #teamFill { background: linear-gradient(180deg, #6ff0a0, #22b866); transition: width .3s; }
+  #timer { top: 18px; right: 22px; font-weight: 900; font-size: 1.6rem; text-shadow: 0 2px 8px rgba(0,0,0,.6); }
+  #count { top: 18px; left: 22px; font-weight: 900; font-size: 1.05rem; text-shadow: 0 2px 8px rgba(0,0,0,.6); line-height: 1.5; }
+  /* 큰 공격 경고 + 방패 */
+  #warn { top: 90px; left: 50%; transform: translateX(-50%) scale(.8); opacity: 0; transition: .25s; text-align: center; }
+  #warn.on { opacity: 1; transform: translateX(-50%) scale(1); }
+  #warn .t { font-weight: 900; font-size: 1.5rem; color: #ffd1d1; text-shadow: 0 0 18px #ff2a4a, 0 2px 4px #000; animation: pulse .6s infinite alternate; }
+  #warn .s { font-weight: 800; margin-top: 4px; text-shadow: 0 2px 6px #000; }
+  #shieldBar { width: 360px; margin: 8px auto 0; height: 18px; } #shieldFill { background: linear-gradient(180deg, #8fe6ff, #2a9df4); transition: width .15s; }
+  @keyframes pulse { to { transform: scale(1.06); } }
+  #vig { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s; background: radial-gradient(ellipse at center, transparent 55%, rgba(255,30,60,.45) 100%); }
+  /* 떠오르는 숫자 */
+  #pops { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+  .pop { position: absolute; transform: translate(-50%, -50%); font-weight: 900; white-space: nowrap; text-shadow: 0 3px 0 rgba(0,0,0,.45), 0 0 12px rgba(0,0,0,.4); animation: rise 1.1s ease-out forwards; }
+  .pop.dmg { font-size: 2rem; color: #fff; } .pop.crit { font-size: 2.8rem; color: #ffe14a; } .pop.combo { font-size: 1.3rem; color: #7ff0ff; } .pop.heal { font-size: 1.5rem; color: #7dff9e; }
+  .pop.name { font-size: .95rem; color: #fff; background: rgba(20,16,40,.7); padding: 3px 10px; border-radius: 99px; animation: rise2 1.3s ease-out forwards; text-shadow: none; }
+  @keyframes rise { 0% { opacity: 0; transform: translate(-50%, -20%) scale(.6); } 15% { opacity: 1; transform: translate(-50%, -60%) scale(1.15); } 30% { transform: translate(-50%, -70%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -190%) scale(.95); } }
+  @keyframes rise2 { 0% { opacity: 0; } 15% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -150%); } }
+  #banner { top: 38%; left: 50%; transform: translate(-50%, -50%) scale(.5); opacity: 0; transition: .5s cubic-bezier(.2,1.6,.4,1); text-align: center; }
+  #banner.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  #banner .t { font-size: 4.2rem; font-weight: 900; color: #ffe46a; text-shadow: 0 6px 0 #b4570f, 0 0 40px rgba(255,200,60,.8); }
+  #banner .s { font-size: 1.3rem; font-weight: 800; margin-top: 8px; text-shadow: 0 2px 8px #000; }
+  #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.2rem; }
+  #count { line-height: 1.45; }
+  #teamBar { width: min(560px, 50vw) !important; }
+  #roomTag { position: fixed; left: 22px; top: 112px; font-weight: 900; font-size: 1rem; background: rgba(15,12,35,.72); border: 1px solid rgba(255,255,255,.25); border-radius: 14px; padding: 8px 12px; display: none; line-height: 1.35; }
+  #roomTag b { font-size: 1.5rem; letter-spacing: .08em; }
+  #tools { position: fixed; right: 14px; bottom: 14px; display: none; gap: 6px; }
+  #tools button, .tbtn { font: inherit; font-size: .9rem; font-weight: 800; border: 1px solid rgba(255,255,255,.3); border-radius: 10px; padding: 8px 12px; background: rgba(30,24,60,.85); color: #fff; cursor: pointer; }
+  body.fight #roomTag, body.fight #tools { display: flex; } body.fight #roomTag { display: block; }
+  body:not(.fight):not(.ending) .hud { display: none; }
+  #koTag { top: 50%; left: 50%; transform: translate(-50%, -50%); font-weight: 900; font-size: 2.2rem; text-align: center; text-shadow: 0 0 18px #000, 0 2px 4px #000; display: none; }
+  /* 준비 화면 · 결과 화면 (밝은 카드) */
+  .ov { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(12,8,30,.5); z-index: 20; overflow: auto; }
+  .ov.on { display: flex; }
+  .card { background: rgba(255,255,255,.97); color: #1f2430; border-radius: 20px; padding: 16px 20px 18px; width: min(1120px, 100%); max-height: calc(100vh - 32px); overflow: auto; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+  .card a { color: #2f6fdf; text-decoration: none; font-weight: 700; font-size: .9rem; }
+  .card h1 { margin: 4px 0 2px; font-size: 1.6rem; } .card h1 small { font-size: .95rem; color: #6b7280; font-weight: 700; }
+  .cols { display: grid; grid-template-columns: 1fr 1.1fr; gap: 18px; margin-top: 10px; align-items: start; }
+  .lab { font-weight: 800; margin: 12px 0 6px; font-size: .92rem; } .lab:first-child { margin-top: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { border: 2px solid #e5e1d6; background: #fff; color: #1f2430; border-radius: 99px; padding: 6px 12px; font: inherit; font-weight: 800; cursor: pointer; }
+  .chip.on { border-color: #6c4fd8; background: #6c4fd8; color: #fff; } .chip:disabled { opacity: .5; cursor: not-allowed; }
+  select { font: inherit; border: 2px solid #e5e1d6; border-radius: 10px; padding: 8px; background: #fff; color: #1f2430; width: 100%; }
+  .muted { color: #6b7280; font-size: .82rem; margin-top: 4px; }
+  .roomBox { background: #f3effe; border-radius: 16px; padding: 12px; }
+  .code { text-align: center; } .code b { display: block; font-size: 3.6rem; letter-spacing: .12em; line-height: 1.1; color: #3b2a8a; }
+  .qrw { display: flex; gap: 12px; align-items: center; }
+  .qr { background: #fff; border-radius: 12px; padding: 8px; width: 170px; flex: none; } .qr svg { width: 100%; height: auto; display: block; }
+  .url { font-size: .75rem; word-break: break-all; color: #6b7280; }
+  .note { background: #fff6dc; color: #6b5200; border-radius: 12px; padding: 8px 10px; font-size: .82rem; margin-top: 8px; }
+  .err { background: #fff1f1; color: #b03030; border-radius: 12px; padding: 8px 10px; font-weight: 700; margin-top: 10px; }
+  .kids { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 5px; margin-top: 8px; max-height: 240px; overflow: auto; }
+  .kid { display: flex; align-items: center; gap: 6px; background: #fff; border-radius: 10px; padding: 5px 8px; font-weight: 800; font-size: .85rem; }
+  .kid .em { font-size: 1.15rem; } .kid.off { opacity: .4; }
+  .btn { font: inherit; font-weight: 800; border: 2px solid #e5e1d6; background: #fff; color: #1f2430; border-radius: 12px; padding: 9px 14px; cursor: pointer; }
+  .btn.primary { background: #6c4fd8; border-color: #6c4fd8; color: #fff; } .btn.big { font-size: 1.15rem; padding: 12px 22px; } .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 12px 0; }
+  .stat { background: #f3effe; border-radius: 14px; padding: 10px 12px; font-weight: 800; } .stat b { display: block; font-size: 1.7rem; color: #3b2a8a; }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; } th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #e5e1d6; } th { background: #f3effe; } td.num, th.num { text-align: right; }
+  .hot { color: #d64545; font-weight: 800; }
+  @media (max-width: 860px) { .cols { grid-template-columns: 1fr; } .code b { font-size: 2.6rem; } .qr { width: 130px; } #bossName { font-size: 1.05rem; } #timer { font-size: 1.2rem; } #count { font-size: .85rem; top: 64px; } #warn .t { font-size: 1.1rem; } #shieldBar { width: 240px; } #banner .t { font-size: 2.6rem; } #roomTag { top: 134px; font-size: .82rem; padding: 6px 10px; } #roomTag b { font-size: 1.2rem; } }
+</style>
+</head>
+<body>
+<div id="view"></div>
+<div id="loading">3D 엔진 불러오는 중… (인터넷 연결 필요)</div>
+<div id="vig"></div>
+<div id="pops"></div>
+<div class="hud" id="bossBar"><div id="bossName">🗿 바위 골렘 <small id="phaseTxt">1단계</small></div>
+  <div class="bar"><i id="hpLag" style="width:100%"></i><i id="hpFill" style="width:100%"></i><div class="ticks"><b></b><b></b><b></b></div><div id="hpTxt"></div></div></div>
+<div class="hud" id="count">✅ 우리 반 정답 <span id="okN">0</span><br>🔥 최고 콤보 <span id="comboN">0</span><br>💚 복습 성공 <span id="revN">0</span></div>
+<div class="hud" id="timer">5:00</div>
+<div class="hud" id="warn"><div class="t">⚠️ 골렘이 힘을 모으고 있어요!</div><div class="s">정답 <span id="shN">0</span>/<span id="shG">12</span>개로 방패를 채워요 · <span id="shT">20</span>초</div><div class="bar" id="shieldBar"><i id="shieldFill" style="width:0%"></i></div></div>
+<div class="hud" id="teamBar"><div class="lab"><span>💚 우리 반 체력</span><span id="teamTxt">100</span></div><div class="bar"><i id="teamFill" style="width:100%"></i></div></div>
+<div class="hud" id="koTag">😵 모두 잠깐 기절!<br><span style="font-size:1.2rem">곧 다시 일어나요… <b id="koN">6</b></span></div>
+<div class="hud" id="banner"><div class="t" id="banT">🎉 우리 반 승리!</div><div class="s" id="banS">모두 함께 바위 골렘을 물리쳤어요</div></div>
+<div id="roomTag">🚪 방 번호 <b id="rtCode">----</b><br><span id="rtN">👥 0명</span> · 늦게 와도 들어올 수 있어요</div>
+<div id="tools"><button id="fsBtn">⛶ 전체 화면</button><button id="stopBtn">⏹ 끝내기</button></div>
+<div class="ov" id="setup"><div class="card" id="setupCard"></div></div>
+<div class="ov" id="summary"><div class="card" id="sumCard"></div></div>
+
+<script src="../shared/common.js"></script>
+<script src="../shared/racer-profile.js"></script>
+<script src="../shared/qformat.js"></script>
+<script src="../shared/questions.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script type="importmap">{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<script type="module">
+import * as THREE from "three";
+import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+document.getElementById("loading").remove();
+const $ = id => document.getElementById(id);
+const rnd = (a, b) => a + Math.random() * (b - a), clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp;
+const COARSE = matchMedia("(pointer: coarse)").matches;
+
+// ───────────────── 장면 · 빛 · 하늘 ─────────────────
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+renderer.setPixelRatio(Math.min(devicePixelRatio, COARSE ? 1.5 : 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping;
+$("view").appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const HORIZON = new THREE.Color("#8a5aa8");
+scene.fog = new THREE.Fog(HORIZON, 70, 230);
+const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 1400);
+scene.add(new THREE.HemisphereLight("#cbb6ff", "#3a2a4a", 0.75));
+const sun = new THREE.DirectionalLight("#ffd2a0", 2.1);
+sun.position.set(-30, 45, 30); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 140 });
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.05; scene.add(sun);
+const rim = new THREE.DirectionalLight("#7fb6ff", 1.3); rim.position.set(25, 18, -40); scene.add(rim);
+const coreLight = new THREE.PointLight("#4fe3ff", 14, 24, 1.8); scene.add(coreLight);
+
+// 하늘: 노을빛 보라 → 주황 지평선 + 별
+const SKY_FRAG = `uniform vec3 top, mid, low; uniform float t; varying vec3 vD;
+  float h3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+  void main(){ vec3 d = normalize(vD); float h = d.y;
+    vec3 c = h > 0.0 ? mix(mid, top, pow(clamp(h * 1.8, 0.0, 1.0), 0.6)) : mix(mid, low, clamp(-h * 5.0, 0.0, 1.0));
+    c += vec3(1.0, 0.55, 0.25) * pow(1.0 - abs(h), 10.0) * 0.55 * smoothstep(-0.6, 0.4, -d.z);
+    vec3 g = floor(d * 260.0); float s = h3(g); float tw = 0.6 + 0.4 * sin(t * 2.0 + s * 40.0);
+    c += vec3(1.0, 0.95, 0.85) * step(0.9965, s) * smoothstep(0.08, 0.5, h) * tw * 1.4;
+    gl_FragColor = vec4(c, 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }`;
+const skyU = { top: { value: new THREE.Color("#1d1445") }, mid: { value: HORIZON }, low: { value: new THREE.Color("#2a1d3a") }, t: { value: 0 } };
+const sky = new THREE.Mesh(new THREE.SphereGeometry(1000, 48, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: skyU,
+  vertexShader: `varying vec3 vD; void main(){ vD = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }`, fragmentShader: SKY_FRAG }));
+sky.frustumCulled = false; sky.renderOrder = -1; scene.add(sky);
+{ const es = new THREE.Scene(); es.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: skyU,
+    vertexShader: `varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`, fragmentShader: SKY_FRAG })));
+  const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(es, 0.03).texture; pm.dispose(); }
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: renderer.capabilities.isWebGL2 ? 4 : 0 }));
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.42, 0.5, 0.95); composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+// ───────────────── 재료 · 모양 도구 ─────────────────
+const std = (c, r = 0.6, m = 0, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: r, metalness: m }, o));
+const T3 = (g, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => g.clone().scale(sx, sy, sz).rotateX(rx).rotateY(ry).rotateZ(rz).translate(x, y, z);
+const RB = (w, h, d, r = 0.1, seg = 3) => new RoundedBoxGeometry(w, h, d, seg, r);
+// 부드러운 무작위 값(같은 자리 → 같은 값): 바위 표면 울퉁불퉁
+const hash = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
+function noise(x, y, z) { const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z), xf = x - xi, yf = y - yi, zf = z - zi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), w = zf * zf * (3 - 2 * zf); let r = 0;
+  for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) for (let c = 0; c < 2; c++) r += hash(xi + a, yi + b, zi + c) * (a ? u : 1 - u) * (b ? v : 1 - v) * (c ? w : 1 - w);
+  return r; }
+const fbm = (x, y, z) => noise(x, y, z) * 0.6 + noise(x * 2.1, y * 2.1, z * 2.1) * 0.28 + noise(x * 4.3, y * 4.3, z * 4.3) * 0.12;
+// 바위 덩어리: 공을 울퉁불퉁하게 → 골짜기는 어둡게, 위쪽은 이끼
+function rock(r, { detail = 4, amp = 0.28, freq = 1.3, seed = 0, sx = 1, sy = 1, sz = 1, moss = 0.62, base = "#8b8296", dark = "#4c4458", mossC = "#6f9a4a", facet = 0 } = {}) {
+  let g = new THREE.IcosahedronGeometry(r, detail); g.deleteAttribute("normal"); g.deleteAttribute("uv"); g = mergeVertices(g);
+  const p = g.attributes.position, col = new Float32Array(p.count * 3), v = new THREE.Vector3(), cB = new THREE.Color(base), cD = new THREE.Color(dark), cM = new THREE.Color(mossC), c = new THREE.Color();
+  const ds = [];
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const n = v.clone().normalize();
+    let d = fbm(n.x * freq * 2 + seed, n.y * freq * 2 + seed * 1.7, n.z * freq * 2 - seed);
+    if (facet) d = Math.round(d * facet) / facet;
+    const k = 1 + (d - 0.5) * 2 * amp; v.copy(n).multiplyScalar(r * k); v.x *= sx; v.y *= sy; v.z *= sz; p.setXYZ(i, v.x, v.y, v.z); ds.push(d); }
+  g.computeVertexNormals();
+  const nr = g.attributes.normal;
+  for (let i = 0; i < p.count; i++) { const d = ds[i]; c.copy(cD).lerp(cB, clamp((d - 0.25) * 2.2, 0, 1));
+    const up = nr.getY(i); if (moss && up > moss) c.lerp(cM, clamp((up - moss) / (1 - moss) * 1.6, 0, 1) * clamp((d - 0.35) * 3, 0.3, 1));
+    c.multiplyScalar(0.92 + hash(i, seed, 3) * 0.16); col.set([c.r, c.g, c.b], i * 3); }
+  g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  return g;
+}
+const ROCK = std("#ffffff", 0.88, 0.02, { vertexColors: true }), BROCK = ROCK.clone();   // 보스 몸은 따로(맞으면 보스만 번쩍)
+const canvasTex = (w, h, draw) => { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+const dotTex = canvasTex(64, 64, (x, w, h) => { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.25, "rgba(255,255,255,.8)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, w, h); });
+const glowMat = c => new THREE.SpriteMaterial({ map: dotTex, color: c, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
+
+const crystalMat = new THREE.MeshStandardMaterial({ color: "#bff6ff", emissive: "#4fe3ff", emissiveIntensity: 1.6, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.92 });
+const stage = { crystals: [], floaters: [] };
+// ───────────────── 무대: 둥근 돌 경기장 · 빛나는 룬 고리 · 기둥 · 먼 산 ─────────────────
+const R_ARENA = 26;
+{
+  // 바닥 돌판: 방사형 타일 무늬
+  const tex = canvasTex(1024, 1024, (x, w, h) => {
+    x.fillStyle = "#6d6577"; x.fillRect(0, 0, w, h);
+    const cx = w / 2, cy = h / 2;
+    for (let ring = 0; ring < 9; ring++) { const r0 = 40 + ring * 54, r1 = r0 + 54, n = 8 + ring * 6;
+      for (let k = 0; k < n; k++) { const a0 = k / n * Math.PI * 2 + ring * 0.3, a1 = (k + 1) / n * Math.PI * 2 + ring * 0.3;
+        const l = 38 + Math.random() * 12; x.fillStyle = `hsl(${262 + Math.random() * 16},${8 + Math.random() * 8}%,${l}%)`;
+        x.beginPath(); x.arc(cx, cy, r1 - 3, a0 + 0.006, a1 - 0.006); x.arc(cx, cy, r0 + 3, a1 - 0.006, a0 + 0.006, true); x.closePath(); x.fill();
+        for (let s = 0; s < 6; s++) { x.fillStyle = `rgba(0,0,0,${Math.random() * 0.08})`; const a = rnd(a0, a1), rr = rnd(r0, r1); x.beginPath(); x.arc(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, rnd(3, 14), 0, 7); x.fill(); } } }
+    x.fillStyle = "#58506a"; x.beginPath(); x.arc(cx, cy, 40, 0, 7); x.fill();
+  });
+  const top = new THREE.Mesh(new THREE.CircleGeometry(R_ARENA, 96).rotateX(-Math.PI / 2), std("#ffffff", 0.85, 0, { map: tex }));
+  top.receiveShadow = true; scene.add(top);
+  // 가장자리 턱(돌림체) + 아래로 떠 있는 바위 섬
+  const lip = new THREE.LatheGeometry([[R_ARENA - 0.4, 0.02], [R_ARENA + 0.2, 0.55], [R_ARENA + 1.2, 0.6], [R_ARENA + 1.6, 0.2], [R_ARENA + 1.5, -1.4], [R_ARENA + 0.5, -2.2]].map(([a, b]) => new THREE.Vector2(a, b)), 128);
+  const lipM = new THREE.Mesh(lip, std("#5d5570", 0.8)); lipM.castShadow = lipM.receiveShadow = true; scene.add(lipM);
+  const ug = rock(R_ARENA + 1.2, { detail: 5, amp: 0.3, freq: 1.8, seed: 4, sy: 0.55, moss: 0, base: "#6a5a76", dark: "#2f2638" });
+  { const p = ug.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) p.setY(i, 0); ug.computeVertexNormals(); }   // 윗면은 평평하게 잘라 돌판 밑에 숨김
+  const under = new THREE.Mesh(ug, ROCK); under.position.y = -1.6; scene.add(under);
+  // 룬 고리: 바닥에 새겨진 빛나는 글자 띠 (단계마다 색이 바뀜)
+  const runeTex = canvasTex(2048, 128, (x, w, h) => { x.clearRect(0, 0, w, h); x.strokeStyle = "#fff"; x.fillStyle = "#fff"; x.lineWidth = 6;
+    x.beginPath(); x.moveTo(0, 14); x.lineTo(w, 14); x.moveTo(0, h - 14); x.lineTo(w, h - 14); x.stroke();
+    x.font = "bold 70px serif"; x.textBaseline = "middle"; const gl = "ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ"; for (let i = 0; i < 26; i++) x.fillText(gl[i % gl.length], 20 + i * 78.5, h / 2); });
+  runeTex.wrapS = THREE.RepeatWrapping;
+  const runeMat = new THREE.MeshBasicMaterial({ map: runeTex, color: new THREE.Color("#4fe3ff").multiplyScalar(1.6), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const runeGeo = new THREE.RingGeometry(R_ARENA - 4.2, R_ARENA - 2.4, 160, 1, 0, Math.PI * 2);
+  { const uv = runeGeo.attributes.uv, p = runeGeo.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getY(i), p.getX(i)), r = Math.hypot(p.getX(i), p.getY(i)); uv.setXY(i, (a / (Math.PI * 2) + 0.5) * 3, (r - (R_ARENA - 4.2)) / 1.8); } }
+  const rune = new THREE.Mesh(runeGeo.rotateX(-Math.PI / 2), runeMat); rune.position.y = 0.03; scene.add(rune);
+  const innerRing = new THREE.Mesh(new THREE.RingGeometry(9.6, 10.1, 128).rotateX(-Math.PI / 2), runeMat.clone()); innerRing.material.map = null; innerRing.material.opacity = 0.55; innerRing.position.y = 0.03; scene.add(innerRing);
+  stage.rune = runeMat; stage.inner = innerRing.material;
+  // 기둥 8개: 금 간 돌기둥 + 꼭대기에 떠 있는 수정
+  for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2 + Math.PI / 8, x = Math.cos(a) * (R_ARENA + 0.2), z = Math.sin(a) * (R_ARENA + 0.2);
+    if (z > 14) continue;   // 카메라 앞쪽 기둥은 빼서 시야를 가리지 않게
+    const h = rnd(7, 11), col = new THREE.Group(); col.position.set(x, 0, z); scene.add(col);
+    const shaft = new THREE.Mesh(rock(1.3, { detail: 3, amp: 0.16, freq: 2.4, seed: k * 3, sy: h / 2.4, moss: 0.75, base: "#857b92", dark: "#4a4058" }), ROCK);
+    shaft.position.y = h / 2 - 0.5; shaft.castShadow = shaft.receiveShadow = true; col.add(shaft);
+    const cap = new THREE.Mesh(RB(3.2, 0.7, 3.2, 0.25), std("#6b6178", 0.8)); cap.position.y = h; cap.castShadow = true; col.add(cap);
+    const cr = new THREE.Mesh(new THREE.OctahedronGeometry(0.9, 0).scale(0.7, 1.5, 0.7), crystalMat); cr.position.y = h + 2.4; col.add(cr);
+    const gl = new THREE.Sprite(glowMat("#4fe3ff")); gl.scale.setScalar(5); gl.position.y = h + 2.4; col.add(gl);
+    stage.crystals.push({ m: cr, g: gl, ph: k }); }
+  // 멀리 떠 있는 바위 섬과 산 그림자
+  for (let k = 0; k < 9; k++) { const a = rnd(-2.6, -0.5), d = rnd(70, 140), s = rnd(4, 12);
+    const m = new THREE.Mesh(rock(s, { detail: 3, amp: 0.4, freq: 1.6, seed: 20 + k, sy: 0.6, moss: 0.55, base: "#6f6380", dark: "#3a3048", mossC: "#5c7d48" }), ROCK);
+    m.position.set(Math.cos(a) * d, rnd(-6, 18), Math.sin(a) * d); scene.add(m); stage.floaters.push({ m, y: m.position.y, ph: rnd(0, 6) }); }
+  for (let k = 0; k < 7; k++) { const a = -Math.PI / 2 + (k - 3) * 0.32, d = rnd(180, 230);
+    const m = new THREE.Mesh(rock(rnd(35, 60), { detail: 3, amp: 0.45, freq: 1.2, seed: 50 + k, sy: rnd(0.8, 1.3), moss: 0, base: "#5a4672", dark: "#33264a" }), ROCK);
+    m.position.set(Math.cos(a) * d, -20, Math.sin(a) * d); scene.add(m); }
+}
+
+// ───────────────── 보스: 바위 골렘 (떠 있는 주먹 · 가슴의 빛나는 핵) ─────────────────
+const boss = { g: new THREE.Group(), hpMax: 3000, hp: 3000, phase: 0, flinch: 0, flash: 0, anim: null, dead: false, parts: [] };
+const PHASE_C = ["#4fe3ff", "#ffa23a", "#ff3f6c"];
+const PHASE_N = ["1단계", "2단계 · 화남", "3단계 · 마지막 힘"];
+const eyeMat = new THREE.MeshBasicMaterial({ color: new THREE.Color("#4fe3ff").multiplyScalar(3) });
+const coreMat = new THREE.MeshBasicMaterial({ color: new THREE.Color("#4fe3ff").multiplyScalar(2.6) });
+{
+  const B = boss.g; B.position.set(0, 0, -6); scene.add(B);
+  const add = (geo, mat, x, y, z, parent = B, shadow = true) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = shadow; m.receiveShadow = true; parent.add(m); boss.parts.push(m); return m; };
+  const body = new THREE.Group(); B.add(body); boss.body = body;
+  // 다리: 짧고 굵은 바위 기둥
+  boss.legs = [1, -1].map(s => add(rock(1.5, { seed: 7 + s, sy: 1.35, sx: 1.1, moss: 0.8 }), BROCK, s * 2.0, 1.75, 0));
+  // 몸통: 위가 넓은 바위 + 어깨 덩어리
+  const torso = add(rock(3.3, { detail: 5, seed: 1, sx: 1.3, sy: 1.08, sz: 0.95, amp: 0.24 }), BROCK, 0, 6.2, 0, body);
+  boss.shoulders = [1, -1].map(s => add(rock(1.7, { seed: 3 + s, sx: 1.15, moss: 0.5 }), BROCK, s * 3.9, 8.1, -0.2, body));
+  // 머리: 몸통 앞쪽에 파묻힌 작은 바위 + 툭 튀어나온 눈썹 + 빛나는 눈
+  const head = new THREE.Group(); head.position.set(0, 9.4, 0.9); body.add(head); boss.head = head;
+  add(rock(1.55, { seed: 11, sx: 1.2, sy: 0.95, moss: 0.45 }), BROCK, 0, 0, 0, head);
+  add(rock(0.75, { seed: 13, sx: 2.6, sy: 0.6, moss: 0.4 }), BROCK, 0, 0.55, 1.05, head);
+  boss.eyes = [1, -1].map(s => { const e = add(new THREE.SphereGeometry(0.26, 16, 10).scale(1.3, 0.75, 0.6), eyeMat, s * 0.62, 0.12, 1.42, head, false);
+    const gl = new THREE.Sprite(glowMat("#4fe3ff")); gl.scale.setScalar(2.2); e.add(gl); return e; });
+  // 가슴의 핵: 빛나는 수정 공 + 둘레 고리
+  const core = new THREE.Group(); core.position.set(0, 6.6, 3.0); body.add(core); boss.core = core;
+  add(new THREE.IcosahedronGeometry(0.95, 1), coreMat, 0, 0, 0, core, false);
+  const ring = add(new THREE.TorusGeometry(1.35, 0.18, 10, 40), std("#4a4058", 0.6, 0.3), 0, 0, -0.25, core); boss.coreRing = ring;
+  const cg = new THREE.Sprite(glowMat("#4fe3ff")); cg.scale.setScalar(4.5); core.add(cg); boss.coreGlow = cg;
+  // 등과 어깨에 솟은 수정
+  boss.spikes = [];
+  [[0.8, 9.2, -2.2, 0.5, 0.3], [-1.2, 8.6, -2.4, -0.4, 0.4], [2.4, 7.6, -2.0, 0.2, 0.9], [-2.6, 7.2, -1.8, -0.3, -0.8], [3.9, 9.6, -0.4, 0.1, 0.5], [-3.9, 9.5, -0.6, -0.1, -0.5], [0, 10.6, -1.2, -0.3, 0]].forEach(([x, y, z, rx, rz], i) => {
+    const s = 0.55 + (i % 3) * 0.18; const m = add(new THREE.OctahedronGeometry(s, 0).scale(0.55, 2.1, 0.55), crystalMat, x, y, z, body, false); m.rotation.set(rx - 0.4, 0, rz); boss.spikes.push(m); });
+  // 떠 있는 주먹: 몸과 떨어져 있어서 자유롭게 휘두름
+  boss.fists = [1, -1].map(s => { const f = new THREE.Group(); f.userData.home = new THREE.Vector3(s * 5.6, 5.2, 1.6); f.position.copy(f.userData.home); B.add(f);
+    add(rock(1.45, { seed: 30 + s, sx: 1.05, sy: 1.15, sz: 1.2, amp: 0.2, moss: 0.7 }), BROCK, 0, 0, 0, f);
+    [-0.55, 0, 0.55].forEach((k, i) => add(rock(0.42, { detail: 2, seed: 40 + i + s, amp: 0.15 }), BROCK, k, 0.95, 1.05, f));   // 주먹 마디
+    const band = add(new THREE.TorusGeometry(1.25, 0.14, 8, 32), crystalMat, 0, -0.6, 0, f, false); band.rotation.x = Math.PI / 2;
+    const sh = new THREE.Mesh(new THREE.CircleGeometry(1.8, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: dotTex, color: "#000", transparent: true, opacity: 0.45, depthWrite: false }));
+    sh.position.y = 0.04; scene.add(sh); f.userData.sh = sh; f.userData.s = s; return f; });
+  // 발밑 그림자 고리(어두운 원)
+  const bs = new THREE.Mesh(new THREE.CircleGeometry(6, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: dotTex, color: "#000", transparent: true, opacity: 0.5, depthWrite: false }));
+  bs.position.y = 0.05; B.add(bs); boss.groundShadow = bs;
+  boss.parts.forEach(m => m.userData.home = { p: m.position.clone(), r: m.rotation.clone(), parent: m.parent });
+}
+
+// ───────────────── 학생 캐릭터 (레이싱 운전자와 같은 헬멧 스타일) ─────────────────
+const KID_GEO = {
+  body: new THREE.CapsuleGeometry(0.46, 0.5, 8, 20).scale(1.05, 1, 0.9),
+  arm: new THREE.CapsuleGeometry(0.15, 0.48, 6, 12),
+  leg: new THREE.CapsuleGeometry(0.17, 0.3, 6, 12),
+  helmet: new THREE.SphereGeometry(0.62, 36, 24),
+  visor: new THREE.SphereGeometry(0.635, 32, 16, Math.PI / 2 - 0.95, 1.9, 1.0, 0.78),
+  stripe: new THREE.TorusGeometry(0.625, 0.05, 8, 48).rotateY(Math.PI / 2),
+  shadow: new THREE.CircleGeometry(0.9, 24).rotateX(-Math.PI / 2),
+};
+const VISOR = std("#101830", 0.04, 0.85), GLOVE = std("#f3f3f0", 0.6, 0), BOOT = std("#26282e", 0.5, 0.2);
+const KID_SHADOW = new THREE.MeshBasicMaterial({ map: dotTex, color: "#000", transparent: true, opacity: 0.5, depthWrite: false });
+
+// ───────────────── 입자(빛 알갱이 · 먼지 · 불똥) ─────────────────
+const PMAX = 2600;
+const P = { pos: new Float32Array(PMAX * 3), col: new Float32Array(PMAX * 3), size: new Float32Array(PMAX), alpha: new Float32Array(PMAX), vel: new Float32Array(PMAX * 3), life: new Float32Array(PMAX), age: new Float32Array(PMAX), grav: new Float32Array(PMAX), grow: new Float32Array(PMAX), s0: new Float32Array(PMAX), add: new Uint8Array(PMAX), i: 0 };
+const pGeo = new THREE.BufferGeometry();
+pGeo.setAttribute("position", new THREE.BufferAttribute(P.pos, 3)); pGeo.setAttribute("color", new THREE.BufferAttribute(P.col, 3));
+pGeo.setAttribute("size", new THREE.BufferAttribute(P.size, 1)); pGeo.setAttribute("alpha", new THREE.BufferAttribute(P.alpha, 1));
+const pMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { map: { value: dotTex }, h: { value: 800 } },
+  vertexShader: `attribute float size; attribute float alpha; varying vec3 vC; varying float vA;
+    void main(){ vC = color; vA = alpha; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = size * 360.0 / -mv.z; gl_Position = projectionMatrix * mv; }`,
+  fragmentShader: `uniform sampler2D map; varying vec3 vC; varying float vA; void main(){ vec4 t = texture2D(map, gl_PointCoord); gl_FragColor = vec4(vC * t.rgb, t.a * vA); }`, vertexColors: true });
+const pts = new THREE.Points(pGeo, pMat); pts.frustumCulled = false; scene.add(pts);
+// 먼지(어두운 색)는 더하기 섞기로 안 보이므로 따로 보통 섞기 입자
+const D = { n: 900 }; Object.assign(D, { pos: new Float32Array(D.n * 3), col: new Float32Array(D.n * 3), size: new Float32Array(D.n), alpha: new Float32Array(D.n), vel: new Float32Array(D.n * 3), life: new Float32Array(D.n), age: new Float32Array(D.n), grav: new Float32Array(D.n), grow: new Float32Array(D.n), s0: new Float32Array(D.n), i: 0 });
+const dGeo = new THREE.BufferGeometry();
+dGeo.setAttribute("position", new THREE.BufferAttribute(D.pos, 3)); dGeo.setAttribute("color", new THREE.BufferAttribute(D.col, 3));
+dGeo.setAttribute("size", new THREE.BufferAttribute(D.size, 1)); dGeo.setAttribute("alpha", new THREE.BufferAttribute(D.alpha, 1));
+const dMat = pMat.clone(); dMat.blending = THREE.NormalBlending; dMat.uniforms.map.value = dotTex;
+const dpts = new THREE.Points(dGeo, dMat); dpts.frustumCulled = false; scene.add(dpts);
+const TMP = new THREE.Color();
+function emitTo(S, max, x, y, z, vx, vy, vz, size, life, color, { grav = 0, grow = 0, alpha = 1 } = {}) {
+  const i = S.i; S.i = (S.i + 1) % max; TMP.set(color);
+  S.pos.set([x, y, z], i * 3); S.vel.set([vx, vy, vz], i * 3); S.col.set([TMP.r, TMP.g, TMP.b], i * 3);
+  S.s0[i] = size; S.size[i] = size; S.life[i] = life; S.age[i] = 0; S.grav[i] = grav; S.grow[i] = grow; S.alpha[i] = alpha;
+}
+const emit = (...a) => emitTo(P, PMAX, ...a), dust = (...a) => emitTo(D, D.n, ...a);
+function stepParts(S, max, geo, dt) {
+  for (let i = 0; i < max; i++) { if (S.age[i] >= S.life[i]) { S.alpha[i] = 0; continue; }
+    S.age[i] += dt; const k = S.age[i] / S.life[i];
+    S.vel[i * 3 + 1] -= S.grav[i] * dt; const drag = Math.exp(-1.6 * dt); S.vel[i * 3] *= drag; S.vel[i * 3 + 2] *= drag;
+    S.pos[i * 3] += S.vel[i * 3] * dt; S.pos[i * 3 + 1] += S.vel[i * 3 + 1] * dt; S.pos[i * 3 + 2] += S.vel[i * 3 + 2] * dt;
+    if (S.pos[i * 3 + 1] < 0.05) { S.pos[i * 3 + 1] = 0.05; S.vel[i * 3 + 1] *= -0.3; }
+    S.size[i] = S.s0[i] * (1 + S.grow[i] * k); S.alpha[i] = (1 - k) * (k < 0.1 ? k * 10 : 1) * (S === D ? 0.55 : 1); }
+  ["position", "color", "size", "alpha"].forEach(n => geo.attributes[n].needsUpdate = true);
+}
+const burst = (p, n, color, sp = 8, size = 0.6, life = 0.7, opt = {}) => { for (let i = 0; i < n; i++) { const v = new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(sp * rnd(0.3, 1));
+  emit(p.x, p.y, p.z, v.x, v.y + (opt.up || 0), v.z, size * rnd(0.6, 1.3), life * rnd(0.6, 1.2), color, opt); } };
+
+// ───────────────── 보호막 · 위험 원 · 충격파 ─────────────────
+const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+  uniforms: { k: { value: 0 }, t: { value: 0 }, hit: { value: 0 } },
+  vertexShader: `varying vec3 vN; varying vec3 vP; varying vec3 vV; void main(){ vN = normalize(normalMatrix * normal); vP = position; vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
+  fragmentShader: `uniform float k, t, hit; varying vec3 vN; varying vec3 vP; varying vec3 vV;
+    void main(){ float f = pow(1.0 - abs(dot(vN, vV)), 2.2); vec2 hx = vec2(atan(vP.z, vP.x) * 9.0, vP.y * 16.0); float cell = abs(sin(hx.x) * sin(hx.y + t * 2.0));
+      float a = (f * 0.55 + smoothstep(0.92, 1.0, cell) * 0.22 + 0.03) * k + hit * 0.3 * f; gl_FragColor = vec4(vec3(0.45, 0.85, 1.0) * (0.8 + hit * 0.6), a); }` }));
+dome.scale.set(16, 7.5, 9); dome.position.set(0, 0, 9.5); dome.visible = false; scene.add(dome);
+const danger = new THREE.Mesh(new THREE.RingGeometry(0.2, 1, 64).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { k: { value: 0 }, t: { value: 0 } },
+  vertexShader: `varying vec2 vU; void main(){ vU = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `uniform float k, t; varying vec2 vU; void main(){ float r = length(vU); float band = smoothstep(0.0, 0.08, fract(r * 3.0 - t * 1.4)) * (1.0 - smoothstep(0.08, 0.3, fract(r * 3.0 - t * 1.4)));
+    float edge = smoothstep(0.9, 1.0, r); gl_FragColor = vec4(1.0, 0.16, 0.22, (0.3 + r * 0.25 + band * 0.7 + edge * 1.0) * k * (1.0 - smoothstep(0.985, 1.0, r))); }` }));
+danger.scale.setScalar(17); danger.position.set(0, 0.06, 9.5); danger.visible = false; scene.add(danger);
+const waves = [];
+function shockwave(x, z, color = "#ffd9a0", max = 22) { const m = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(2), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  m.position.set(x, 0.08, z); scene.add(m); waves.push({ m, t: 0, max }); }
+
+// ───────────────── 학생 캐릭터 (들어온 학생마다 한 명씩, 별명 이름표) ─────────────────
+function pillTex(txt, bg) {
+  const c = document.createElement("canvas"), x = c.getContext("2d"), f = "900 34px 'Malgun Gothic', sans-serif";
+  x.font = f; const w = Math.min(460, Math.ceil(x.measureText(txt).width) + 48), h = 64; c.width = w; c.height = h;
+  x.fillStyle = bg; x.beginPath(); x.roundRect(4, 4, w - 8, h - 8, 28); x.fill(); x.strokeStyle = "rgba(255,255,255,.9)"; x.lineWidth = 5; x.stroke();
+  x.fillStyle = "#fff"; x.font = f; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(txt, w / 2, h / 2 + 2, w - 30);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return { t, k: w / h };
+}
+function makeKid(name, color, helmet) {
+  const g = new THREE.Group(), b = new THREE.Group(); g.add(b);
+  const suit = std(new THREE.Color(color).multiplyScalar(0.8), 0.6, 0), hm = new THREE.MeshPhysicalMaterial({ color: helmet, roughness: 0.25, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 0.8 });
+  const paint = new THREE.MeshPhysicalMaterial({ color, roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.1 });
+  const add = (geo, m, x, y, z, p = b) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; p.add(o); return o; };
+  add(KID_GEO.body, suit, 0, 1.15, 0);
+  const legs = [1, -1].map(s => add(KID_GEO.leg, BOOT, s * 0.24, 0.35, 0));
+  const arms = [1, -1].map(s => { const a = new THREE.Group(); a.position.set(s * 0.56, 1.45, 0); b.add(a); add(KID_GEO.arm, suit, 0, -0.32, 0, a); add(KID_GEO.glove, GLOVE, 0, -0.66, 0, a); a.rotation.z = s * 0.25; return a; });
+  const head = new THREE.Group(); head.position.set(0, 2.2, 0); b.add(head);
+  add(KID_GEO.helmet, hm, 0, 0, 0, head); add(KID_GEO.visor, VISOR, 0, 0, 0, head); add(KID_GEO.stripe, paint, 0, 0, 0, head);
+  const sh = new THREE.Mesh(KID_GEO.shadow, KID_SHADOW); sh.position.y = 0.03; g.add(sh);
+  const pt = pillTex(name, color), tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: pt.t, depthWrite: false, transparent: true }));
+  tag.scale.set(0.62 * pt.k, 0.62, 1); tag.position.y = 3.35; g.add(tag);
+  g.userData = { b, arms, legs, head, tag, tagK: pt.k, hop: 0, cheer: 0, ph: Math.random() * 6, knock: 0, ko: 0, name, color, mats: [suit, hm, paint] };
+  return g;
+}
+KID_GEO.glove = new THREE.SphereGeometry(0.17, 12, 10);
+const COLS = [["#ff4b3e", "#ffd54a"], ["#2f7ff0", "#ffffff"], ["#3fb86a", "#ff6fae"], ["#8e6cf0", "#f2a541"], ["#ff8a1f", "#3a3f4b"], ["#16b8c4", "#fff27a"], ["#e84393", "#ffffff"], ["#6c5ce7", "#81ecec"], ["#f1c40f", "#2d3436"], ["#00b894", "#fd79a8"], ["#d63031", "#dfe6e9"], ["#0984e3", "#fdcb6e"], ["#a29bfe", "#55efc4"], ["#e17055", "#74b9ff"]];
+const colOf = i => i < COLS.length ? COLS[i] : [`hsl(${Math.round(i * 137.5) % 360}, 72%, 52%)`, ["#ffffff", "#ffd54a", "#3a3f4b", "#81ecec"][i % 4]];
+
+// ───────────────── 상태 · 화면 표시 ─────────────────
+const team = { hp: 100, best: 0 };
+let clock = 0, shake = 0, charge = null;
+const projs = [];
+const CHARGE_DUR = 20, PER_MIN = 350;   // 큰 공격 준비 시간(초) · 학생 1명이 1분에 줄 수 있다고 보는 피해(보스 체력 계산용)
+const game = { phase: "setup", dur: 300, left: 300, el: 0, atk: [], ko: 0, n: 0, ok: 0, rev: 0, best: 0, per: new Map(), qs: {}, win: false, rn: "", at: 0 };
+const slots = [];   // 들어온 학생(별명) 자리: { pid, name, emoji, grade, m(3D), on }
+let kids = [];      // 3D 캐릭터 (slots 순서)
+function hud() {
+  const k = boss.hp / boss.hpMax * 100;
+  $("hpFill").style.width = k + "%"; $("hpLag").style.width = k + "%";
+  $("hpTxt").textContent = `${Math.ceil(boss.hp)} / ${boss.hpMax}`;
+  $("teamFill").style.width = team.hp + "%"; $("teamTxt").textContent = Math.round(team.hp);
+  $("okN").textContent = game.ok; $("comboN").textContent = game.best; $("revN").textContent = game.rev;
+  $("phaseTxt").textContent = PHASE_N[boss.phase];
+}
+const V = new THREE.Vector3();
+function popAt(worldPos, html, cls, dx = 0) { V.copy(worldPos).project(camera); if (V.z > 1) return;
+  const d = document.createElement("div"); d.className = "pop " + cls; d.innerHTML = html;
+  d.style.left = ((V.x + 1) / 2 * innerWidth + dx) + "px"; d.style.top = ((1 - V.y) / 2 * innerHeight) + "px"; $("pops").appendChild(d); setTimeout(() => d.remove(), 1400); }
+const coreWorld = () => boss.core.getWorldPosition(new THREE.Vector3());
+
+// 정답 → 그 학생이 빛 구슬을 던져 핵을 맞힘
+function attack(i, { crit = false, combo = 0, pid = "" } = {}) {
+  if (boss.dead) return; const k = kids[i]; if (!k) return;
+  k.userData.hop = 1; k.userData.cheer = 0.6;
+  const from = k.position.clone().add(new THREE.Vector3(0, 2.6, 0)), to = coreWorld().add(new THREE.Vector3(rnd(-0.6, 0.6), rnd(-0.5, 0.6), 0));
+  const mid = from.clone().lerp(to, 0.5).add(new THREE.Vector3(rnd(-3, 3), rnd(5, 8), 0));
+  const orb = new THREE.Group(); const sp = new THREE.Sprite(glowMat(crit ? "#fff2a0" : "#bff6ff")); sp.scale.setScalar(crit ? 3.2 : 2.2); orb.add(sp);
+  const coreS = new THREE.Mesh(new THREE.SphereGeometry(crit ? 0.36 : 0.26, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color("#ffffff").multiplyScalar(3) })); orb.add(coreS);
+  orb.position.copy(from); scene.add(orb);
+  burst(from, 10, "#bff6ff", 3, 0.5, 0.4);
+  if (combo < 2 && projs.length < 6) popAt(from.clone().add(new THREE.Vector3(0, 1.6, 0)), `✅ ${esc(k.userData.name)}`, "name");
+  projs.push({ orb, from, mid, to, t: 0, dur: crit ? 0.5 : 0.62, crit, combo, i, pid });
+}
+function hit(pr) {
+  pr.orb.traverse(o => { if (o.material) o.material.dispose(); if (o.geometry) o.geometry.dispose(); });
+  if (boss.dead) return;
+  const dmg = Math.round((pr.crit ? 150 : 100) * (1 + Math.min(pr.combo, 10) * 0.08) * rnd(0.9, 1.1));
+  boss.hp = Math.max(0, boss.hp - dmg); boss.flinch = Math.min(1, boss.flinch + (pr.crit ? 1 : 0.55)); boss.flash = 1;
+  shake = Math.max(shake, pr.crit ? 0.55 : 0.22);
+  burst(pr.to, pr.crit ? 70 : 34, pr.crit ? "#ffe680" : "#9ff0ff", pr.crit ? 16 : 10, pr.crit ? 0.9 : 0.6, 0.6, { grav: 6 });
+  burst(pr.to, 12, "#ffffff", 4, 1.8, 0.25);
+  if (pr.crit) for (let i = 0; i < 4; i++) { const v = new THREE.Vector3(rnd(-1, 1), rnd(0.2, 1), rnd(0.3, 1)).multiplyScalar(rnd(4, 9)); dust(pr.to.x, pr.to.y, pr.to.z, v.x, v.y, v.z, rnd(0.3, 0.55), 0.9, "#5a4f66", { grav: 14 }); }
+  popAt(pr.to, pr.crit ? `⚡${dmg}` : `${dmg}`, pr.crit ? "crit" : "dmg", rnd(-40, 40));
+  if (pr.combo >= 3) popAt(pr.to.clone().add(new THREE.Vector3(2.5, 1.5, 0)), `🔥 ${pr.combo} 콤보!`, "combo");
+  sendPid(pr.pid, { t: "hit", dmg, crit: pr.crit ? 1 : 0, combo: pr.combo });
+  if (charge && !charge.clearAt) { charge.n = Math.min(charge.goal, charge.n + 1); shieldHud();
+    if (charge.n >= charge.goal && !dome.visible) { dome.visible = true; burst(new THREE.Vector3(0, 3, 9.5), 40, "#8fe6ff", 12, 0.6, 0.8); castAll(stMsg()); } }
+  const ph = boss.hp / boss.hpMax < 0.33 ? 2 : boss.hp / boss.hpMax < 0.66 ? 1 : 0;
+  if (ph > boss.phase) setPhase(ph);
+  if (boss.hp <= 0) defeat();
+  hud();
+}
+function setPhase(ph, quiet) {
+  boss.phase = ph; const c = new THREE.Color(PHASE_C[ph]);
+  crystalMat.emissive.copy(c); eyeMat.color.copy(c).multiplyScalar(3); coreMat.color.copy(c).multiplyScalar(2.6); coreLight.color.copy(c);
+  boss.coreGlow.material.color.copy(c); boss.eyes.forEach(e => e.children[0].material.color.copy(c));
+  stage.rune.color.copy(c).multiplyScalar(1.6); stage.inner.color.copy(c).multiplyScalar(1.6);
+  stage.crystals.forEach(s => s.g.material.color.copy(c));
+  boss.spikes.forEach(s => s.scale.setScalar(1 + ph * 0.35));
+  if (quiet) return hud();
+  boss.anim = { type: "roar", t: 0 }; shake = 0.8;
+  burst(coreWorld(), 90, PHASE_C[ph], 18, 0.9, 1.0);
+  shockwave(boss.g.position.x, boss.g.position.z + 2, PHASE_C[ph], 30);
+  popAt(coreWorld().add(new THREE.Vector3(0, 4.5, 0)), ph === 1 ? "💢 골렘이 화났어요!" : "🔥 마지막 힘!", "crit");
+  hud();
+}
+// 큰 공격: 주먹을 들어 힘을 모음 → 정답으로 방패 채우기 → 내려찍기
+function shieldHud() { if (!charge) return; $("shN").textContent = charge.n; $("shG").textContent = charge.goal; $("shieldFill").style.width = charge.n / charge.goal * 100 + "%"; $("shT").textContent = Math.max(0, Math.ceil(charge.dur - charge.t)); }
+function startCharge(goal, dur) {
+  if (boss.dead || charge) return;
+  charge = { t: 0, dur, goal, n: 0 }; boss.anim = { type: "charge", t: 0 };
+  dome.visible = false; danger.visible = true;
+  shieldHud(); $("warn").classList.add("on"); $("vig").style.opacity = 1;
+  castAll(stMsg());
+}
+function slam() {
+  const ok = charge && charge.n >= charge.goal; boss.anim = { type: "slam", t: 0, ok };
+  $("warn").classList.remove("on"); $("vig").style.opacity = 0;
+}
+function slamImpact(ok) {
+  shake = 1.2; danger.visible = false;
+  boss.fists.forEach(f => { const p = f.getWorldPosition(new THREE.Vector3()); shockwave(p.x, p.z, ok ? "#8fe6ff" : "#ffb08a", 30);
+    for (let i = 0; i < 40; i++) { const a = rnd(0, 6.28), s = rnd(4, 14); dust(p.x, 0.4, p.z, Math.cos(a) * s, rnd(1, 6), Math.sin(a) * s, rnd(1, 2.2), rnd(0.8, 1.6), "#6b5f78", { grav: 6, grow: 1.5 }); }
+    burst(new THREE.Vector3(p.x, 0.5, p.z), 30, "#ffcf8a", 12, 0.5, 0.6, { grav: 18, up: 6 }); });
+  if (ok) { dome.material.uniforms.hit.value = 1; burst(new THREE.Vector3(0, 6.5, 6), 36, "#bff6ff", 14, 0.5, 0.7);
+    popAt(new THREE.Vector3(0, 8, 9), "🛡️ 방패가 막았어요!", "crit"); kids.forEach(k => k.userData.cheer = 1.2); castAll({ t: "slam", ok: 1 }); }
+  else { team.hp = Math.max(0, team.hp - 35); kids.forEach(k => { k.userData.knock = 1; });
+    popAt(new THREE.Vector3(0, 6, 9), "💥 -35", "dmg"); castAll({ t: "slam", ok: 0 });
+    if (team.hp <= 0) knockOut(); hud(); }
+  if (charge) charge.clearAt = clock + 1.6;
+  castAll(stMsg());
+}
+// 우리 반 체력이 0이 되면: 지지 않고 모두 잠깐 기절했다가 일어남
+function knockOut() {
+  game.ko = 6; $("koTag").style.display = "block"; castAll({ t: "ko", sec: 6 });
+}
+function heal(i) { team.hp = Math.min(100, team.hp + 5); const k = kids[i]; if (!k) return; k.userData.cheer = 1;
+  for (let j = 0; j < 14; j++) emit(k.position.x + rnd(-0.8, 0.8), rnd(0.3, 2), k.position.z + rnd(-0.8, 0.8), 0, rnd(2, 4), 0, rnd(0.4, 0.7), 1.1, "#7dff9e");
+  popAt(k.position.clone().add(new THREE.Vector3(0, 4.2, 0)), "💚 복습 성공! +5", "heal"); hud(); }
+function endCharge() { charge = null; dome.visible = false; danger.visible = false; $("warn").classList.remove("on"); $("vig").style.opacity = 0; }
+function defeat() {
+  if (boss.dead) return; boss.dead = true; boss.anim = { type: "die", t: 0 }; endCharge();
+  finish(true);
+}
+function crumble() {
+  const c = coreWorld();
+  boss.parts.forEach(m => { const wp = m.getWorldPosition(new THREE.Vector3()), wq = m.getWorldQuaternion(new THREE.Quaternion()), ws = m.getWorldScale(new THREE.Vector3());
+    scene.attach(m); m.position.copy(wp); m.quaternion.copy(wq); m.scale.copy(ws);
+    const v = wp.clone().sub(c).setY(0).normalize().multiplyScalar(rnd(3, 9)); v.y = rnd(4, 10);
+    m.userData.fly = { v, w: new THREE.Vector3(rnd(-3, 3), rnd(-3, 3), rnd(-3, 3)) }; });
+  boss.coreGlow.visible = false; coreLight.intensity = 0;
+  burst(c, 220, "#ffffff", 26, 1.1, 1.3); burst(c, 160, PHASE_C[boss.phase], 20, 0.9, 1.6, { grav: 4 });
+  shockwave(c.x, c.z, "#ffffff", 40); shake = 1.6;
+  boss.bannerAt = clock + 0.9;
+}
+// 시간이 다 됨 → 보스가 하늘로 도망감 (우리 반은 지지 않음)
+function flee() {
+  if (boss.dead) return; boss.dead = true; boss.fled = true; endCharge();
+  boss.anim = { type: "flee", t: 0 }; popAt(coreWorld().add(new THREE.Vector3(0, 4.5, 0)), "💨 앗, 도망간다!", "combo");
+  finish(false);
+}
+function confetti() { const cs = ["#ff4b3e", "#ffd54a", "#3fb86a", "#2f7ff0", "#ff6fae", "#8e6cf0", "#ffffff"];
+  for (let i = 0; i < 260; i++) emit(rnd(-16, 16), rnd(12, 20), rnd(-4, 16), rnd(-2, 2), rnd(-1, 2), rnd(-2, 2), rnd(0.35, 0.6), rnd(2.5, 4), cs[i % cs.length], { grav: 2.4 }); }
+function reset() {
+  $("banner").classList.remove("on"); endCharge(); $("koTag").style.display = "none";
+  boss.parts.forEach(m => { const h = m.userData.home; h.parent.add(m); m.position.copy(h.p); m.rotation.copy(h.r); m.scale.set(1, 1, 1); m.userData.fly = null; });
+  boss.spikes.forEach(s => s.scale.setScalar(1));
+  Object.assign(boss, { hp: boss.hpMax, dead: false, fled: false, anim: null, flinch: 0, bannerAt: 0 }); boss.coreGlow.visible = true; coreLight.intensity = 12;
+  boss.g.visible = true; boss.g.position.set(0, 0, -6); boss.g.rotation.set(0, 0, 0); boss.body.rotation.set(0, 0, 0); boss.body.scale.setScalar(1);
+  team.hp = 100; shake = 0; projs.splice(0).forEach(p => scene.remove(p.orb));
+  setPhase(0, true); hud();
+}
+
+// ───────────────── 움직임 ─────────────────
+const ease = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+const camBase = new THREE.Vector3(0, 9, 31), camLook = new THREE.Vector3(0, 6, -4);
+function update(dt) {
+  clock += dt; skyU.t.value = clock; dome.material.uniforms.t.value = clock; danger.material.uniforms.t.value = clock;
+  dome.material.uniforms.hit.value = Math.max(0, dome.material.uniforms.hit.value - dt * 1.5);
+  if (boss.bannerAt && clock >= boss.bannerAt) { boss.bannerAt = 0; $("banner").classList.add("on"); kids.forEach(k => k.userData.cheer = 4); if (!boss.fled) confetti(); }
+  if (charge && charge.clearAt && clock >= charge.clearAt) { dome.visible = false; charge = null; }
+  dome.material.uniforms.k.value = dome.visible ? Math.min(1, dome.material.uniforms.k.value + dt * 2.5) : 0;
+  // 보스: 숨쉬기 · 둘러보기 · 맞으면 움찔 · 하얗게 번쩍
+  const B = boss, br = Math.sin(clock * 1.6);
+  if (!B.dead || B.fled || (B.anim && B.anim.t < 1.0)) {
+    B.flinch = Math.max(0, B.flinch - dt * 3); B.flash = Math.max(0, B.flash - dt * 5);
+    B.body.position.y = br * 0.12 - B.flinch * 0.25; B.body.rotation.x = -B.flinch * 0.12 + Math.sin(clock * 0.7) * 0.02;
+    B.head.rotation.y = Math.sin(clock * 0.45) * 0.35; B.head.rotation.x = Math.sin(clock * 0.9) * 0.05 + B.flinch * 0.25;
+    B.core.rotation.y += dt * 1.2; B.core.rotation.z += dt * 0.5;
+    const pulse = 1 + Math.sin(clock * 4) * 0.08 + B.flash * 0.5; B.coreGlow.scale.setScalar(4.5 * pulse); coreLight.intensity = (12 + Math.sin(clock * 4) * 3) * (1 + B.flash) * (B.dead && !B.fled ? 0 : 1);
+    BROCK.emissive.setRGB(B.flash * 0.28, B.flash * 0.28, B.flash * 0.32);
+    crystalMat.emissiveIntensity = 1.4 + Math.sin(clock * 3) * 0.3 + B.flash;
+    B.fists.forEach((f, i) => { const h = f.userData.home, s = f.userData.s;
+      if (!B.anim || B.anim.type === "roar" || B.anim.type === "flee") { f.position.set(h.x + Math.sin(clock * 0.9 + i) * 0.3, h.y + Math.sin(clock * 1.6 + i * 1.7) * 0.45, h.z + Math.cos(clock * 0.8 + i) * 0.3); f.rotation.set(Math.sin(clock + i) * 0.15, -s * 0.3, s * 0.2); } });
+  }
+  coreLight.position.copy(coreWorld()).add(new THREE.Vector3(0, 0, 2));
+  const A = B.anim;
+  if (A) { A.t += dt;
+    if (A.type === "roar") { const k = Math.sin(Math.min(1, A.t / 1.2) * Math.PI); B.body.scale.setScalar(1 + k * 0.08); B.head.rotation.x = -k * 0.45;
+      B.fists.forEach(f => { const h = f.userData.home; f.position.set(h.x * (1 + k * 0.35), h.y + k * 3, h.z); });
+      if (A.t > 1.2) { B.body.scale.setScalar(1); B.anim = null; } }
+    else if (A.type === "charge") { const k = Math.min(1, A.t / 1.2), wob = Math.sin(clock * 30) * 0.06 * k;
+      B.fists.forEach(f => { const s = f.userData.s; f.position.set(s * 4.4 + wob, lerp(f.userData.home.y, 12.2, ease(k)), 2.4); f.rotation.set(-0.5 * k, 0, s * 0.5 * k); });
+      B.body.rotation.x = -0.18 * k; B.head.rotation.x = -0.35 * k;
+      danger.material.uniforms.k.value = k * (0.75 + Math.sin(clock * 8) * 0.25);
+      if (Math.random() < dt * 40) { const f = B.fists[Math.random() < 0.5 ? 0 : 1], p = f.getWorldPosition(new THREE.Vector3()); const a = rnd(0, 6.28), r = rnd(2, 4);
+        emit(p.x + Math.cos(a) * r, p.y + rnd(-2, 2), p.z + Math.sin(a) * r, -Math.cos(a) * r * 2, rnd(-1, 1), -Math.sin(a) * r * 2, 0.5, 0.45, PHASE_C[B.phase]); }
+      if (charge) { const was = Math.ceil(charge.dur - charge.t); charge.t += dt; if (Math.ceil(charge.dur - charge.t) !== was) shieldHud(); if (charge.t >= charge.dur) slam(); } }
+    else if (A.type === "slam") { const T = 0.38, k = Math.min(1, A.t / T);
+      B.fists.forEach(f => { const s = f.userData.s; f.position.set(s * lerp(4.4, 3.4, k), lerp(12.2, 1.3, k * k), lerp(2.4, 7.5, k)); f.rotation.set(lerp(-0.5, 0.6, k), 0, s * 0.5); });
+      B.body.rotation.x = lerp(-0.18, 0.22, k);
+      if (k >= 1 && !A.hit) { A.hit = true; slamImpact(A.ok); }
+      if (A.t > T + 0.9) { B.anim = null; B.body.rotation.x = 0; } }
+    else if (A.type === "die") { const k = A.t;
+      B.body.rotation.z = Math.sin(clock * 40) * 0.03 * Math.min(1, k); B.g.position.y = -Math.max(0, k - 0.3) * 0.6;
+      if (Math.random() < dt * 30) burst(coreWorld(), 6, PHASE_C[B.phase], 10, 0.5, 0.5);
+      if (k > 1.1 && !A.done) { A.done = true; crumble(); } }
+    else if (A.type === "flee") { const k = A.t;   // 웅크렸다가 → 뒤로 높이 뛰어 사라짐
+      if (k < 0.7) { B.body.scale.set(1, 1 - Math.sin(k / 0.7 * Math.PI) * 0.12, 1); }
+      else { const u = k - 0.7; B.body.scale.setScalar(1); B.g.position.set(Math.sin(u * 3) * 0.4, u * u * 14 + u * 6, -6 - u * u * 26); B.g.rotation.y = u * 1.6;
+        if (Math.random() < dt * 40) dust(B.g.position.x + rnd(-2, 2), Math.max(0.5, B.g.position.y), B.g.position.z, rnd(-2, 2), rnd(-1, 1), rnd(-2, 2), rnd(1, 2), 1, "#6b5f78", { grow: 1.2 });
+        if (!A.jump) { A.jump = true; shockwave(0, -4, "#ffd9a0", 26); shake = 0.9; for (let i = 0; i < 50; i++) { const a = rnd(0, 6.28), s = rnd(4, 12); dust(Math.cos(a) * 2, 0.4, -6 + Math.sin(a) * 2, Math.cos(a) * s, rnd(1, 5), Math.sin(a) * s, rnd(1, 2.2), rnd(0.8, 1.6), "#6b5f78", { grav: 6, grow: 1.5 }); } }
+        if (u > 2.6) { B.g.visible = false; B.anim = null; } }
+      if (k > 1.3 && !A.banner) { A.banner = true; boss.bannerAt = clock + 0.4; } } }
+  boss.parts.forEach(m => { const f = m.userData.fly; if (!f) return; f.v.y -= 22 * dt; m.position.addScaledVector(f.v, dt);
+    m.rotation.x += f.w.x * dt; m.rotation.y += f.w.y * dt; m.rotation.z += f.w.z * dt;
+    if (m.position.y < 0.6) { m.position.y = 0.6; f.v.y *= -0.3; f.v.x *= 0.7; f.v.z *= 0.7; f.w.multiplyScalar(0.7); } });
+  boss.fists.forEach(f => { const p = f.getWorldPosition(new THREE.Vector3()); f.userData.sh.position.set(p.x, 0.04, p.z); const k = clamp(1 - p.y / 18, 0.2, 1); f.userData.sh.scale.setScalar(0.7 + (1 - k) * 0.8); f.userData.sh.material.opacity = 0.5 * k * (boss.dead || !boss.g.visible ? 0 : 1); });
+  // 학생: 숨쉬기 · 정답 때 콩 뛰기 · 응원 · 맞으면 휘청 · 기절하면 털썩 누움
+  const koNow = game.ko > 0;
+  kids.forEach(k => { const u = k.userData; u.hop = Math.max(0, u.hop - dt * 2.4); u.cheer = Math.max(0, u.cheer - dt); u.knock = Math.max(0, u.knock - dt * 1.2);
+    u.ko += ((koNow ? 1 : 0) - u.ko) * Math.min(1, dt * 4);
+    const hopY = Math.sin(u.hop * Math.PI) * 1.1, ch = u.cheer > 0 && !koNow ? Math.abs(Math.sin(clock * 9 + u.ph)) * 0.5 : 0;
+    u.b.position.y = hopY + ch + Math.sin(clock * 2.2 + u.ph) * 0.04 + u.ko * 0.25; u.b.rotation.x = -u.knock * 0.5 + u.hop * 0.15 - u.ko * 1.35;
+    u.arms.forEach((a, i) => { const s = i ? -1 : 1; a.rotation.x = u.hop > 0 ? -2.6 * Math.sin(u.hop * Math.PI) : u.cheer > 0 && !koNow ? -2.8 : Math.sin(clock * 2 + u.ph) * 0.08; a.rotation.z = s * (u.cheer > 0 && !koNow ? 0.5 + Math.sin(clock * 10 + u.ph) * 0.3 : 0.25 + u.ko * 0.9); });
+    u.head.rotation.x = -0.15 + u.knock * 0.3;
+    if (koNow && Math.random() < dt * 3) emit(k.position.x + rnd(-0.5, 0.5), 2.6, k.position.z + rnd(-0.5, 0.5), rnd(-0.5, 0.5), rnd(0.5, 1.2), rnd(-0.5, 0.5), 0.45, 0.8, "#fff27a"); });
+  for (let i = projs.length - 1; i >= 0; i--) { const p = projs[i]; p.t += dt / p.dur; const t = Math.min(1, p.t);
+    const a = p.from.clone().lerp(p.mid, t), b = p.mid.clone().lerp(p.to, t); p.orb.position.copy(a.lerp(b, t));
+    for (let j = 0; j < (p.crit ? 4 : 2); j++) emit(p.orb.position.x + rnd(-0.15, 0.15), p.orb.position.y + rnd(-0.15, 0.15), p.orb.position.z + rnd(-0.15, 0.15), rnd(-0.5, 0.5), rnd(-0.5, 0.5), rnd(-0.5, 0.5), p.crit ? 0.8 : 0.55, 0.35, p.crit ? "#ffe680" : "#8fe6ff", { grow: -0.6 });
+    if (t >= 1) { scene.remove(p.orb); projs.splice(i, 1); hit(p); } }
+  for (let i = waves.length - 1; i >= 0; i--) { const w = waves[i]; w.t += dt; const k = w.t / 0.7; w.m.scale.setScalar(1 + k * w.max); w.m.material.opacity = 1 - k; if (k >= 1) { scene.remove(w.m); w.m.geometry.dispose(); w.m.material.dispose(); waves.splice(i, 1); } }
+  stage.crystals.forEach(c => { c.m.rotation.y += dt * 0.8; c.m.position.y = c.m.parent.children[1].position.y + 2.4 + Math.sin(clock * 1.4 + c.ph) * 0.3; c.g.position.y = c.m.position.y; });
+  stage.floaters.forEach(f => f.m.position.y = f.y + Math.sin(clock * 0.4 + f.ph) * 1.2);
+  stage.rune.map.offset.x = clock * 0.01;
+  if (Math.random() < dt * 14) { const a = rnd(0, 6.28), r = rnd(8, R_ARENA); emit(Math.cos(a) * r, 0.2, Math.sin(a) * r, 0, rnd(0.6, 1.6), 0, rnd(0.15, 0.3), rnd(2, 4), PHASE_C[boss.phase]); }
+  stepParts(P, PMAX, pGeo, dt); stepParts(D, D.n, dGeo, dt);
+  shake = Math.max(0, shake - dt * 1.8);
+  camera.position.set(camBase.x + Math.sin(clock * 0.15) * 3.5 + rnd(-1, 1) * shake * 0.5, camBase.y + Math.sin(clock * 0.21) * 0.6 + rnd(-1, 1) * shake * 0.5, camBase.z);
+  camera.lookAt(camLook.x, camLook.y + (boss.anim && boss.anim.type === "charge" ? 1.5 : 0), camLook.z);
+}
+
+// ───────────────── 학생 자리 (최대 30명: 보스를 바라보는 반원 세 줄) ─────────────────
+function layoutKids() {
+  let i = 0;
+  for (const [R, cap, ts] of [[12, 10, 0.62], [16, 10, 0.52], [20, 10, 0.44]]) {   // 뒷줄(카메라 가까이)은 이름표를 작게
+    const n = Math.min(cap, slots.length - i); if (n <= 0) break; const step = 2.55 / R;
+    for (let j = 0; j < n; j++, i++) { const a = Math.PI / 2 + (j - (n - 1) / 2) * step, m = slots[i].m;
+      m.position.set(Math.cos(a) * R, 0, Math.sin(a) * R - 4); m.lookAt(0, 0, -6); const u = m.userData; u.tag.scale.set(ts * u.tagK, ts, 1); u.tag.position.y = j % 2 ? 3.3 + ts * 1.1 : 3.3; }
+  }
+  kids = slots.map(s => s.m);
+}
+function addSlot(k) {
+  let s = slots.find(x => x.pid === k.pid);
+  if (s) { s.on = true; s.conn = k.conn; if (s.name !== k.name) { s.name = k.name; s.m.userData.name = k.name; const pt = pillTex(k.name, s.m.userData.color), sp = s.m.userData.tag; sp.material.map.dispose(); sp.material.map = pt.t; s.m.userData.tagK = pt.k; layoutKids(); } return s; }
+  const [c1, c2] = colOf(slots.length);
+  s = { pid: k.pid, name: k.name, emoji: k.emoji, grade: k.grade, on: true, m: makeKid(k.name, c1, c2) };
+  scene.add(s.m); slots.push(s); layoutKids();
+  burst(s.m.position.clone().add(new THREE.Vector3(0, 1.5, 0)), 24, "#bff6ff", 5, 0.6, 0.7);
+  if (game.phase === "fight") {   // 싸우는 중에 늦게 들어온 학생 몫만큼 보스 체력을 늘림
+    if (game.joined) game.joined.add(k.pid);
+    const add = Math.round(PER_MIN * game.left / 60 * 0.8 / 10) * 10; boss.hpMax += add; boss.hp += add; hud();
+  }
+  return s;
+}
+function removeSlot(s) {
+  scene.remove(s.m); s.m.traverse(o => { if (o.material && o.material.map && o.isSprite) o.material.map.dispose(); });
+  s.m.userData.mats.forEach(m => m.dispose());
+  slots.splice(slots.indexOf(s), 1); layoutKids();
+}
+
+// ───────────────── 수업 설정 · 문제 세트 ─────────────────
+const { Store } = window.Game, RP = window.RacerProfile, QF = window.QF;
+function esc(t) { return String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+const clean = t => String(t ?? "").replace(/</g, "＜").replace(/>/g, "＞").trim();
+const MAX = 30, PREFIX = "jdracer-kr-";
+const ccfg = Store.load("class:cfg", {});
+const cfg = Object.assign({ set: ccfg.set || "none", grade: ccfg.grade || 3, play: "pop", k: "auto", neg: "auto", min: 5 }, Store.load("raid:cfg", {}));
+const saveCfg = () => Store.save("raid:cfg", cfg);
+const validQ = q => !QF.check(QF.norm(q));
+const SETS = Store.load("edu:sets", []).filter(s => Array.isArray(s.qs) && s.qs.filter(validQ).length >= 3);
+if (cfg.set !== "none" && !SETS.some(s => s.id === cfg.set)) cfg.set = "none";
+const PLAYS = { pop: ["📝", "고르기", "2~5개 보기 중 정답 고르기"], blank: ["✏️", "빈칸 채우기", "답을 직접 적기 · 1~2학년은 글자 카드"] };
+const kindCount = () => { const s = SETS.find(x => x.id === cfg.set), qs = s ? s.qs.filter(validQ).map(QF.norm) : [...window.QUESTION_BANK, ...(window.BLANK_BANK || [])].map(QF.norm);
+  const b = qs.filter(q => QF.kind(q) === "blank").length; return { pick: qs.length - b, blank: b, stmt: qs.filter(q => QF.kind(q) === "stmt").length }; };
+const playOK = p => { const n = kindCount(); return p === "blank" ? n.blank >= 1 : n.pick >= 1; };
+const rules = () => ({ play: playOK(cfg.play) ? cfg.play : playOK("pop") ? "pop" : "blank", k: cfg.k, neg: cfg.neg });
+const setPayload = () => { const s = SETS.find(x => x.id === cfg.set); return s ? { id: s.id, title: s.title, subject: s.subject, updated: s.updated, qs: s.qs.filter(validQ).map(q => QF.pack(Object.assign(QF.norm(q), { id: q.id }))) } : null; };
+const setName = () => { const s = SETS.find(x => x.id === cfg.set); return s ? `📚 ${esc(s.title)}` : "📘 기본 문제"; };
+
+// ───────────────── 방 (PeerJS: 레이싱과 같은 방 번호 체계) ─────────────────
+const room = { peer: null, code: "", phase: "off", err: "" };
+const conns = new Map();   // 연결 id → { id, pid, name, emoji, grade, conn }
+// 마을(배움 마을 TV)이 "지금 열린 레이싱·레이드 방"을 알 수 있게 같은 브라우저 저장 공간에 적어 둠 (20초마다 살아 있다고 표시)
+function markRoom(k, code) { try { const r = JSON.parse(localStorage.getItem("edu:rooms") || "{}"); if (code) r[k] = { code, at: Date.now() }; else delete r[k]; localStorage.setItem("edu:rooms", JSON.stringify(r)); } catch (e) {} }
+setInterval(() => { if (room.phase === "open" && room.code) markRoom("raid", room.code); }, 20000);
+addEventListener("pagehide", () => markRoom("raid", null));
+async function openRoom(tries = 0) {
+  if (!tries && window.Game.Backup && window.Game.Backup.state === "off") window.Game.Backup.init();   // 📁 자동 백업이 켜져 있으면 이 TV 화면에서도 이어서 저장
+  window.KeepAwake && KeepAwake.on();
+  room.phase = "connecting"; room.err = ""; paint();
+  let Peer; try { Peer = (await import("https://cdn.jsdelivr.net/npm/peerjs@1.5.4/+esm")).Peer; } catch (e) { room.phase = "off"; room.err = "연결 도구를 불러오지 못했어요 (인터넷 확인)"; return paint(); }
+  const keep = sessionStorage.getItem("raid:code"), code = keep && tries < 4 ? keep : String(1000 + Math.floor(Math.random() * 9000));
+  const peer = room.peer = new Peer(PREFIX + code, { debug: 0 });
+  peer.on("open", () => { room.code = code; room.phase = "open"; sessionStorage.setItem("raid:code", code); markRoom("raid", code); paint(); });
+  peer.on("connection", conn => { conn.on("data", d => onData(conn, d)); conn.on("close", () => drop(conn.peer)); conn.on("error", () => drop(conn.peer)); });
+  peer.on("error", e => {
+    if (e.type === "unavailable-id" && tries < 8) { peer.destroy(); setTimeout(() => openRoom(tries + 1), keep && tries < 4 ? 1500 : 0); return; }
+    if (room.phase !== "open") { room.phase = "off"; room.err = "방을 열지 못했어요 (인터넷·학교 방화벽 확인)"; paint(); }
+  });
+  peer.on("disconnected", () => { if (!peer.destroyed) peer.reconnect(); });
+}
+function closeRoom() {
+  if (!confirm("레이드 방을 닫을까요? 들어온 학생들의 연결이 끊겨요.")) return;
+  window.KeepAwake && KeepAwake.off();
+  sessionStorage.removeItem("raid:code"); markRoom("raid", null); castAll({ t: "bye" });
+  const pr = room.peer; setTimeout(() => { try { pr.destroy(); } catch (e) {} }, 400);
+  room.peer = null; room.phase = "off"; room.code = ""; conns.clear(); [...slots].forEach(removeSlot); paint();
+}
+const send = (conn, d) => { if (conn && conn.open) try { conn.send(d); } catch (e) {} };
+const castAll = d => conns.forEach(k => send(k.conn, d));
+const sendPid = (pid, d) => { for (const k of conns.values()) if (k.pid === pid) send(k.conn, d); };
+function drop(id) {
+  const k = conns.get(id); if (!k) return; conns.delete(id);
+  const s = slots.find(x => x.pid === k.pid);
+  if (s && ![...conns.values()].some(o => o.pid === k.pid)) { if (game.phase === "setup") removeSlot(s); else s.on = false; }
+  paint();
+}
+const stMsg = () => ({ t: "st", hp: Math.ceil(boss.hp), max: boss.hpMax, left: Math.ceil(game.left), team: Math.round(team.hp), ph: boss.phase, ko: game.ko > 0 ? Math.ceil(game.ko) : 0,
+  ch: charge && !charge.clearAt ? { n: charge.n, goal: charge.goal, left: Math.max(0, Math.ceil(charge.dur - charge.t)) } : null });
+const welcome = () => Object.assign(stMsg(), { t: "welcome", game: "raid", cls: true, code: room.code, rn: game.rn, grade: cfg.grade, set: setPayload(), rules: rules(), phase: game.phase, dur: game.dur });
+function onData(conn, d) {
+  if (!d || typeof d !== "object") return;
+  const k = conns.get(conn.peer);
+  if (d.t === "hello") {
+    const pid = String(d.pid || conn.peer).slice(0, 40);
+    for (const o of conns.values()) if (o.pid === pid && o.id !== conn.peer) { send(o.conn, { t: "dup" }); const oc = o.conn; setTimeout(() => { try { oc.close(); } catch (e) {} }, 300); conns.delete(o.id); }   // 같은 별명이 다시 들어옴(새로 고침·다른 기기) → 예전 연결은 끝냄
+    if (!slots.some(s => s.pid === pid) && slots.length >= MAX) { send(conn, { t: "full", max: MAX }); setTimeout(() => conn.close(), 500); return; }
+    let name = clean(d.name || "친구").slice(0, 14);
+    const cl = RP.host && RP.host.clash(loadVault(), pid, name, slots);   // 보관함·방에 같은 별명의 다른 학생 → 숫자만 바꾸게
+    if (cl) { name = cl.name; send(conn, { t: "renum", num: cl.num, name: cl.name, sync: cl.sync || 0 }); }
+    if (slots.some(s => s.pid !== pid && s.name === name)) name = name + "·" + (2 + slots.filter(s => s.pid !== pid && s.name.startsWith(name)).length);
+    const kk = { id: conn.peer, pid, name, emoji: String(d.emoji || "🙂").slice(0, 4), grade: +d.grade || 0, conn };
+    conns.set(conn.peer, kk); addSlot(kk);
+    send(conn, welcome()); paint();
+  }
+  else if (d.t === "ans" && k) gotAns(k, d);
+  else if (d.t === "bundle") gotBundle(d);
+  else if (d.t === "vlist") send(conn, { t: "vlist", list: RP.host ? RP.host.vlist(loadVault()) : [] });
+  else if (d.t === "restore" && RP.host) { const vault = loadVault(), r = RP.host.restore(vault, d, conn); try { localStorage.setItem("class:vault", JSON.stringify(vault)); } catch (e) {} send(conn, r); }
+}
+// 학급 보관함(수업 진행 화면과 같은 저장 공간): 학생 기록 묶음을 별명별로 보관
+const loadVault = () => Store.load("class:vault", {});
+function gotBundle(d) {
+  if (!d.pid || !d.meta || d.meta.id !== d.pid) return;
+  const vault = loadVault(), old = vault[d.pid];
+  const reset = old && old.reset && d.meta.pin === old.meta.pin;
+  vault[d.pid] = (RP.host ? RP.host.keep : (o, e) => e)(old, { pid: d.pid, meta: d.meta, data: d.data || {}, at: d.at || Date.now(), reset: !!reset });
+  try { localStorage.setItem("class:vault", JSON.stringify(vault)); } catch (e) {}
+}
+
+// ───────────────── 레이드 진행 ─────────────────
+function startRaid() {
+  if (game.phase !== "setup" || !slots.some(s => s.on)) return;
+  slots.filter(s => !s.on).forEach(removeSlot);
+  const N = slots.length;
+  boss.hpMax = Math.max(600, Math.round(N * cfg.min * PER_MIN / 10) * 10); reset();
+  Object.assign(game, { phase: "fight", dur: cfg.min * 60, left: cfg.min * 60, el: 0, ko: 0, n: 0, ok: 0, rev: 0, best: 0, per: new Map(), qs: {}, win: false, rn: "r" + Date.now().toString(36), at: Date.now(), set: setName(), joined: new Set(slots.map(x => x.pid)) });
+  const cnt = Math.max(2, Math.round(game.dur / 100));   // 3분 2번 · 5분 3번 · 10분 6번
+  game.atk = Array.from({ length: cnt }, (_, i) => Math.round((i + 1) / (cnt + 1) * game.dur));
+  castAll(Object.assign(stMsg(), { t: "start", dur: game.dur, rn: game.rn }));
+  boss.anim = { type: "roar", t: 0 }; shake = 0.8;
+  paint(); hud();
+}
+let stT = 0;
+function gameStep(dt) {
+  if (game.phase !== "fight") return;
+  game.left = Math.max(0, game.left - dt); game.el += dt;
+  const m = Math.floor(game.left / 60), s = Math.floor(game.left % 60); $("timer").textContent = `${m}:${String(s).padStart(2, "0")}`;
+  $("timer").style.color = game.left < 30 ? "#ffb3b3" : "";
+  if (game.ko > 0) { game.ko -= dt; $("koN").textContent = Math.max(1, Math.ceil(game.ko));
+    if (game.ko <= 0) { game.ko = 0; team.hp = 60; $("koTag").style.display = "none"; castAll({ t: "up" }); kids.forEach(k => k.userData.cheer = 1); hud(); } }
+  if (game.atk.length && game.left <= CHARGE_DUR + 4) game.atk = [];   // 끝나기 직전엔 큰 공격 안 함
+  if (!charge && !boss.anim && game.ko <= 0 && game.atk.length && game.el >= game.atk[0]) { game.atk.shift(); const on = slots.filter(x => x.on).length; startCharge(Math.max(2, Math.ceil(on * 0.8)), CHARGE_DUR); }
+  if (game.left <= 0 && !boss.dead) flee();
+  stT += dt; if (stT >= 1) { stT = 0; castAll(stMsg()); }
+}
+function gotAns(k, d) {
+  if (game.phase !== "fight" || boss.dead || game.ko > 0) return;
+  const it = Array.isArray(d.it) ? d.it.slice(0, 6).map((x, i) => i === 3 ? (x ? 1 : 0) : clean(x).slice(0, 120)) : null, ok = !!d.ok;
+  let s = game.per.get(k.pid); if (!s) game.per.set(k.pid, s = { pid: k.pid, name: k.name, grade: k.grade, right: 0, n: 0, combo: 0, rev: 0, items: [] });
+  s.n++; game.n++; if (it && s.items.length < 80) s.items.push(it);
+  if (it) { const key = it[1] + "‖" + it[2], qq = game.qs[key] = game.qs[key] || { q: it[1], a: it[2], n: 0, wrong: 0, w: {} }; qq.n++;
+    if (!ok) { qq.wrong++; const c = String(it[4] || "").slice(0, 40); if (c) qq.w[c] = (qq.w[c] || 0) + 1; } }
+  if (!ok) { s.combo = 0; return; }
+  s.right++; s.combo++; game.ok++; game.best = Math.max(game.best, s.combo);
+  const i = slots.findIndex(x => x.pid === k.pid);
+  if (i >= 0) { attack(i, { crit: !!d.fast, combo: s.combo, pid: k.pid }); if (d.review) { s.rev++; game.rev++; heal(i); } }
+  hud();
+}
+function finish(win) {
+  if (game.phase !== "fight") return;
+  game.phase = "end"; game.win = win; game.ko = 0; $("koTag").style.display = "none";
+  const pct = Math.round(boss.hp / boss.hpMax * 100);
+  $("banT").textContent = win ? "🎉 우리 반 승리!" : "💨 골렘이 도망갔어요!";
+  $("banS").textContent = win ? "모두 함께 바위 골렘을 물리쳤어요" : `남은 체력 ${pct}% · 다음에 다시 도전해요!`;
+  castAll({ t: "end", win: win ? 1 : 0, pct, ok: game.ok, n: game.n });
+  saveRaid(); document.body.classList.add("ending");
+  setTimeout(() => { if (game.phase === "end") showSummary(); }, win ? 5200 : 5600);
+  paint();
+}
+// 학급 결과(수업 진행 화면의 📊)에 '보스 레이드' 한 판으로 더함
+function saveRaid() {
+  const rows = [...game.per.values()].map(s => ({ pid: s.pid, name: s.name, grade: s.grade, ft: 0, cut: true, right: s.right, n: s.n, items: s.items.slice(0, 60) }));
+  if (!rows.length) return;
+  const today = new Date().toDateString();
+  let R = (window.Game.classResults ? window.Game.classResults() : ((R0 => R0 && R0.day === today ? R0 : { day: today, races: [], kids: {}, qs: {} })(Store.load("class:results", null))));
+  if (R.races.some(r => r.rn === game.rn)) return;
+  const rec = { rn: game.rn, raid: true, win: game.win, at: game.at, track: "raid", set: game.set, rows };
+  R.races.push(rec);
+  rows.forEach(r => {
+    const kk = R.kids[r.pid] = R.kids[r.pid] || { name: r.name, grade: r.grade, races: 0, right: 0, n: 0, best: 0 };
+    kk.name = r.name; kk.races++; kk.right += r.right; kk.n += r.n;
+    r.items.forEach(([id, q, a, ok, chose]) => { const key = q + "‖" + a, qq = R.qs[key] = R.qs[key] || { q, a, n: 0, wrong: 0 }; qq.n++; qq.wrong += ok ? 0 : 1;
+      if (!ok && chose) { const w = qq.w = qq.w || {}, c = clean(chose).slice(0, 40); w[c] = (w[c] || 0) + 1; } });
+  });
+  Store.save("class:results", R);
+}
+function stopRaid() {
+  if (game.phase !== "fight") return;
+  if (!confirm("레이드를 지금 끝낼까요? (지금까지 푼 문제는 학급 결과에 저장돼요)")) return;
+  game.left = 0; flee();
+}
+function againRaid() {
+  game.phase = "setup"; document.body.classList.remove("ending", "fight"); $("summary").classList.remove("on");
+  slots.filter(s => !s.on).forEach(removeSlot); reset(); castAll({ t: "lobby" }); paint();
+}
+
+// ───────────────── 화면(준비 · 결과) ─────────────────
+function joinURL() { return new URL("../play/raid.html?room=" + room.code, location.href).href; }
+function qrSVG(text) { try { const q = qrcode(0, "M"); q.addData(text); q.make(); return q.createSvgTag(6, 2); } catch (e) { return ""; } }
+function setupHTML() {
+  const R = rules();
+  const left = `<div>
+    <div class="lab">📚 문제</div>
+    <select id="cSet"><option value="none">📘 기본 문제 (수학·과학·사회 섞어서)</option>${SETS.map(s => `<option value="${esc(s.id)}" ${cfg.set === s.id ? "selected" : ""}>📚 ${esc(s.title)} · ${s.qs.filter(validQ).length}문제</option>`).join("")}</select>
+    <div class="muted">세트는 <a href="sets.html" target="_blank">📚 선생님 문제 세트</a>에서 만들어요. 학생마다 <b>자기 복습 노트</b>에 맞춰 문제가 나와요.</div>
+    <div class="lab">🎒 학년 <small class="muted">(보기 수·글자 크기·읽는 시간)</small></div>
+    <div class="chips" id="cGrade">${[1, 2, 3, 4, 5, 6].map(g => `<button class="chip ${+cfg.grade === g ? "on" : ""}" data-v="${g}">${g}학년</button>`).join("")}</div>
+    <div class="lab">🎮 문제 방식</div>
+    <div class="chips" id="cPlay">${Object.entries(PLAYS).map(([id, [i, n]]) => `<button class="chip ${R.play === id ? "on" : ""}" data-v="${id}" ${playOK(id) ? "" : "disabled"}>${i} ${n}</button>`).join("")}</div>
+    <div class="muted">${PLAYS[R.play][2]}${!playOK("blank") ? " · 이 문제에는 빈칸 문항이 없어요" : ""}</div>
+    ${R.play === "pop" ? `<div class="lab">🔢 보기 수</div>
+    <div class="chips" id="cK">${["auto", "2", "3", "4", "5"].map(v => `<button class="chip ${cfg.k === v ? "on" : ""}" data-v="${v}">${v === "auto" ? "학년에 맞게" : v + "지선다"}</button>`).join("")}</div>
+    <div class="lab">🔄 '옳지 않은 것은?' 문제</div>
+    <div class="chips" id="cNeg">${[["auto", "3학년부터 자동"], ["on", "켜기"], ["off", "끄기"]].map(([v, n]) => `<button class="chip ${cfg.neg === v ? "on" : ""}" data-v="${v}">${n}</button>`).join("")}</div>` : ""}
+    <div class="lab">⏱️ 레이드 시간</div>
+    <div class="chips" id="cMin">${[3, 5, 10].map(v => `<button class="chip ${+cfg.min === v ? "on" : ""}" data-v="${v}">${v}분</button>`).join("")}</div>
+    <div class="muted">큰 공격 ${Math.max(2, Math.round(cfg.min * 60 / 100))}번 · 보스 체력은 들어온 학생 수에 맞춰 정해져요. 시간이 다 되면 보스가 도망가요 (우리 반은 지지 않아요).</div>
+  </div>`;
+  let right;
+  if (room.phase !== "open") right = `<div class="roomBox" style="text-align:center">
+    <p style="font-weight:800;margin:4px 0 10px">설정을 고른 뒤 레이드 방을 열어요</p>
+    <button class="btn primary big" id="open" ${room.phase === "connecting" ? "disabled" : ""} style="width:100%">${room.phase === "connecting" ? "📡 여는 중…" : "🚪 레이드 방 열기"}</button>
+    ${room.err ? `<div class="err">⚠️ ${esc(room.err)}</div>` : ""}
+    <ol style="text-align:left;line-height:1.8;font-size:.9rem;margin:14px 0 0;padding-left:20px">
+      <li>방을 열면 <b>QR</b>과 <b>방 번호</b>가 나와요. 이 화면을 TV에 띄워요.</li>
+      <li>학생은 QR을 찍거나, 게임 첫 화면에 방 번호를 적어요 → <b>별명</b>으로 들어와요 (실명 X).</li>
+      <li>들어온 학생이 보스 앞에 서요. 모두 들어오면 <b>⚔️ 레이드 시작</b>!</li>
+      <li>학생 기기엔 <b>문제 창</b>만 떠요. 맞힐 때마다 TV 속 내 캐릭터가 보스를 공격해요.</li>
+      <li>⚠️ 큰 공격이 오면 <b>모두 정답</b>을 모아 방패를 채워요. 💚 전에 틀린 문제를 맞히면 체력 회복!</li></ol></div>`;
+  else { const url = joinURL(), local = location.protocol === "file:" || /^(localhost|127\.|\[::1\])/.test(location.hostname), on = slots.filter(s => s.on);
+    right = `<div class="roomBox"><div class="qrw"><div class="qr">${qrSVG(url)}</div><div style="flex:1;min-width:0"><div class="code">레이드 방 번호<b>${room.code}</b></div><div class="url">${esc(url)}</div></div></div>
+      ${local ? `<div class="note">⚠️ 지금 주소는 <b>이 컴퓨터에서만</b> 열려요. 같은 컴퓨터의 다른 창에서 방 번호로 시험해 볼 수 있어요.</div>` : ""}
+      <div style="font-weight:900;margin-top:10px">👥 들어온 학생 ${on.length}/${MAX}명</div>
+      ${on.length ? `<div class="kids">${on.map(s => `<div class="kid"><span class="em">${s.emoji}</span>${esc(s.name)}</div>`).join("")}</div>` : `<p class="muted">학생이 들어오기를 기다리는 중… 들어오면 보스 앞에 캐릭터가 나타나요.</p>`}
+      <div class="row"><button class="btn primary big" id="go" ${on.length ? "" : "disabled"}>⚔️ 레이드 시작! (${on.length}명 · ${cfg.min}분)</button><button class="btn" id="close">🚪 방 닫기</button></div></div>`; }
+  return `<a href="index.html">← 🏫 선생님 본부</a> · <a href="class.html">🏫 수업 진행 화면</a> · <a href="../play/raid.html?preview=1" target="_blank">📱 학생 화면 미리 보기</a>
+    <h1>🐉 보스 레이드 <small>우리 반이 함께 문제를 맞혀 보스를 물리쳐요</small></h1>
+    <div class="cols">${left}${right}</div>`;
+}
+function paint() {
+  document.body.classList.toggle("fight", game.phase === "fight");
+  $("setup").classList.toggle("on", game.phase === "setup");
+  $("rtCode").textContent = room.code || "----"; $("rtN").textContent = `👥 ${slots.filter(s => s.on).length}명`;
+  if (game.phase !== "setup") return;
+  const card = $("setupCard"), sc = card.scrollTop; card.innerHTML = setupHTML(); card.scrollTop = sc;
+  const on = (id, f) => { const e = $(id); if (e) e.onclick = f; };
+  on("open", () => openRoom()); on("close", closeRoom); on("go", startRaid);
+  const sel = $("cSet"); if (sel) sel.onchange = () => setCfg("set", sel.value);
+  [["cGrade", "grade", Number], ["cPlay", "play", String], ["cK", "k", String], ["cNeg", "neg", String], ["cMin", "min", Number]].forEach(([id, k, T]) => { const e = $(id); if (e) e.onclick = ev => { const b = ev.target.closest("[data-v]"); if (b && !b.disabled) setCfg(k, T(b.dataset.v)); }; });
+}
+function setCfg(k, v) {
+  if (game.phase !== "setup") return;
+  cfg[k] = v; saveCfg();
+  castAll({ t: "cfg", grade: cfg.grade, set: setPayload(), rules: rules() });
+  paint();
+}
+function showSummary() {
+  const pct = (a, b) => b ? Math.round(a / b * 100) : 0, used = Math.round(game.el), N = game.joined ? game.joined.size : game.per.size;
+  const qs = Object.values(game.qs).filter(q => q.wrong > 0).sort((a, b) => b.wrong / b.n - a.wrong / a.n || b.wrong - a.wrong).slice(0, 6);
+  const topW = q => { const e = Object.entries(q.w || {}).sort((a, b) => b[1] - a[1])[0]; return e ? `${e[0]}${e[1] > 1 ? ` (${e[1]}번)` : ""}` : ""; };
+  $("sumCard").innerHTML = `<h1>${game.win ? "🎉 우리 반 승리!" : "💨 골렘이 도망갔어요"} <small>${game.win ? "모두 힘을 합쳐 물리쳤어요" : `남은 체력 ${pct(boss.hp, boss.hpMax)}% · 다음엔 꼭 잡아요!`}</small></h1>
+    <div class="stats"><div class="stat">👥 함께한 친구<b>${N}명</b></div><div class="stat">✅ 우리 반 정답<b>${game.ok} / ${game.n}</b></div><div class="stat">🎯 정답률<b>${pct(game.ok, game.n)}%</b></div>
+      <div class="stat">🔥 최고 콤보<b>${game.best}</b></div><div class="stat">💚 복습 성공<b>${game.rev}</b></div><div class="stat">⏱️ 걸린 시간<b>${Math.floor(used / 60)}:${String(used % 60).padStart(2, "0")}</b></div></div>
+    <h2 style="font-size:1.1rem;margin:6px 0">❗ 많이 틀린 문제 — 함께 다시 짚어 봐요</h2>
+    ${qs.length ? `<table><tr><th>문제</th><th>정답</th><th>많이 고른 틀린 답</th><th class="num">틀림/푼 수</th></tr>${qs.map(q => `<tr><td>${esc(q.q)}</td><td><b>${esc(q.a)}</b></td><td class="muted">${esc(topW(q))}</td><td class="num"><span class="${q.wrong / q.n >= 0.4 ? "hot" : ""}">${q.wrong}/${q.n}</span></td></tr>`).join("")}</table>` : `<p class="muted">틀린 문제가 없어요! 👏</p>`}
+    <p class="muted">개인 순위는 보여 주지 않아요. 학생별 기록은 <b>🏫 수업 진행 화면 → 📊 학급 결과</b>에 별명으로 저장됐어요. 틀린 문제는 학생마다 복습 노트에 들어가 다음 게임에 다시 나와요.</p>
+    <div class="row"><button class="btn primary big" id="again">🔁 한 번 더 (같은 방)</button><a class="btn" href="class.html?tab=res" target="_blank">📊 학급 결과 보기</a></div>`;
+  $("summary").classList.add("on");
+  $("again").onclick = againRaid;
+}
+
+// ───────────────── 돌리기 ─────────────────
+$("stopBtn").onclick = stopRaid;
+$("fsBtn").onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); };
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h); composer.setSize(w, h); camera.aspect = w / h; camera.fov = w / h < 1.2 ? 62 : 50; camera.updateProjectionMatrix(); bloom.resolution.set(w / 2, h / 2); }
+addEventListener("resize", resize); resize();
+reset(); paint();
+// 시간 흐름: 화면이 그려질 때마다 + 다른 탭을 보고 있어도(그림은 멈춤) 0.5초마다 → 레이드 시간·공격이 멈추지 않음
+let simAt = performance.now();
+function sim(now) { let dt = Math.min(3, (now - simAt) / 1000); simAt = now; if (window.__pause) return;
+  while (dt > 0) { const d = Math.min(0.05, dt); gameStep(d); update(d); dt -= d; } }
+renderer.setAnimationLoop(() => { sim(performance.now()); composer.render(); });
+setInterval(() => { const n = performance.now(); if (n - simAt > 400) sim(n); }, 500);
+addEventListener("beforeunload", () => { if (room.peer) try { room.peer.destroy(); } catch (e) {} });
+if (sessionStorage.getItem("raid:code")) openRoom();   // 새로 고침 → 같은 방 번호로 다시 열기
+// 시험용: 가짜 학생 넣기 · 정답 보내기
+let fakeN = 0;
+function fake(n = 1) { for (let i = 0; i < n; i++) { const id = "fake" + (++fakeN), kk = { id, pid: "pf" + fakeN, name: `${["용감한", "신나는", "반짝이는", "씩씩한", "날쌘"][fakeN % 5]} ${["수달", "토끼", "펭귄", "여우", "판다", "곰"][fakeN % 6]} ${fakeN}`, emoji: "🙂", grade: 3, conn: null }; conns.set(id, kk); addSlot(kk); } paint(); }
+window.__raid = { step(sec, dt = 1 / 60) { for (let t = 0; t < sec; t += dt) { gameStep(dt); update(dt); } composer.render(); }, fake, startRaid, gotAns: (id, d) => gotAns(conns.get(id), d), conns, slots, game, boss, team, cfg, room, flee, stopRaid, againRaid, startCharge, get charge() { return charge; }, get kids() { return kids; }, camera };
+</script>
+</body>
+</html>

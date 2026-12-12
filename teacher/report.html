@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>통합 결과판 · 선생님 본부</title>
+<link rel="stylesheet" href="../shared/common.css">
+<style>
+  body { margin: 0; }
+  .wrap { max-width: 1280px; }
+  h1 { margin: 6px 0 2px; font-size: 1.6rem; }
+  h2 { font-size: 1.08rem; margin: 0 0 10px; }
+  .bar2 { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 12px 0; }
+  .chip { border: 2px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 99px; padding: 6px 14px; font: inherit; font-weight: 800; cursor: pointer; }
+  .chip.on { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-bottom: 14px; }
+  .tile { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+  .tile b { display: block; font-size: 1.5rem; } .tile small { color: var(--muted); font-weight: 700; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .sb { display: grid; grid-template-columns: minmax(70px, 150px) 1fr auto; gap: 8px; align-items: center; margin: 5px 0; font-weight: 800; font-size: .9rem; }
+  .sb .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sb .tr { height: 14px; background: var(--line); border-radius: 99px; overflow: hidden; }
+  .sb .tr i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #4f8cff, #3fc46a); }
+  .sb .tr i.low { background: linear-gradient(90deg, #ff8a5c, #ff5c7a); }
+  .sb small { color: var(--muted); font-weight: 700; white-space: nowrap; }
+  table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--soft); position: sticky; top: 0; z-index: 1; cursor: default; }
+  th[data-sort] { cursor: pointer; } th[data-sort]:hover { text-decoration: underline; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  .scroll { max-height: 62vh; overflow: auto; border: 1px solid var(--line); border-radius: 12px; }
+  .pct { font-weight: 800; } .hot { color: var(--bad); }
+  tr.kid { cursor: pointer; } tr.kid:hover td { background: var(--soft); } tr.kid.sel td { background: #fff6d6; }
+  .dots { display: inline-flex; gap: 3px; } .dots i { width: 11px; height: 11px; border-radius: 50%; background: var(--line); display: inline-block; } .dots i.on { background: #3fc46a; }
+  .gm { white-space: nowrap; font-size: .82rem; }
+  .star { display: flex; flex-wrap: wrap; gap: 6px; }
+  .star span { background: #fff6d6; border: 1px solid #ffd23f; border-radius: 99px; padding: 4px 10px; font-weight: 800; font-size: .86rem; }
+  .detail { background: var(--panel); border: 2px solid #ffd23f; border-radius: 16px; padding: 14px; margin-bottom: 14px; }
+  .empty { text-align: center; padding: 40px 10px; color: var(--muted); }
+  .note { background: #fff6dc; color: #6b5200; border-radius: 12px; padding: 8px 10px; font-size: .84rem; }
+  .x { float: right; }
+  tr.kid td:first-child { min-width: 120px; } .scroll td:first-child { min-width: 140px; }
+  @media (max-width: 900px) { .two { grid-template-columns: 1fr; } .hide-s { display: none; } .scroll table { min-width: 480px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a href="index.html" class="muted">← 🏫 선생님 본부</a> · <a href="class.html?tab=vault" class="muted">🗄️ 학급 보관함·백업</a> · <a href="sets.html" class="muted">📚 선생님 문제 세트</a>
+  <h1>📈 통합 결과판 <span class="muted" style="font-size:1rem;font-weight:700">네 게임(레이싱·레이드·마을·던전)의 학급 기록을 날짜를 넘어 모아 봐요</span></h1>
+  <div id="bk"></div>
+  <div class="bar2" id="period"></div>
+  <div id="view"></div>
+</div>
+<script src="../shared/common.js"></script>
+<script src="../shared/qformat.js"></script>
+<script src="../shared/questions.js"></script>
+<script>
+(() => {
+const { Store } = window.Game;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+const GAMES = [["race", "🏁", "함께 레이스"], ["solo", "🏃", "각자 레이싱"], ["raid", "🐉", "보스 레이드"], ["town", "🏡", "배움 마을"], ["dungeon", "⚔️", "지식 던전"]];
+const DAY = 864e5, dayStart = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+const dlabel = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()}(${"일월화수목금토"[d.getDay()]})`; };
+
+let period = Store.load("report:period", 7), sel = null, sortK = Store.load("report:sort", "pct");
+function allDays() {
+  if (window.Game.classResults) window.Game.classResults();   // 어제 이전 결과가 남아 있으면 이때 지난 기록으로 옮김
+  const H = (Store.load("class:history", []) || []).filter(h => h && h.day && h.kids);
+  const R = Store.load("class:results", null), today = new Date().toDateString();
+  const days = H.filter(h => h.day !== today);
+  if (R && R.day === today && (R.races || []).length) days.push(Object.assign(window.Game.summarizeDay(R, true), { today: true }));
+  days.forEach(d => d.t = dayStart(d.t || new Date(d.day).getTime()));
+  return days.sort((a, b) => a.t - b.t);
+}
+function pick(days) {
+  if (!period) return days;
+  const from = dayStart(Date.now()) - (period - 1) * DAY;
+  return days.filter(d => d.t >= from);
+}
+// 여러 날을 하나로 합침
+function merge(days) {
+  const M = { days: days.length, games: {}, wins: 0, kids: {}, qs: {}, subj: {} };
+  days.forEach(d => {
+    Object.entries(d.games || {}).forEach(([g, n]) => M.games[g] = (M.games[g] || 0) + n); M.wins += d.wins || 0;
+    Object.entries(d.kids).forEach(([pid, k]) => {
+      const m = M.kids[pid] = M.kids[pid] || { pid, name: k.name, grade: k.grade, n: 0, right: 0, g: {}, sb: {}, wr: {}, dayset: new Set(), last: 0 };
+      if (d.t >= m.last) { m.name = k.name || m.name; m.grade = k.grade || m.grade; m.last = d.t; }
+      m.n += k.n || 0; m.right += k.right || 0; if (k.n) m.dayset.add(d.t);
+      Object.entries(k.g || {}).forEach(([g, n]) => m.g[g] = (m.g[g] || 0) + n);
+      Object.entries(k.sb || {}).forEach(([s, [n, ok]]) => { const b = m.sb[s] = m.sb[s] || [0, 0]; b[0] += n; b[1] += ok; const S = M.subj[s] = M.subj[s] || [0, 0]; S[0] += n; S[1] += ok; });
+      (k.wr || []).forEach(([q, a, c, ch, grp]) => { const key = q + "‖" + a, x = m.wr[key] = m.wr[key] || [q, a, 0, "", grp]; x[2] += c; if (ch) x[3] = ch; });
+    });
+    Object.entries(d.qs || {}).forEach(([key, q]) => { const m = M.qs[key] = M.qs[key] || { q: q.q, a: q.a, grp: q.grp || window.Game.qGroup(q.q, ""), n: 0, wrong: 0, w: {} }; m.n += q.n; m.wrong += q.wrong; Object.entries(q.w || {}).forEach(([c, n]) => m.w[c] = (m.w[c] || 0) + n); });
+  });
+  return M;
+}
+const topW = q => { const e = Object.entries(q.w || {}).sort((a, b) => b[1] - a[1])[0]; return e ? `${e[0]}${e[1] > 1 ? ` (${e[1]}번)` : ""}` : ""; };
+const weakest = k => { const e = Object.entries(k.sb).filter(([, [n]]) => n >= 3).sort((a, b) => a[1][1] / a[1][0] - b[1][1] / b[1][0])[0]; return e && e[1][1] / e[1][0] < 0.8 ? `${e[0]} ${pct(e[1][1], e[1][0])}%` : ""; };
+const last7 = () => { const t0 = dayStart(Date.now()); return [6, 5, 4, 3, 2, 1, 0].map(i => t0 - i * DAY); };
+const gamesTxt = g => GAMES.filter(([id]) => g[id]).map(([id, e]) => `${e}${g[id]}`).join(" ");
+const bars = (obj, minN) => Object.entries(obj).filter(([, [n]]) => n >= (minN || 1)).sort((a, b) => a[1][1] / a[1][0] - b[1][1] / b[1][0])
+  .map(([s, [n, ok]]) => `<div class="sb"><span class="nm" title="${esc(s)}">${esc(s)}</span><span class="tr"><i class="${pct(ok, n) < 60 ? "low" : ""}" style="width:${pct(ok, n)}%"></i></span><small>${pct(ok, n)}% · ${ok}/${n}</small></div>`).join("");
+
+let ALL = [], M = null;
+function render() {
+  ALL = allDays(); const days = pick(ALL); M = merge(days);
+  $("period").innerHTML = [[1, "오늘"], [7, "최근 7일"], [30, "최근 30일"], [0, "전체"]].map(([v, l]) => `<button class="chip ${period === v ? "on" : ""}" data-p="${v}">${l}</button>`).join("") +
+    `<span style="flex:1"></span><button class="btn" id="xlsx" ${days.length ? "" : "disabled"}>📥 엑셀로 한 번에 저장</button><button class="btn" id="clrH" ${ALL.some(d => !d.today) ? "" : "disabled"}>🧹 지난 기록 지우기</button>`;
+  const ks = Object.values(M.kids).filter(k => k.n > 0);
+  if (!days.length || !ks.length) {
+    $("view").innerHTML = `<div class="panel empty"><div style="font-size:3rem">📭</div><b>${ALL.length ? "이 기간에는 기록이 없어요" : "아직 모인 기록이 없어요"}</b><p>수업 진행 화면·보스 레이드·배움 마을 TV로 수업하면 결과가 날마다 여기에 쌓여요.<br>(학생이 혼자 집에서 한 것은 들어오지 않아요 — 선생님이 연 방의 기록만 모여요)</p></div>`;
+    bind(); return;
+  }
+  const totN = ks.reduce((s, k) => s + k.n, 0), totR = ks.reduce((s, k) => s + k.right, 0);
+  const sorters = { pct: (a, b) => pct(b.right, b.n) - pct(a.right, a.n), name: (a, b) => a.name.localeCompare(b.name, "ko"), n: (a, b) => b.n - a.n, days: (a, b) => b.dayset.size - a.dayset.size || b.n - a.n, low: (a, b) => pct(a.right, a.n) - pct(b.right, b.n) };
+  ks.sort(sorters[sortK] || sorters.pct);
+  const w7 = last7(), allT = new Set(ALL.flatMap(d => Object.entries(d.kids).filter(([, k]) => k.n).map(([pid]) => pid + "@" + d.t)));
+  const dots = k => `<span class="dots" title="최근 7일">${w7.map(t => `<i class="${allT.has(k.pid + "@" + t) ? "on" : ""}" title="${dlabel(t)}"></i>`).join("")}</span>`;
+  const n7 = k => w7.filter(t => allT.has(k.pid + "@" + t)).length;
+  const lessonDays7 = w7.filter(t => ALL.some(d => d.t === t)).length;
+  const steady = ks.filter(k => lessonDays7 >= 2 && n7(k) >= Math.max(2, lessonDays7 - 1)).sort((a, b) => n7(b) - n7(a));
+  const qs = Object.values(M.qs).filter(q => q.n > 0 && q.wrong > 0).sort((a, b) => b.wrong / b.n - a.wrong / a.n || b.wrong - a.wrong).slice(0, 60);
+  const k0 = sel && M.kids[sel];
+  $("view").innerHTML = `
+    <div class="tiles">
+      <div class="tile"><small>수업한 날</small><b>${M.days}일</b><small>${dlabel(days[0].t)}${days.length > 1 ? " ~ " + dlabel(days[days.length - 1].t) : ""}</small></div>
+      <div class="tile"><small>참여한 별명</small><b>${ks.length}명</b></div>
+      <div class="tile"><small>푼 문제</small><b>${totN.toLocaleString()}</b></div>
+      <div class="tile"><small>학급 정답률</small><b>${pct(totR, totN)}%</b></div>
+      ${GAMES.filter(([g]) => M.games[g]).map(([g, e, l]) => `<div class="tile"><small>${e} ${l}</small><b>${M.games[g]}${g === "race" || g === "raid" ? "판" : "번"}</b>${g === "raid" && M.wins ? `<small>🎉 승리 ${M.wins}번</small>` : ""}</div>`).join("")}
+    </div>
+    ${k0 ? kidDetail(k0) : ""}
+    <div class="two">
+      <div class="panel"><h2>📚 과목·문제 세트별 정답률 <small class="muted">(낮은 것부터)</small></h2>${bars(M.subj) || `<p class="muted">아직 없어요</p>`}
+        <p class="muted" style="font-size:.8rem;margin:8px 0 0">기본 문제는 과목으로, 선생님 문제 세트는 세트 이름으로 묶었어요.</p></div>
+      <div class="panel"><h2>🌟 최근 7일 꾸준히 한 학생</h2>
+        ${lessonDays7 < 2 ? `<p class="muted">최근 7일에 수업한 날이 ${lessonDays7}일이라 아직 셀 수 없어요. 수업이 이틀 넘게 쌓이면 보여요.</p>` :
+          steady.length ? `<div class="star">${steady.map(k => `<span>${esc(k.name)} · ${n7(k)}/${lessonDays7}일</span>`).join("")}</div>` : `<p class="muted">수업한 ${lessonDays7}일 가운데 거의 매번 참여한 학생이 아직 없어요.</p>`}
+        <p class="muted" style="font-size:.8rem;margin:8px 0 0">최근 7일 가운데 수업한 날이 ${lessonDays7}일 · 그중 거의 매번(하루 빼고 모두) 참여한 학생이에요.</p></div>
+    </div>
+    <div class="panel" style="margin-bottom:14px"><h2>🙋 학생별 <small class="muted">— 줄을 누르면 그 학생이 많이 틀린 문제를 볼 수 있어요 · 머리글을 누르면 정렬</small></h2>
+      <div class="scroll"><table><tr><th data-sort="name">별명</th><th data-sort="days" class="num">참여한 날</th><th class="hide-s">게임</th><th data-sort="n" class="num">맞힘/문제</th><th data-sort="pct" class="num">정답률 ${sortK === "pct" ? "▼" : sortK === "low" ? "▲" : ""}</th><th class="hide-s">약한 과목</th><th>최근 7일</th></tr>
+      ${ks.map(k => `<tr class="kid ${sel === k.pid ? "sel" : ""}" data-k="${esc(k.pid)}"><td><b>${esc(k.name)}</b>${k.grade ? ` <small class="muted">${k.grade}학년</small>` : ""}</td><td class="num">${k.dayset.size}</td><td class="gm hide-s">${gamesTxt(k.g)}</td><td class="num">${k.right}/${k.n}</td><td class="num"><span class="pct ${pct(k.right, k.n) < 60 ? "hot" : ""}">${pct(k.right, k.n)}%</span></td><td class="hide-s">${esc(weakest(k))}</td><td>${dots(k)}</td></tr>`).join("")}
+      </table></div></div>
+    <div class="panel" style="margin-bottom:14px"><h2>❗ 학급이 많이 틀린 문제 <small class="muted">(오답률 높은 순 · 최대 60개)</small></h2>
+      ${qs.length ? `<div class="scroll"><table><tr><th>문제</th><th class="hide-s">과목·세트</th><th>정답</th><th class="hide-s">많이 고른 틀린 답</th><th class="num">푼 수</th><th class="num">오답률</th></tr>
+      ${qs.map(q => `<tr><td>${esc(q.q)}</td><td class="hide-s muted">${esc(q.grp)}</td><td>${esc(q.a)}</td><td class="hide-s muted">${esc(topW(q))}</td><td class="num">${q.n}</td><td class="num"><span class="pct ${pct(q.wrong, q.n) >= 40 ? "hot" : ""}">${pct(q.wrong, q.n)}%</span></td></tr>`).join("")}</table></div>` : `<p class="muted">틀린 문제가 없어요 👏</p>`}</div>
+    <p class="note">🔒 실명 없이 <b>별명</b>으로만 모아요. 기록은 <b>이 컴퓨터(이 브라우저)에만</b> 남아요 — 학급 보관함 자리를 지키려고 최대 120일(30명 반이면 대략 두 달)까지, 넘으면 오래된 날부터 지워져요. 오래 두고 볼 기록은 「엑셀로 한 번에 저장」해 두세요. 지난날은 줄여서 보관해서 학생마다 많이 틀린 문제는 하루 8개까지 남아요.</p>`;
+  bind();
+}
+function kidDetail(k) {
+  const wr = Object.values(k.wr).sort((a, b) => b[2] - a[2]).slice(0, 30);
+  return `<div class="detail"><button class="btn x" id="closeK">✕ 닫기</button><h2>🔎 ${esc(k.name)} ${k.grade ? `<small class="muted">${k.grade}학년</small>` : ""} · 정답률 ${pct(k.right, k.n)}% (${k.right}/${k.n}) · 참여 ${k.dayset.size}일</h2>
+    <div class="two" style="margin:0"><div><b>과목·세트별</b>${bars(k.sb) || `<p class="muted">없어요</p>`}</div>
+    <div><b>많이 틀린 문제</b>${wr.length ? `<div class="scroll" style="max-height:300px;margin-top:6px"><table><tr><th>문제</th><th>정답</th><th>고른 답</th><th class="num">틀린 수</th></tr>${wr.map(([q, a, c, ch]) => `<tr><td>${esc(q)}</td><td>${esc(a)}</td><td class="muted">${esc(ch)}</td><td class="num">${c}</td></tr>`).join("")}</table></div>` : `<p class="muted">틀린 문제가 없어요 👏</p>`}</div></div></div>`;
+}
+function bind() {
+  document.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { period = +b.dataset.p; Store.save("report:period", period); render(); });
+  document.querySelectorAll("tr.kid").forEach(r => r.onclick = () => { sel = sel === r.dataset.k ? null : r.dataset.k; render(); if (sel) scrollTo({ top: 0, behavior: "smooth" }); });
+  document.querySelectorAll("th[data-sort]").forEach(h => h.onclick = () => { const k = h.dataset.sort; sortK = k === "pct" && sortK === "pct" ? "low" : k; Store.save("report:sort", sortK); render(); });
+  const c = $("closeK"); if (c) c.onclick = () => { sel = null; render(); };
+  const x = $("xlsx"); if (x) x.onclick = saveXlsx;
+  const h = $("clrH"); if (h) h.onclick = () => { if (!confirm("지난날 기록(오늘 것 빼고)을 모두 지울까요? 되돌릴 수 없어요.\n먼저 「엑셀로 한 번에 저장」을 해 두면 좋아요.")) return; Store.clear("class:history"); render(); };
+}
+// 💾 백업 알림 (자세한 백업·정리는 수업 진행 화면 → 🗄️ 학급 보관함)
+const BK = window.Game.Backup;
+function bkPaint() {
+  if (!BK) return; const s = BK.stats(), old = (s.nicks || s.days) && Date.now() - BK.lastAt() > 7 * DAY;
+  const ago = t => { if (!t) return ""; const d = Math.floor((Date.now() - t) / DAY); return d <= 0 ? "오늘" : d === 1 ? "어제" : d + "일 전"; };
+  $("bk").innerHTML = BK.state === "need" ? `<div class="note" style="margin-top:10px">📁 자동 백업이 잠시 쉬고 있어요. <button class="btn" id="bkOn">📁 자동 백업 다시 켜기</button></div>`
+    : old ? `<div class="note" style="margin-top:10px">💾 학급 백업을 ${BK.lastAt() ? `<b>${ago(BK.lastAt())}</b>에 마지막으로 했어요` : "<b>아직 한 번도 안 했어요</b>"}. 지난 기록은 이 컴퓨터에만 있어요. <button class="btn" id="bkSave">💾 지금 백업</button> <a href="class.html?tab=vault" class="muted">자동 백업·옮기기 →</a></div>` : "";
+  const a = $("bkOn"); if (a) a.onclick = async () => { await BK.turnOn(); bkPaint(); };
+  const b = $("bkSave"); if (b) b.onclick = () => { BK.download(); bkPaint(); };
+}
+if (BK) { BK.on(bkPaint); BK.init(); bkPaint(); }
+addEventListener("storage", e => { if (e.key === "class:results" || e.key === "class:history") render(); });
+
+// ───── 엑셀(.xlsx) 만들기: 시트 여러 개를 파일 하나에 (외부 도구 없이) ─────
+function saveXlsx() {
+  const days = pick(ALL), Mx = merge(days), ks = Object.values(Mx.kids).filter(k => k.n > 0).sort((a, b) => a.name.localeCompare(b.name, "ko"));
+  const pname = { 1: "오늘", 7: "최근 7일", 30: "최근 30일", 0: "전체" }[period];
+  const subjNames = Object.keys(Mx.subj).sort((a, b) => a.localeCompare(b, "ko"));
+  const sheets = [];
+  sheets.push(["요약", [["항목", "값"], ["기간", `${pname} (${dlabel(days[0].t)} ~ ${dlabel(days[days.length - 1].t)})`], ["수업한 날", days.length], ["참여한 별명", ks.length],
+    ["푼 문제", ks.reduce((s, k) => s + k.n, 0)], ["맞힌 문제", ks.reduce((s, k) => s + k.right, 0)], ["학급 정답률(%)", pct(ks.reduce((s, k) => s + k.right, 0), ks.reduce((s, k) => s + k.n, 0))],
+    ...GAMES.map(([g, e, l]) => [l + " (판)", Mx.games[g] || 0]), ["보스 레이드 승리", Mx.wins], [], ["※ 실명 없이 별명으로만 적었어요."]], [22, 40]]);
+  sheets.push(["학생별", [["별명", "학년", "참여한 날", "푼 문제", "맞힌 문제", "정답률(%)", ...GAMES.map(g => g[2] + "(판)"), "약한 과목"],
+    ...ks.map(k => [k.name, k.grade || "", k.dayset.size, k.n, k.right, pct(k.right, k.n), ...GAMES.map(([g]) => k.g[g] || 0), weakest(k)])], [18, 6, 9, 8, 8, 9, 10, 10, 10, 10, 10, 18]]);
+  sheets.push(["학생×과목 정답률", [["별명", ...subjNames.map(s => s + "(%)"), ...subjNames.map(s => s + "(푼 수)")],
+    ...ks.map(k => [k.name, ...subjNames.map(s => k.sb[s] ? pct(k.sb[s][1], k.sb[s][0]) : ""), ...subjNames.map(s => k.sb[s] ? k.sb[s][0] : "")])], [18, ...subjNames.map(() => 12), ...subjNames.map(() => 10)]]);
+  sheets.push(["학생별 틀린 문제", [["별명", "문제", "정답", "고른 답", "틀린 수", "과목·세트"],
+    ...ks.flatMap(k => Object.values(k.wr).sort((a, b) => b[2] - a[2]).map(([q, a, c, ch, g]) => [k.name, q, a, ch, c, g]))], [18, 50, 16, 16, 8, 16]]);
+  sheets.push(["과목별", [["과목·세트", "푼 문제", "맞힌 문제", "정답률(%)"], ...Object.entries(Mx.subj).sort((a, b) => a[1][1] / a[1][0] - b[1][1] / b[1][0]).map(([s, [n, ok]]) => [s, n, ok, pct(ok, n)])], [24, 10, 10, 10]]);
+  sheets.push(["문제별", [["문제", "과목·세트", "정답", "많이 고른 틀린 답", "푼 수", "틀린 수", "오답률(%)"],
+    ...Object.values(Mx.qs).filter(q => q.n).sort((a, b) => b.wrong / b.n - a.wrong / a.n).map(q => [q.q, q.grp, q.a, topW(q), q.n, q.wrong, pct(q.wrong, q.n)])], [50, 16, 16, 18, 8, 8, 10]]);
+  sheets.push(["날짜별 참여", [["별명", ...days.map(d => dlabel(d.t)), "합계(푼 문제)"],
+    ...ks.map(k => [k.name, ...days.map(d => (d.kids[k.pid] && d.kids[k.pid].n) || ""), k.n])], [18, ...days.map(() => 10), 12]]);
+  const blob = xlsx(sheets);
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `정답레이싱-통합결과-${pname.replace(/ /g, "")}-${new Date().toISOString().slice(0, 10)}.xlsx`;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+function xlsx(sheets) {
+  const X = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "");
+  const col = i => { let s = ""; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+  const files = {};
+  files["[Content_Types].xml"] = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}</Types>`;
+  files["_rels/.rels"] = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
+  files["xl/workbook.xml"] = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s, i) => `<sheet name="${X(s[0].replace(/[\\\/?*\[\]:]/g, " ").slice(0, 31))}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("")}</sheets></workbook>`;
+  files["xl/_rels/workbook.xml.rels"] = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join("")}<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+  files["xl/styles.xml"] = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="맑은 고딕"/></font><font><b/><sz val="11"/><name val="맑은 고딕"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF1C9"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  sheets.forEach(([, rows, widths], si) => {
+    const body = rows.map((r, ri) => `<row r="${ri + 1}">${(r || []).map((v, ci) => {
+      if (v === "" || v == null) return "";
+      const ref = col(ci) + (ri + 1), st = ri === 0 ? ` s="1"` : "";
+      return typeof v === "number" && isFinite(v) ? `<c r="${ref}"${st}><v>${v}</v></c>` : `<c r="${ref}"${st} t="inlineStr"><is><t xml:space="preserve">${X(v)}</t></is></c>`;
+    }).join("")}</row>`).join("");
+    files[`xl/worksheets/sheet${si + 1}.xml`] = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>${widths && widths.length ? `<cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("")}</cols>` : ""}<sheetData>${body}</sheetData></worksheet>`;
+  });
+  return zip(files);
+}
+// 압축하지 않는(저장 방식) zip
+function zip(files) {
+  const enc = new TextEncoder(), T = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; T[n] = c >>> 0; }
+  const crc = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = T[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  const parts = [], cen = []; let off = 0;
+  const u16 = (v, a) => a.push(v & 255, (v >>> 8) & 255), u32 = (v, a) => a.push(v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255);
+  Object.entries(files).forEach(([name, text]) => {
+    const nb = enc.encode(name), db = enc.encode(text), c = crc(db), h = [];
+    u32(0x04034b50, h); u16(20, h); u16(0x0800, h); u16(0, h); u16(0, h); u16(0x21, h); u32(c, h); u32(db.length, h); u32(db.length, h); u16(nb.length, h); u16(0, h);
+    parts.push(new Uint8Array(h), nb, db);
+    const e = []; u32(0x02014b50, e); u16(20, e); u16(20, e); u16(0x0800, e); u16(0, e); u16(0, e); u16(0x21, e); u32(c, e); u32(db.length, e); u32(db.length, e); u16(nb.length, e); u16(0, e); u16(0, e); u16(0, e); u16(0, e); u32(0, e); u32(off, e);
+    cen.push(new Uint8Array(e), nb); off += h.length + nb.length + db.length;
+  });
+  const cs = cen.reduce((s, b) => s + b.length, 0), end = []; u32(0x06054b50, end); u16(0, end); u16(0, end); u16(Object.keys(files).length, end); u16(Object.keys(files).length, end); u32(cs, end); u32(off, end); u16(0, end);
+  return new Blob([...parts, ...cen, new Uint8Array(end)], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+}
+window.__report = { allDays, merge, xlsx, render, get M() { return M; } };
+render();
+})();
+</script>
+</body>
+</html>
