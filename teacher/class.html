@@ -270,7 +270,7 @@ function setCfg(k, v) {
 }
 
 // ───── 화면 ─────
-function joinURL() { return new URL("../play/racer.html?room=" + room.code, location.href).href; }
+function joinURL() { return new URL("../?room=" + room.code + "&go=racer", location.href).href; }   // QR → 학생 포트폴리오(별명) → 레이싱 방
 function qrSVG(text) { try { const q = qrcode(0, "M"); q.addData(text); q.make(); return q.createSvgTag(8, 2); } catch (e) { return ""; } }
 function setupHTML() {
   const locked = race && !race.ended;

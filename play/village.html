@@ -113,6 +113,7 @@
 <script src="../shared/wallet.js"></script>
 <script src="../shared/qformat.js"></script>
 <script src="../shared/questions.js"></script>
+<script src="../shared/student-bar.js" data-tv="auto"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script type="importmap">{ "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -889,6 +890,12 @@ const send = (conn, d) => { if (conn && conn.open) try { conn.send(d); } catch (
 
 // ── 학생 쪽 ──
 const net = { peer: null, conn: null, alive: false, tries: 0, idx: -1, lastSend: 0, sx: 0, sz: 0, sh: 0, sm: -1 };
+// 📒 돌아가기 줄(방 번호·닫힘 화면) + 걸어 다닐 때는 오른쪽 위 단추 — 레이싱·레이드·던전과 같은 모양
+function SBH() { return PLAY && window.StudentBar ? StudentBar.html({ game: "town", me: (EMOJI[PLAYER.ani] || "🙂") + " " + PLAYER.nick }) : ""; }
+if (PLAY && window.StudentBar && !StudentBar.off) {
+  $("tools").insertAdjacentHTML("afterbegin", StudentBar.fab());
+  StudentBar.setLeave(() => { leaving = true; sessionStorage.removeItem("town:room"); try { hostSend({ t: "bye" }); } catch (e) {} setTimeout(() => { try { net.peer && net.peer.destroy(); } catch (e) {} }, 40); });
+}
 let leaving = false;
 function hostSend(d) { if (PLAY && net.conn && net.conn.open) try { net.conn.send(d); } catch (e) {} }
 function bundle() {
@@ -896,16 +903,16 @@ function bundle() {
   return { t: "bundle", pid: PLAYER.id, meta: Store.load("demo-racer:players", []).find(p => p.id === PLAYER.id) || null, data, at: Date.now() };
 }
 function joinPanel(err = "") {
-  openPanel("join", `<div class="center"><div class="big">🏡</div><h2>배움 마을</h2><p>선생님 TV에 나온 <b>방 번호</b>를 적어요</p>
+  openPanel("join", `${SBH()}<div class="center"><div class="big">🏡</div><h2>배움 마을</h2><p>선생님 TV에 나온 <b>방 번호</b>를 적어요</p>
     <p><input class="codeIn" id="code" inputmode="numeric" maxlength="4" placeholder="0000" value="${esc(code)}"></p>
     <p><button class="btn primary" id="join" style="font-size:1.15rem;padding:12px 28px">🚪 들어가기</button></p>
     ${err ? `<div class="err">⚠️ ${esc(err)}</div>` : ""}
-    <p class="muted">${EMOJI[PLAYER.ani] || "🙂"} ${esc(PLAYER.nick)} <button class="btn" id="who" style="padding:5px 10px;font-size:.85rem">다른 별명</button> <a class="btn" href="${HUB_URL}" style="padding:5px 10px;font-size:.85rem;text-decoration:none">📒 내 포트폴리오</a></p></div>`);
+    <p class="muted">${EMOJI[PLAYER.ani] || "🙂"} ${esc(PLAYER.nick)} <button class="btn" id="who" style="padding:5px 10px;font-size:.85rem">다른 별명</button></p></div>`);
   $("join").onclick = () => { const c = $("code").value.replace(/\D/g, ""); if (c.length !== 4) return joinPanel("방 번호 4자리를 적어 주세요"); code = c; connect(); };
   $("code").onkeydown = e => { e.stopPropagation(); if (e.key === "Enter") $("join").click(); };
   $("who").onclick = () => window.RacerProfile.switchUser();
 }
-function closedPanel(msg) { openPanel("join", `<div class="center"><div class="big">👋</div><h2>${esc(msg)}</h2><p><button class="btn primary" id="re">🚪 다른 방 번호 적기</button></p></div>`); $("re").onclick = () => { code = ""; joinPanel(); }; }
+function closedPanel(msg) { openPanel("join", `${SBH()}<div class="center"><div class="big">👋</div><h2>${esc(msg)}</h2><p><button class="btn primary" id="re">🚪 다른 방 번호 적기</button></p></div>`); $("re").onclick = () => { code = ""; joinPanel(); }; }
 async function connect(silent) {
   if (!silent) openPanel("join", `<div class="center"><div class="big">📡</div><p><b>${esc(code)}</b>번 마을 방에 들어가는 중…</p></div>`);
   try { await loadPeer(); } catch (e) { return joinPanel("연결 도구를 불러오지 못했어요 (인터넷 확인)"); }
@@ -1141,7 +1148,7 @@ function tvPaint() {
   }
   if (html !== lastPaint) {
     lastPaint = html; box.innerHTML = html; box.classList.toggle("mini", room.phase === "open" && room.mini);
-    const qr = $("qr"); if (qr && window.qrcode) { const q = window.qrcode(0, "M"); q.addData(new URL("?room=" + room.code, location.href).href); q.make(); qr.innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }
+    const qr = $("qr"); if (qr && window.qrcode) { const q = window.qrcode(0, "M"); q.addData(new URL("../?room=" + room.code + "&go=town", location.href).href); /* QR → 학생 포트폴리오(별명) → 마을 방 */ q.make(); qr.innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }
     const o = $("open"); if (o) o.onclick = () => openRoom();
     const m = $("mini"); if (m) m.onclick = () => { room.mini = !room.mini; tvPaint(); };
     const s = $("cSet"); if (s) s.onchange = () => { cfg.set = s.value; Store.save("town:cfg", cfg); tvPaint(); };

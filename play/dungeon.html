@@ -97,6 +97,7 @@
 <script src="../shared/wallet.js"></script>
 <script src="../shared/qformat.js"></script>
 <script src="../shared/questions.js"></script>
+<script src="../shared/student-bar.js"></script>
 <script type="importmap">{ "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
@@ -606,9 +607,9 @@ function toLobby() {
 function paintLobby() {
   const nx = needXP(D.lv), bookKeys = ["slime", "bat", "ghost", "golem", "review", ...Object.values(THEMES).map(t => "boss:" + t.boss[0])];
   const bookName = k => k.startsWith("boss:") ? Object.values(THEMES).find(t => "boss:" + t.boss[0] === k).boss.slice().reverse().join(" ") : MKIND[k][1] + " " + MKIND[k][0];
-  $("lobby").innerHTML = `<div class="lob"><a href="${PREVIEW ? TOWN_URL + "?preview" : "#"}" id="toTown">← 🏡 배움 마을로 돌아가기</a>
+  $("lobby").innerHTML = `<div class="lob">${window.StudentBar ? StudentBar.html({ game: "dungeon", me: (EMOJI[PLAYER.ani] || "🙂") + " " + PLAYER.nick }) : ""}<a href="${PREVIEW ? TOWN_URL + "?preview" : "#"}" id="toTown">← 🏡 배움 마을로 돌아가기</a>
     <h1>⚔️ 지식 던전</h1><small>몬스터에 부딪히면 문제! 맞혀서 물리치고 3층의 보스를 무찔러요</small>
-    <div class="me"><div class="ava">${EMOJI[PLAYER.ani] || "🙂"}</div><div><b>${esc(PLAYER.nick)}</b> <small>${grade}학년</small>${PREVIEW ? "" : ` <a href="${HUB_URL}" id="toHub" style="font-size:.8rem;font-weight:800">📒 내 포트폴리오</a>`}
+    <div class="me"><div class="ava">${EMOJI[PLAYER.ani] || "🙂"}</div><div><b>${esc(PLAYER.nick)}</b> <small>${grade}학년</small>
       <div class="row">Lv ${D.lv} · ❤️ ${maxHearts()} · ⚔️ ${atk()} · <a href="#" class="coinp" title="내 코인 내역 보기">🪙 ${coins()}</a></div><div class="xpbar"><i style="width:${D.xp / nx * 100}%"></i></div><small>다음 레벨까지 경험치 ${D.xp}/${nx}</small></div></div>
     <h2>🏰 어느 던전에 들어갈까요?</h2><div class="dlist">${DUNGEONS.map((d, i) => { const b = D.best[d.key];
       return `<button class="dcard" data-i="${i}" style="--g:${d.th.glow};--w:${darker(d.th.wall, 0.7)}" ${d.n ? "" : "disabled"}><span class="em">${d.th.em}</span><b>${esc(d.th.name)}</b><small>문제 ${d.n}개${d.n < 10 ? " · 같은 문제가 자주 나와요" : ""}${b ? b.clears ? ` · 👑 ${b.clears}번 정복` : ` · 최고 ${b.floor}층` : ""}${d.teacher ? (PLAY ? " · ⭐ 오늘 선생님 문제" : " · 선생님 세트") : ""}</small></button>`; }).join("")}</div>
@@ -616,7 +617,6 @@ function paintLobby() {
     <p class="muted" style="color:#a9a2c8;margin-top:22px">${PREVIEW ? "🧪 선생님 혼자 미리 보기예요. 학생은 선생님이 연 마을 방에서 던전 문으로 들어와요." : `⚔️ ${code}번 마을 방에서 들어왔어요. 푼 문제는 선생님 학급 결과에 쌓여요.`} 문제·복습 노트·코인은 마을·레이싱과 같은 것을 써요.</p></div>`;
   $("lobby").onclick = e => { const c = e.target.closest(".dcard"); if (c && !c.disabled) startRun(DUNGEONS[+c.dataset.i]); };
   if (PLAY) $("toTown").onclick = e => { e.preventDefault(); goTown(); };
-  if ($("toHub")) $("toHub").onclick = e => { e.preventDefault(); leaving = true; hostSend({ t: "bye" }); sessionStorage.removeItem("dgn:room"); location.href = HUB_URL; };   // 마을 TV에서 깔끔하게 나간 뒤 포트폴리오로
 }
 
 // ───────────────── 조작 (마을과 같음) ─────────────────
@@ -771,6 +771,11 @@ function bundle() {
   const data = {}; try { for (const k of Object.keys(localStorage)) if (k.startsWith(NS)) data[k.slice(NS.length)] = localStorage.getItem(k); } catch (e) {}
   return { t: "bundle", pid: PLAYER.id, meta: Store.load("demo-racer:players", []).find(p => p.id === PLAYER.id) || null, data, at: Date.now() };
 }
+// 📒 포트폴리오로 갈 때: 기록을 학급 보관함에 맡기고 마을 방에서 깔끔하게 나감
+if (window.StudentBar) {
+  StudentBar.setBusy(() => run ? "던전 탐험 중이에요. 지금 나가면 이번 탐험은 여기까지예요(얻은 코인·경험치는 남아요). 나갈까요?" : null);
+  StudentBar.setLeave(() => { try { if (run && run.gain.n) hostSend(bundle()); } catch (e) {} leaving = true; try { hostSend({ t: "bye" }); } catch (e) {} sessionStorage.removeItem("dgn:room"); });
+}
 function goTown() { leaving = true; hostSend({ t: "bye" }); sessionStorage.removeItem("dgn:room"); location.href = TOWN_URL + "?room=" + code; }
 function blockMsg(html) {   // 던전 위를 덮는 안내 (방에 연결되지 않으면 탐험 못 함)
   let el = $("loading"); if (!el) { el = document.createElement("div"); el.id = "loading"; document.body.appendChild(el); }
@@ -801,11 +806,11 @@ function retry(msg) {
 }
 function fail(msg) {
   net.alive = false; sessionStorage.removeItem("dgn:room");
-  blockMsg(`⚠️ ${esc(msg)}<br><br><button class="btn primary" id="reTry">🔁 다시 연결</button> <a class="btn" href="${TOWN_URL}?play">🏡 마을로</a>`);
+  blockMsg(`⚠️ ${esc(msg)}<br><br><button class="btn primary" id="reTry">🔁 다시 연결</button> <a class="btn" href="${TOWN_URL}?play">🏡 마을로</a> ${window.StudentBar ? StudentBar.fab() : ""}`);
   $("reTry").onclick = () => { net.tries = 0; leaving = false; connect(); };
 }
 function closed(msg) { leaving = true; net.alive = false; sessionStorage.removeItem("dgn:room"); try { net.peer.destroy(); } catch (e) {} closePanel();
-  blockMsg(`👋 <b>${esc(msg)}</b><br><span style="opacity:.8">지금까지 얻은 코인·경험치·도감은 그대로 남아요</span><br><br><a class="btn primary" href="${TOWN_URL}?play">🏡 마을로</a>`); }
+  blockMsg(`👋 <b>${esc(msg)}</b><br><span style="opacity:.8">지금까지 얻은 코인·경험치·도감은 그대로 남아요</span><br><br><a class="btn primary" href="${TOWN_URL}?play">🏡 마을로</a> ${window.StudentBar ? StudentBar.fab() : ""}`); }
 function gotHost(d) {
   if (!d || typeof d !== "object") return;
   if (d && d.t === "renum") { if (window.RacerProfile.applyRenum) window.RacerProfile.applyRenum(PLAYER, d); return; }   // 같은 별명의 다른 친구가 있어 숫자만 바뀜

@@ -805,7 +805,7 @@ function againRaid() {
 }
 
 // ───────────────── 화면(준비 · 결과) ─────────────────
-function joinURL() { return new URL("../play/raid.html?room=" + room.code, location.href).href; }
+function joinURL() { return new URL("../?room=" + room.code + "&go=raid", location.href).href; }   // QR → 학생 포트폴리오(별명) → 레이드 방
 function qrSVG(text) { try { const q = qrcode(0, "M"); q.addData(text); q.make(); return q.createSvgTag(6, 2); } catch (e) { return ""; } }
 function setupHTML() {
   const R = rules();

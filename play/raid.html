@@ -90,6 +90,7 @@
 <script src="../shared/wallet.js"></script>
 <script src="../shared/qformat.js"></script>
 <script src="../shared/questions.js"></script>
+<script src="../shared/student-bar.js"></script>
 <script type="module">
 const { QuizEngine, Store } = window.Game, QF = window.QF;
 const $ = id => document.getElementById(id);
@@ -155,36 +156,37 @@ const S = { view: "join", phase: "setup", err: "", hp: 0, max: 1, left: 0, team:
 const Q = { q: null, b: null, play: "pop", t0: 0, answered: false, typed: "", tiles: null, pick: [], limit: 30, nextT: 0, closeAt: 0 };
 const now = () => performance.now() / 1000;
 const meTag = () => `<span class="me">${PLAYER.emoji} ${esc(PLAYER.nick)}</span>`;
+const SB = () => window.StudentBar ? StudentBar.html({ game: "raid", me: PLAYER.emoji + " " + PLAYER.nick }) : "";   // 📒 모든 활동이 같은 돌아가기 줄
 function render() {
   const a = $("app");
   document.body.classList.toggle("inraid", S.view === "q" || S.view === "end" || (S.view === "wait" && S.phase === "end"));
   if (S.view === "join") {
-    a.innerHTML = `<div class="card center" style="margin-top:24px"><div class="big">🐉</div><h1>보스 레이드</h1>
+    a.innerHTML = `${SB()}<div class="card center" style="margin-top:24px"><div class="big">🐉</div><h1>보스 레이드</h1>
       <p>선생님 TV에 나온 <b>방 번호</b>를 적어요</p>
       <p><input class="codeIn" id="code" inputmode="numeric" maxlength="4" placeholder="0000" value="${esc(code)}"></p>
       <p><button class="btn2 primary" id="join" style="font-size:1.15rem;padding:12px 28px">🚪 들어가기</button></p>
       ${S.err ? `<div class="err">⚠️ ${esc(S.err)}</div>` : ""}
-      <p style="margin-top:14px">${meTag()} ${PREVIEW ? "" : `<button class="btn2" id="who" style="padding:5px 10px;font-size:.85rem">다른 별명</button> <a class="btn2" href="${HUB_URL}" style="padding:5px 10px;font-size:.85rem;text-decoration:none">📒 내 포트폴리오</a>`}</p></div>`;
+      <p style="margin-top:14px">${meTag()} ${PREVIEW ? "" : `<button class="btn2" id="who" style="padding:5px 10px;font-size:.85rem">다른 별명</button>`}</p></div>`;
     $("join").onclick = () => { const c = $("code").value.replace(/\D/g, ""); if (c.length !== 4) { $("code").focus(); S.err = "방 번호 4자리를 적어 주세요"; return render(); } code = c; connect(); };
     $("code").onkeydown = e => { if (e.key === "Enter") $("join").click(); };
     const w = $("who"); if (w) w.onclick = () => window.RacerProfile.switchUser();
   } else if (S.view === "connecting") {
-    a.innerHTML = `<div class="card center" style="margin-top:24px"><div class="big">📡</div><p><b>${esc(code)}</b>번 방에 들어가는 중…</p>${meTag()}</div>`;
+    a.innerHTML = `${SB()}<div class="card center" style="margin-top:24px"><div class="big">📡</div><p><b>${esc(code)}</b>번 방에 들어가는 중…</p>${meTag()}</div>`;
   } else if (S.view === "wait") {
-    a.innerHTML = `<div class="card center" style="margin-top:24px"><div class="big">🗿</div><h1>들어왔어요!</h1>
+    a.innerHTML = `${SB()}<div class="card center" style="margin-top:24px"><div class="big">🗿</div><h1>들어왔어요!</h1>
       <p>${meTag()}</p><p><b>TV를 보세요.</b> 보스 앞에 내 캐릭터가 서 있어요.</p>
       <p class="muted2">선생님이 <b>⚔️ 레이드 시작</b>을 누르면 여기에 문제가 나와요.<br>맞힐 때마다 내 캐릭터가 보스를 공격해요!</p>
       <p class="muted2">💡 빨리 맞히면 ⚡ 강한 공격 · 연속으로 맞히면 🔥 콤보 · 전에 틀린 문제를 맞히면 💚 우리 반 체력 회복</p></div>`;
   } else if (S.view === "q") renderQ();
   else if (S.view === "end") {
     const e = S.end || {}, m = S.me;
-    a.innerHTML = `<div class="card center"><div class="big">${e.win ? "🎉" : "💨"}</div><h1>${e.win ? "우리 반 승리!" : "골렘이 도망갔어요!"}</h1>
+    a.innerHTML = `${SB()}<div class="card center"><div class="big">${e.win ? "🎉" : "💨"}</div><h1>${e.win ? "우리 반 승리!" : "골렘이 도망갔어요!"}</h1>
       <p class="muted2">${e.win ? "모두 함께 바위 골렘을 물리쳤어요" : `남은 체력 ${e.pct}% · 다음에 다시 도전해요!`} · 우리 반 정답 ${e.ok || 0}개</p>
       <div class="stats"><div class="stat">✅ 맞힌 문제<b>${m.right}/${m.n}</b></div><div class="stat">⚔️ 준 피해<b>${m.dmg}</b></div><div class="stat">🔥 최고 콤보<b>${m.best}</b></div><div class="stat">💚 복습 성공<b>${m.rev}</b></div><div class="stat">🪙 코인<b>+${m.coins}</b></div></div>
       ${m.n ? `<p class="muted2">틀린 문제는 <b>내 복습 노트</b>에 들어갔어요. 레이싱에서 또 나오니 그때 꼭 맞혀요!<br>코인은 레이싱 🛠️ 차고에서 쓸 수 있어요.</p>` : ""}
-      <p class="muted2">TV를 보세요 — 선생님이 한 번 더 하면 여기에 바로 문제가 나와요.</p></div>`;
+      <p class="muted2">TV를 보세요 — 선생님이 한 번 더 하면 여기에 바로 문제가 나와요.<br>다 했으면 위의 <b>📒 내 포트폴리오</b>에서 오늘 얻은 것을 볼 수 있어요.</p></div>`;
   } else if (S.view === "closed") {
-    a.innerHTML = `<div class="card center" style="margin-top:24px"><div class="big">👋</div><h1>${esc(S.err || "레이드 방이 닫혔어요")}</h1>
+    a.innerHTML = `${SB()}<div class="card center" style="margin-top:24px"><div class="big">👋</div><h1>${esc(S.err || "레이드 방이 닫혔어요")}</h1>
       <p><button class="btn2 primary" id="re">🚪 다른 방 번호 적기</button></p></div>`;
     $("re").onclick = () => { S.err = ""; S.view = "join"; code = ""; render(); };
   }
@@ -284,6 +286,10 @@ setInterval(() => {   // 시간 막대
 
 // ───── 연결 (선생님 TV = 방장) ─────
 let peer = null, conn = null, tries = 0, alive = false;
+if (window.StudentBar) {   // 📒 포트폴리오로 갈 때: 방에서 깔끔하게 나감
+  StudentBar.setBusy(() => S.view === "q" ? "레이드 중이에요. 지금 나가면 이번 판은 여기까지예요. 나갈까요?" : null);
+  StudentBar.setLeave(() => { alive = false; sessionStorage.removeItem("raid:room"); try { hostSend({ t: "bye" }); } catch (e) {} setTimeout(() => { try { peer && peer.destroy(); } catch (e) {} }, 40); });
+}
 const hostSend = d => { if (conn && conn.open) try { conn.send(d); } catch (e) {} };
 async function connect(silent) {
   if (!silent) { S.view = "connecting"; S.err = ""; render(); }

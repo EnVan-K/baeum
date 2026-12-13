@@ -81,6 +81,20 @@
   .tr.on { background: linear-gradient(180deg, #fff8e1, #fff); border-color: #ffd23f; }
   .tr.off { opacity: .6; } .tr.off .te { filter: grayscale(1); }
   .foot { color: var(--muted); font-size: .82rem; text-align: center; margin-top: 18px; line-height: 1.6; }
+  /* 🎒 이번에 얻은 것 */
+  .trip { background: linear-gradient(135deg, #fff8e1, #f0f6ff); border: 2px solid #ffd23f; border-radius: 18px; padding: 12px 14px; margin: 12px 0; }
+  .tripH { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 1.05rem; }
+  .tripG { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .tb1 { background: #fff; border-radius: 14px; padding: 8px 10px; border: 1px solid var(--line); }
+  .tb1 .te { font-size: 1.7rem; line-height: 1.1; display: block; } .tb1 b { display: block; margin: 2px 0; } .tb1 small { color: var(--muted); font-size: .78rem; }
+  .tb1.new { border-color: #ffd23f; box-shadow: 0 0 0 2px #ffe58a inset; }
+  .btn.mini { padding: 4px 10px; font-size: .82rem; }
+  .goOv { position: fixed; inset: 0; background: rgba(20,24,40,.55); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+  .goBox { background: var(--panel, #fff); border-radius: 20px; padding: 20px; text-align: center; max-width: 360px; width: 100%; line-height: 1.6; }
+  .goBox b { display: block; font-size: 1.1rem; margin-bottom: 8px; } .goBox .btn { margin-top: 10px; }
+  .goBar { height: 8px; background: var(--soft, #eef1f6); border-radius: 99px; overflow: hidden; } .goBar i { display: block; height: 100%; width: 0; background: #2f6fdf; animation: goFill 1.8s linear forwards; }
+  @keyframes goFill { to { width: 100%; } }
+  @media (prefers-color-scheme: dark) { .trip { background: linear-gradient(135deg, #2a2615, #182233); } .tb1 { background: var(--panel); } }
   #loading { text-align: center; padding: 60px 0; font-weight: 800; color: var(--muted); }
   @media (prefers-color-scheme: dark) { body { background: var(--bg); } .ava { background: var(--panel); } .a.on { background: #2a2615; } }
 </style>
@@ -119,6 +133,30 @@ const TROPHIES = [
   [250, 700, 1400, 2400].forEach((min, i) => { const t = T("racer:lic" + (i + 1)); if ((pr.xp || 0) >= min) BAG.add(t[0], t[1], t[2], "racer", true); });
   Object.entries((dg && dg.best) || {}).forEach(([k, b]) => { if (b && b.clears > 0) { const t = T("dgn:" + k) || T("dgn:set"); BAG.add(t[0], t[1], t[2], "dungeon", true); } });
 })();
+// 🎒 이번에 다녀오며 얻은 것 — 활동실(레이싱·레이드·마을·던전)에서 📒로 돌아오면 한 번 보여 줌
+//   sb:since = 활동을 시작한 때(포트폴리오에서 들어가기를 누른 때, 또는 활동 화면을 처음 연 때) · sb:snap = 그때의 익힌 문제·복습 노트 수
+let TRIP = null, tripOpen = true;
+(() => { let since = 0, snap = null;
+  try { since = +sessionStorage.getItem("sb:since") || 0; snap = JSON.parse(sessionStorage.getItem("sb:snap") || "null"); sessionStorage.removeItem("sb:since"); sessionStorage.removeItem("sb:snap"); } catch (e) {}
+  if (!since) return;
+  const L = (Store.load(NS + "wallet:log", []) || []).filter(x => Array.isArray(x) && x[0] >= since && x[1] !== "portfolio");
+  const by = {}; let plus = 0, minus = 0;
+  L.forEach(([t, g, c]) => { c = +c || 0; if (c > 0) { plus += c; by[g] = (by[g] || 0) + c; } else minus -= c; });
+  const items = Object.values(BAG.list()).filter(b => b && b.at >= since);
+  if (plus || minus || items.length || snap) TRIP = { plus, minus, by, items, snap };
+})();
+function tripHTML(learned, wrong) {
+  const T = TRIP, G = window.Wallet.GAME || {}, sn = T.snap, dl = sn ? learned - sn.learned : 0, dw = sn ? wrong - sn.wrong : 0;
+  const bits = [];
+  if (T.plus) bits.push(`<div class="tb1"><span class="te">🪙</span><b>+${T.plus} 코인</b><small>${Object.entries(T.by).map(([g, n]) => `${(G[g] || ["🎮"])[0]} ${n}`).join(" · ")}${T.minus ? ` · 쓴 코인 ${T.minus}` : ""}</small></div>`);
+  T.items.forEach(b => bits.push(`<div class="tb1 new"><span class="te">${esc(b.e)}</span><b>${esc(b.n)}</b><small>🏆 새 보물 · 아래 선반에 놓였어요</small></div>`));
+  if (dl > 0) bits.push(`<div class="tb1"><span class="te">📦</span><b>익힌 문제 +${dl}</b><small>기억 상자 📦2 이상으로 올라간 문제</small></div>`);
+  if (sn && dw !== 0) bits.push(`<div class="tb1"><span class="te">📝</span><b>복습 노트 ${sn.wrong} → ${wrong}</b><small>${dw > 0 ? "틀린 문제가 담겼어요 · 다음 게임에 먼저 나와요" : "복습해서 줄었어요 👍"}</small></div>`);
+  if (!bits.length) return "";
+  return `<div class="trip"><div class="tripH"><b>🎒 이번에 다녀오며 얻은 것</b><button class="btn mini" id="tripX">닫기</button></div><div class="tripG">${bits.join("")}</div></div>`;
+}
+// 활동실로 갈 때: 지금 모습을 적어 두고 감 (돌아오면 비교)
+function goRoom(url) { try { sessionStorage.setItem("sb:since", String(Date.now())); sessionStorage.setItem("sb:snap", JSON.stringify(window.__stats || null)); } catch (e) {} location.href = url; }
 function draw() {
 // ── 게임마다 남긴 기록 읽기 (홈이 기록을 바꾸는 건 학생이 「업적 보상 받기」를 누를 때뿐) ──
 const prof = Store.load(NS + "profile", {}) || {};
@@ -162,6 +200,8 @@ const subj = SUBJ.map(s => { const cs = cards.filter(x => x.q.s === s); return {
 const overcame = cards.filter(x => x.c.wrong > 0 && x.c.box >= 3).length;
 const masters = cards.filter(x => x.c.box >= 5).length;
 const wrongNow = cards.filter(x => x.c.wrong > 0 && x.c.box === 1).sort((a, b) => b.c.wrong - a.c.wrong);
+const learnedAll = cards.filter(x => x.c.box >= 2).length;
+window.__stats = { learned: learnedAll, wrong: wrongNow.length };
 
 // 꾸준함: 코인을 받은 날 + 레이싱 달린 날
 const days = new Set([...LOG.filter(r => r[2] > 0 && r[1] !== "gift" && r[1] !== "portfolio").map(r => new Date(r[0]).toDateString()), ...((prof.stats || {}).days || [])]).size;
@@ -199,6 +239,7 @@ $("app").innerHTML = `
     <div class="who"><div class="sub">🎒 나의 배움 포트폴리오</div><h1>${esc(P.nick)}</h1><div class="sub">${P.grade ? P.grade + "학년 · " : ""}배움 레벨 ${lv} · 업적 ${nAch}/${ACH.length}</div></div>
     <div class="btns"><button class="btn" id="who">👤 다른 별명</button></div>
   </div>
+  ${TRIP && tripOpen ? tripHTML(learnedAll, wrongNow.length) : ""}
   <div class="grid">
     <div class="panel join c7">
       <h2>🚪 선생님 방에 들어가기</h2>
@@ -258,7 +299,8 @@ $("wlog").onclick = e => { e.preventDefault(); window.Wallet.showLog(NS); };
 $("code").oninput = e => { e.target.value = e.target.value.replace(/\D/g, "").slice(0, 4); $("jmsg").textContent = ""; };
 $("jf").onsubmit = e => { e.preventDefault(); const c = $("code").value;
   if (!/^\d{4}$/.test(c)) { $("jmsg").textContent = "방 번호는 숫자 4자리예요"; return; }
-  location.href = RACE_URL + c; };
+  goRoom(RACE_URL + c); };
+const tx = $("tripX"); if (tx) tx.onclick = () => { tripOpen = false; draw(); };
 document.querySelectorAll("[data-claim]").forEach(b => b.onclick = () => claim(b.dataset.claim, ACH));
 window.__hub = { P, played, ACH, lv, earned, cards, shelf };
 }
@@ -272,6 +314,20 @@ function claim(id, ACH) {
   draw(); window.Wallet.trophyToast(a[1], a[2] + " 메달", `🪙 ${a[6]} 코인도 받았어요 · 마을 집 마당에 놓을 수 있어요`);
 }
 draw();
+// 📱 QR로 왔을 때(?room=1234&go=racer|raid|town): 별명을 고른 뒤 잠깐 내 포트폴리오를 보여 주고 그 방으로 들어감
+{ const Q0 = new URLSearchParams(location.search), RC = (Q0.get("room") || "").replace(/\D/g, "").slice(0, 4);
+  if (RC.length === 4) {
+    history.replaceState(null, "", location.pathname);   // 뒤로 가기·새로 고침으로 또 들어가지 않게
+    const GO = { racer: "play/racer.html?room=", raid: "play/raid.html?room=", town: "play/village.html?room=" }, g = Q0.get("go"), url = (GO[g] || RACE_URL) + RC;
+    const nm = (window.Wallet.GAME[g] || ["🚪", "선생님 방"]);
+    const ov = document.createElement("div"); ov.className = "goOv";
+    ov.innerHTML = `<div class="goBox"><div style="font-size:2.6rem">${nm[0]}</div><b>${esc(nm[1])} ${RC}번 방으로 들어가요…</b><div class="goBar"><i></i></div><button class="btn" id="goNow">바로 들어가기</button> <button class="btn" id="goStay">내 포트폴리오 먼저 볼래요</button></div>`;
+    document.body.appendChild(ov);
+    const t = setTimeout(() => goRoom(url), 1800);
+    $("goNow").onclick = () => { clearTimeout(t); goRoom(url); };
+    $("goStay").onclick = () => { clearTimeout(t); ov.remove(); $("code").value = RC; };
+  } }
+window.__hub && (window.__hub.goRoom = goRoom);
 })();
 </script>
 </body>

@@ -197,6 +197,7 @@
 <div class="ov" id="snd"><button id="menuBtn" title="잠깐 멈춤 · 나가기" style="display:none">⏸</button><button id="sndAll" title="소리 켜기/끄기">🔊</button><button id="sndMusic" title="배경음악 켜기/끄기">🎵</button><button id="sndTts" title="문제 읽어주기 켜기/끄기">🗣️</button></div>
 
 <div class="screen" id="startScr" style="display:none"><div class="box">
+  <div class="sbHost"></div>
   <div id="profBar"></div>
   <div id="misBox"></div>
   <h1 style="font-size:1.6rem">🏁 정답 레이싱 <span class="muted" style="font-size:1rem" id="trackName"></span></h1>
@@ -245,7 +246,7 @@
   <div class="tlist" id="tList"></div>
   <button class="btn" id="tBack">← 돌아가기</button>
 </div></div>
-<div class="screen" id="mpScr" style="display:none"><div class="box"><h2 style="margin:0">👫 함께 달리기 방</h2><div id="mpBody"></div></div></div>
+<div class="screen" id="mpScr" style="display:none"><div class="box"><div class="sbHost"></div><h2 style="margin:0">👫 함께 달리기 방</h2><div id="mpBody"></div></div></div>
 <div class="screen" id="endScr" style="display:none"><div class="box" id="endBox"></div></div>
 
 <script src="../shared/questions.js"></script>
@@ -253,6 +254,7 @@
 <script src="../shared/qformat.js"></script>
 <script src="../shared/racer-profile.js"></script>
 <script src="../shared/wallet.js"></script>
+<script src="../shared/student-bar.js"></script>
 <script type="importmap">{ "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
@@ -1780,7 +1782,7 @@ function finish() {
       misHTML(misDoneRace) +
       (lv1 > lv0 ? `<div class="lvup">🎉 ${L.i} ${L.n} 면허를 땄어요!<br><span style="font-weight:600">새로 열림: ${unlocksAt(lv1).join(" · ")}</span></div>` : "") +
       (newT.length ? `<div class="lvup" style="background:#fff6d6;border-color:#ffd23f">🏆 새 보물 ${newT.map(([e, n]) => e + " " + n).join(" · ")}<br><span style="font-weight:600">🏡 배움 마을 내 집 마당에 놓을 수 있어요</span></div>` : "");
-    $("endBox").innerHTML = `<h1>${["🥇", "🥈", "🥉"][rank - 1] || "🏅"} ${rank}위 완주!</h1>
+    $("endBox").innerHTML = `${SBH()}<h1>${["🥇", "🥈", "🥉"][rank - 1] || "🏅"} ${rank}위 완주!</h1>
       <p>기록 ${fmt(me.finishTime)} · 정답 <b>${right}/${log.length}</b>${right === log.length ? " · 🌟 퍼펙트!" : ""}</p>
       ${rewardHTML}
       <p class="muted" style="margin:0">🎁 아이템 ${itemStats.got}개 얻고 ${itemStats.used}개 사용 · ⭐ 복습 스타 ${itemStats.star}번 · 🛡️ 방패로 막은 오답 ${itemStats.blocked}번</p>
@@ -1813,7 +1815,7 @@ function unlocksAt(l) {
 let gradePick = false;
 function profHTML() {
   const l = levelOf(prof.xp), L = LV[l], nx = LV[l + 1], pct = nx ? (prof.xp - L.min) / (nx.min - L.min) * 100 : 100;
-  return `<div class="who"><span class="em">${PLAYER.emoji}</span><span class="nm">${PLAYER.nick}</span><button id="gradeBtn">🎒 ${myGrade}학년</button><button id="whoBtn">👤 다른 별명</button><button id="hubBtn">📒 내 포트폴리오</button>
+  return `<div class="who"><span class="em">${PLAYER.emoji}</span><span class="nm">${PLAYER.nick}</span><button id="gradeBtn">🎒 ${myGrade}학년</button><button id="whoBtn">👤 다른 별명</button>
       ${gradePick ? `<div class="gpick">${[1, 2, 3, 4, 5, 6].map(g => `<button data-g="${g}" class="${g === myGrade ? "on" : ""}">${g}학년</button>`).join("")}</div>` : ""}</div>` +
     `<div class="pbar"><span>${L.i} ${L.n} 면허</span><span class="xp"><i style="width:${pct}%"></i></span><span class="xpt">${nx ? `${prof.xp - L.min}/${nx.min - L.min}` : "MAX"}</span><span>🪙 ${prof.coins}</span></div>` +
     (nx ? `<div class="pnext">다음 ${nx.i} ${nx.n} 면허에서 열림: ${unlocksAt(l + 1).join(" · ")}</div>` : `<div class="pnext">최고 등급이에요! 🌈</div>`);
@@ -1964,7 +1966,14 @@ sndUI();
 // ───────────────── 친구와 함께 달리기 ─────────────────
 // 방장 브라우저가 중심이 되고, 친구 브라우저들이 방 번호로 방장에게 직접 연결(PeerJS). 우리 서버는 필요 없음.
 // 위치·출발 신호·완주 시간만 주고받고, 문제는 각자 자기 복습 노트에 맞춰 나옴.
-const HUB_URL = "../index.html";   // 📒 나의 배움 포트폴리오(학생 홈)
+const HUB_URL = "../index.html";
+// 📒 돌아가기 줄 — 레이드·마을·던전과 같은 모양 (처음·함께 달리기 방·결과 화면 맨 위)
+function SBH() { return window.StudentBar ? StudentBar.html({ game: "racer", me: PLAYER.emoji + " " + PLAYER.nick }) : ""; }
+document.querySelectorAll(".sbHost").forEach(e => { e.innerHTML = SBH(); });
+if (window.StudentBar) {
+  StudentBar.setBusy(() => mp.on && mp.cls ? "선생님 수업 방에서 나갈까요? 다시 들어오려면 포트폴리오에서 방 번호를 적으면 돼요." : null);
+  StudentBar.setLeave(() => { if (!mp.on) return; sessionStorage.removeItem("demo-racer:clsRoom"); const pr = mp.peer; mp.on = false; try { pr && pr.destroy(); } catch (e) {} });
+}   // 📒 나의 배움 포트폴리오(학생 홈)
 const MP_MAX = 6, MP_PREFIX = "jdracer-kr-", GRID_LAT = [0, -6, 6, -3, 3, -7.5];
 const mp = { on: false, host: false, phase: "menu", peer: null, conns: new Map(), hostConn: null, code: "", myId: "", players: [], err: "", sendAcc: 0, standAcc: 0, rn: 0, rank: 0, Peer: null };
 const remotes = new Map(), aiList = racers.filter(r => !r.isPlayer);
