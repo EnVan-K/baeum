@@ -796,7 +796,7 @@ function saveRaid() {
 }
 function stopRaid() {
   if (game.phase !== "fight") return;
-  if (!confirm("레이드를 지금 끝낼까요? (지금까지 푼 문제는 학급 결과에 저장돼요)")) return;
+  if (!confirm("레이드를 지금 끝낼까요? (지금까지 푼 문제는 결과판에 저장돼요)")) return;
   game.left = 0; flee();
 }
 function againRaid() {
@@ -833,7 +833,7 @@ function setupHTML() {
     ${room.err ? `<div class="err">⚠️ ${esc(room.err)}</div>` : ""}
     <ol style="text-align:left;line-height:1.8;font-size:.9rem;margin:14px 0 0;padding-left:20px">
       <li>방을 열면 <b>QR</b>과 <b>방 번호</b>가 나와요. 이 화면을 TV에 띄워요.</li>
-      <li>학생은 QR을 찍거나, 게임 첫 화면에 방 번호를 적어요 → <b>별명</b>으로 들어와요 (실명 X).</li>
+      <li>학생은 QR을 찍거나, 자기 <b>📒 포트폴리오</b>에 방 번호를 적어요 → <b>별명</b>으로 들어와요 (실명 X).</li>
       <li>들어온 학생이 보스 앞에 서요. 모두 들어오면 <b>⚔️ 레이드 시작</b>!</li>
       <li>학생 기기엔 <b>문제 창</b>만 떠요. 맞힐 때마다 TV 속 내 캐릭터가 보스를 공격해요.</li>
       <li>⚠️ 큰 공격이 오면 <b>모두 정답</b>을 모아 방패를 채워요. 💚 전에 틀린 문제를 맞히면 체력 회복!</li></ol></div>`;
@@ -874,7 +874,7 @@ function showSummary() {
     <h2 style="font-size:1.1rem;margin:6px 0">❗ 많이 틀린 문제 — 함께 다시 짚어 봐요</h2>
     ${qs.length ? `<table><tr><th>문제</th><th>정답</th><th>많이 고른 틀린 답</th><th class="num">틀림/푼 수</th></tr>${qs.map(q => `<tr><td>${esc(q.q)}</td><td><b>${esc(q.a)}</b></td><td class="muted">${esc(topW(q))}</td><td class="num"><span class="${q.wrong / q.n >= 0.4 ? "hot" : ""}">${q.wrong}/${q.n}</span></td></tr>`).join("")}</table>` : `<p class="muted">틀린 문제가 없어요! 👏</p>`}
     <p class="muted">개인 순위는 보여 주지 않아요. 학생별 기록은 <b>📈 결과판</b>에 별명으로 저장됐어요. 틀린 문제는 학생마다 복습 노트에 들어가 다음 게임에 다시 나와요.</p>
-    <div class="row"><button class="btn primary big" id="again">🔁 한 번 더 (같은 방)</button><a class="btn" href="class.html?tab=res" target="_blank">📊 학급 결과 보기</a></div>`;
+    <div class="row"><button class="btn primary big" id="again">🔁 한 번 더 (같은 방)</button><a class="btn" href="report.html?p=1" target="_blank">📈 결과판 보기</a></div>`;
   $("summary").classList.add("on");
   $("again").onclick = againRaid;
 }

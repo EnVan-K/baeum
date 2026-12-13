@@ -767,7 +767,7 @@ function troHTML(d, full) {
 // ── 문 (다른 게임) ──
 function openPortal(p) {
   if (p.k === "dungeon") { const ok = PREVIEW || net.alive;
-    openPanel("portal", `<div class="who"><span class="em">⚔️</span><div>지식 던전</div></div><p style="line-height:1.6">과목별 던전에서 몬스터에 부딪히면 문제! 맞혀서 물리치고 3층의 보스를 무찔러요.<br><span class="muted">${PREVIEW ? "🧪 미리 보기" : ok ? "혼자 탐험해요 · 푼 문제는 선생님 학급 결과에 쌓여요 · 언제든 마을로 돌아올 수 있어요" : "마을 방에 연결되어 있을 때 들어갈 수 있어요"}</span></p><div class="bot"><button class="btn" id="poX">닫기</button>${ok ? `<button class="btn red" id="poGo">▶ 들어가기</button>` : ""}</div>`);
+    openPanel("portal", `<div class="who"><span class="em">⚔️</span><div>지식 던전</div></div><p style="line-height:1.6">과목별 던전에서 몬스터에 부딪히면 문제! 맞혀서 물리치고 3층의 보스를 무찔러요.<br><span class="muted">${PREVIEW ? "🧪 미리 보기" : ok ? "혼자 탐험해요 · 푼 문제는 선생님 결과판에 쌓여요 · 언제든 마을로 돌아올 수 있어요" : "마을 방에 연결되어 있을 때 들어갈 수 있어요"}</span></p><div class="bot"><button class="btn" id="poX">닫기</button>${ok ? `<button class="btn red" id="poGo">▶ 들어가기</button>` : ""}</div>`);
     $("poX").onclick = closePanel; const g = $("poGo"); if (g) g.onclick = () => { if (PREVIEW) { location.href = "dungeon.html?preview"; return; } leaving = true; hostSend({ t: "bye" }); location.href = DUNGEON_URL + code; }; return; }
   const race = p.k === "race", c = doors[race ? "race" : "raid"], name = race ? "🏁 레이싱 경기장" : "🐉 보스 동굴";
   let body, go = "";
@@ -1142,7 +1142,7 @@ function tvPaint() {
     html = `<div style="display:flex;gap:12px;align-items:center"><div><div class="muted">마을 방 번호</div><div class="code" style="font-size:2.2rem">${room.code}</div></div><button class="btn" id="mini">▸ 크게</button></div>`;
   } else {
     html = `<div style="display:flex;justify-content:space-between;align-items:flex-start"><div><div class="muted">🏡 마을 방 번호</div><div class="code">${room.code}</div></div><button class="btn" id="mini" style="padding:6px 10px">▾ 작게</button></div>
-      <div class="qrrow"><div class="qr" id="qr"></div><div class="muted">학생은 <b>QR을 찍거나</b>, 게임 첫 화면에 <b>방 번호</b>를 적어요 → 별명으로 들어와요 (실명 X)<br><br>${setName()} · ${cfg.grade}학년</div></div>
+      <div class="qrrow"><div class="qr" id="qr"></div><div class="muted">학생은 <b>QR을 찍거나</b>, 자기 <b>📒 포트폴리오</b>에 <b>방 번호</b>를 적어요 → 별명으로 들어와요 (실명 X)<br><br>${setName()} · ${cfg.grade}학년</div></div>
       <div class="lab">👥 마을에 있는 친구 ${on.length}/${MAXK}명</div>
       ${on.length ? `<div class="kids">${on.map(k => `<span class="kid">${k.dg ? "⚔️" : k.emoji} ${esc(k.name)}</span>`).join("")}</div>` : `<p class="muted">학생이 들어오면 자기 집 앞에 나타나요.</p>`}`;
   }

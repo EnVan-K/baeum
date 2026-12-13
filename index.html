@@ -111,7 +111,7 @@
 <script src="shared/questions.js"></script>
 <script>
 (async () => {
-const RACE_URL = "play/racer.html?room=";   // 방 번호로 들어가면 레이싱 화면이 방 종류(레이싱·레이드·마을)를 보고 알맞은 게임으로 보내 줌
+const RACE_URL = "play/racer.html?room=";   // 방 번호만 적었을 때: racer.html이 방 종류(레이싱·레이드·마을)를 보고 알맞은 활동으로 보내 줌 (QR은 ?go=로 바로)
 const { Store, QuizEngine, renderBoxes } = window.Game, RP = window.RacerProfile, QF = window.QF;
 const $ = id => document.getElementById(id);
 const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));

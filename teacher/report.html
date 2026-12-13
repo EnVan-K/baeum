@@ -186,7 +186,7 @@ function saveXlsx() {
   sheets.push(["날짜별 참여", [["별명", ...days.map(d => dlabel(d.t)), "합계(푼 문제)"],
     ...ks.map(k => [k.name, ...days.map(d => (d.kids[k.pid] && d.kids[k.pid].n) || ""), k.n])], [18, ...days.map(() => 10), 12]]);
   const blob = xlsx(sheets);
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `정답레이싱-통합결과-${pname.replace(/ /g, "")}-${new Date().toISOString().slice(0, 10)}.xlsx`;
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `배움-통합결과-${pname.replace(/ /g, "")}-${new Date().toISOString().slice(0, 10)}.xlsx`;
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
 }
 function xlsx(sheets) {

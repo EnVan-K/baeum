@@ -136,7 +136,7 @@ const wantK = () => RULE.k !== "auto" && +RULE.k >= 2 ? +RULE.k : [2, 2, 2, 3, 3
 const negOK = () => RULE.neg === "off" ? false : RULE.neg === "on" ? true : grade >= 3;
 const CPS = [5, 3, 4, 5, 6, 7, 8];   // 학년별 1초에 읽는 글자 수 (레이싱과 같음)
 
-// 기록: 코인(레이싱 차고에서 씀) · 마스터 날짜
+// 기록: 코인(공용 지갑 — 레이싱 차고·마을 가게에서 씀) · 마스터 날짜
 const W = window.Wallet(NS, "raid");   // 모든 게임이 같이 쓰는 공용 지갑
 const coinsAdd = (q, review) => PREVIEW ? (review ? 20 : 10) : W.answer(q, { review });
 function bundle() {
@@ -183,7 +183,7 @@ function render() {
     a.innerHTML = `${SB()}<div class="card center"><div class="big">${e.win ? "🎉" : "💨"}</div><h1>${e.win ? "우리 반 승리!" : "골렘이 도망갔어요!"}</h1>
       <p class="muted2">${e.win ? "모두 함께 바위 골렘을 물리쳤어요" : `남은 체력 ${e.pct}% · 다음에 다시 도전해요!`} · 우리 반 정답 ${e.ok || 0}개</p>
       <div class="stats"><div class="stat">✅ 맞힌 문제<b>${m.right}/${m.n}</b></div><div class="stat">⚔️ 준 피해<b>${m.dmg}</b></div><div class="stat">🔥 최고 콤보<b>${m.best}</b></div><div class="stat">💚 복습 성공<b>${m.rev}</b></div><div class="stat">🪙 코인<b>+${m.coins}</b></div></div>
-      ${m.n ? `<p class="muted2">틀린 문제는 <b>내 복습 노트</b>에 들어갔어요. 레이싱에서 또 나오니 그때 꼭 맞혀요!<br>코인은 레이싱 🛠️ 차고에서 쓸 수 있어요.</p>` : ""}
+      ${m.n ? `<p class="muted2">틀린 문제는 <b>내 복습 노트</b>에 들어갔어요. 다른 활동에서 또 나오니 그때 꼭 맞혀요!<br>코인은 하나의 지갑이라 레이싱 🛠️ 차고·마을 가게에서 쓸 수 있어요.</p>` : ""}
       <p class="muted2">TV를 보세요 — 선생님이 한 번 더 하면 여기에 바로 문제가 나와요.<br>다 했으면 위의 <b>📒 내 포트폴리오</b>에서 오늘 얻은 것을 볼 수 있어요.</p></div>`;
   } else if (S.view === "closed") {
     a.innerHTML = `${SB()}<div class="card center" style="margin-top:24px"><div class="big">👋</div><h1>${esc(S.err || "레이드 방이 닫혔어요")}</h1>

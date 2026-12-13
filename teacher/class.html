@@ -295,7 +295,7 @@ function setupHTML() {
     <div class="muted" style="font-size:.8rem;margin-top:4px">${rules().play === "lane" ? `문제 카드가 보이고 문에 닿기까지 최소 ${cfg.gap}초 (모자라면 카트가 천천히 달려요)` : `문제 창이 닫히고 다음 문제 창이 뜨기까지 최소 ${cfg.gap}초 (그동안 카트가 천천히 달려요)`}</div>
     <div class="lab">👥 달리기 방식</div>
     <div class="chips" id="cMode"><button class="chip ${cfg.mode === "all" ? "on" : ""}" data-v="all" ${locked ? "disabled" : ""}>모두 함께</button><button class="chip ${cfg.mode === "two" ? "on" : ""}" data-v="two" ${locked ? "disabled" : ""}>두 모둠 번갈아</button><button class="chip ${SOLO() ? "on" : ""}" data-v="solo" ${locked ? "disabled" : ""}>🏃 각자 연습</button></div>
-    <div class="muted" style="font-size:.8rem;margin-top:4px">${SOLO() ? "학생마다 컴퓨터 카트와 <b>원할 때 출발</b>해요. 이 화면은 열어 두세요 — 결과가 학급 결과에 쌓여요." : cfg.mode === "two" ? "한 모둠이 달리는 동안 다른 모둠은 화면을 보며 응원해요. 학생 칸을 누르면 모둠이 바뀌어요." : "들어온 학생 모두가 한 번에 달려요 (최대 30명)."}</div>
+    <div class="muted" style="font-size:.8rem;margin-top:4px">${SOLO() ? "학생마다 컴퓨터 카트와 <b>원할 때 출발</b>해요. 이 화면은 열어 두세요 — 결과가 오늘 결과·결과판에 쌓여요." : cfg.mode === "two" ? "한 모둠이 달리는 동안 다른 모둠은 화면을 보며 응원해요. 학생 칸을 누르면 모둠이 바뀌어요." : "들어온 학생 모두가 한 번에 달려요 (최대 30명)."}</div>
   </div>`;
 }
 function roomHTML() {
@@ -304,9 +304,9 @@ function roomHTML() {
     <button class="btn primary big" id="open" ${room.phase === "connecting" ? "disabled" : ""} style="width:100%">${room.phase === "connecting" ? "📡 여는 중…" : "🚪 수업 방 열기"}</button>
     ${room.err ? `<div class="err">⚠️ ${esc(room.err)}</div>` : ""}</div>`;
   const url = joinURL(), local = location.protocol === "file:" || /^(localhost|127\.|\[::1\])/.test(location.hostname);
-  return `<div class="panel"><div class="code">수업 방 번호<b>${room.code}</b><span class="muted">QR을 찍거나, 게임 첫 화면에 방 번호를 적어요</span></div>
+  return `<div class="panel"><div class="code">수업 방 번호<b>${room.code}</b><span class="muted">QR을 찍거나, 자기 포트폴리오의 「🚪 선생님 방에 들어가기」에 방 번호를 적어요</span></div>
     <div class="qr">${qrSVG(url)}</div><div class="url">${esc(url)}</div>
-    ${local ? `<div class="note">⚠️ 지금 주소(${esc(location.host || "파일")})는 <b>이 컴퓨터에서만</b> 열려요. 학생 기기에서 QR로 들어오려면 게임을 인터넷 주소에 올려야 해요(다음 단계). 지금은 같은 컴퓨터의 다른 창에서 방 번호로 시험해 볼 수 있어요.</div>` : ""}
+    ${local ? `<div class="note">⚠️ 지금 주소(${esc(location.host || "파일")})는 <b>이 컴퓨터에서만</b> 열려요. 학생 기기에서는 인터넷 주소(https://envan-k.github.io/baeum/teacher/)로 연 화면의 QR을 써 주세요. 지금은 같은 컴퓨터의 다른 창에서 방 번호로 시험해 볼 수 있어요.</div>` : ""}
     <div class="bar2"><button class="btn" id="close">🚪 방 닫기</button></div></div>`;
 }
 function kidsHTML() {
@@ -324,7 +324,7 @@ function soloHTML() {
   return `<div class="bar2"><span class="count">👥 ${ks.length}/${MAX}명</span><span class="muted">🏃 각자 연습 · 학생이 원할 때 출발해요</span></div>
     ${ks.length ? `<div class="kids">${ks.map(k => { const r = results.kids[k.pid]; return `<div class="kid"><span class="em">${k.emoji}</span>${esc(k.name)}<small>${SOLO_ST[k.st] || ""}${r && r.races ? ` · ${r.races}판 · ✅ ${r.right}/${r.n}` : ""}</small></div>`; }).join("")}</div>`
       : `<p class="muted">${room.phase === "open" ? "학생이 들어오기를 기다리는 중… QR을 찍으면 별명을 고른 뒤 바로 연습할 수 있어요." : "수업 방을 열면 들어온 학생이 여기에 보여요."}</p>`}
-    <p class="muted" style="font-size:.85rem;margin-top:12px">한 번 달릴 때마다 결과가 <b>📊 학급 결과</b>에 쌓여요. 모두 함께 달리려면 왼쪽 「달리기 방식」에서 <b>모두 함께</b>를 눌러요 (학생 화면이 자동으로 바뀌어요).</p>`;
+    <p class="muted" style="font-size:.85rem;margin-top:12px">한 번 달릴 때마다 결과가 <b>📊 오늘 결과</b>와 <b>📈 결과판</b>에 쌓여요. 모두 함께 달리려면 왼쪽 「달리기 방식」에서 <b>모두 함께</b>를 눌러요 (학생 화면이 자동으로 바뀌어요).</p>`;
 }
 function boardHTML() {
   const rows = race.list.map(p => { const k = kids.get(p.id), s = k && k.s, r = race.res.get(p.id), info = race.info[p.id];
@@ -337,7 +337,7 @@ function boardHTML() {
       <span>${r.lost ? "<small>연결 끊김</small>" : r.cut ? "<small>⏹ 멈춤</small>" : r.done ? `🏁 ${fmt(r.ft)}` : r.s ? `LAP ${Math.min(LAPS, Math.max(1, Math.floor((r.s.pg || 0) / N)))}/${LAPS}` : "<small>출발 준비</small>"}</span>
       <span class="sc">✅ ${r.ok}/${r.qn}</span></div>`).join("")}</div>
     <div class="bar2" style="justify-content:center;margin-top:14px">${race.ended || race.allDone
-      ? `<button class="btn primary big" id="lobby">↩ 다음 판 준비</button><button class="btn big" id="toRes">📊 학급 결과 보기</button>`
+      ? `<button class="btn primary big" id="lobby">↩ 다음 판 준비</button><button class="btn big" id="toRes">📊 오늘 결과 보기</button>`
       : `<button class="btn big" id="end">⏹ 레이스 끝내기</button>`}</div>`;
 }
 function runHTML() {
@@ -364,10 +364,10 @@ function helpHTML() {
   return `<div class="panel"><h2>❔ 수업에서 이렇게 써요</h2><ol style="line-height:1.9;margin:0;padding-left:20px">
     <li><b>문제·학년·트랙·게임 방식·문제 간격</b>을 고르고 <b>🚪 수업 방 열기</b>를 눌러요. TV에 이 화면을 띄우면 좋아요 (🖥️ 크게 보기).</li>
     <li><b>달리기 방식</b>: 모두 함께 · 두 모둠 번갈아 · <b>🏃 각자 연습</b>(학생마다 컴퓨터 카트와 원할 때 달림). 학생은 <b>선생님 방에 들어와야만</b> 달릴 수 있어요.</li>
-    <li>학생은 기기로 <b>QR</b>을 찍어요 → <b>별명</b>을 고르거나 새로 만들고(실명 X) → 자동으로 수업 방에 들어와요. 최대 30명.</li>
+    <li>학생은 기기로 <b>QR</b>을 찍어요 → <b>📒 자기 포트폴리오</b>에서 별명을 고르거나 새로 만들고(실명 X) → 자동으로 수업 방에 들어와요. 최대 30명. 끝나면 「📒 내 포트폴리오」로 돌아가 얻은 것을 봐요.</li>
     <li>(함께 달리기) 모두 들어오면 <b>🏁 출발!</b> 학생마다 <b>자기 복습 노트에 맞춘 문제</b>가 나오고, 화면에는 가까운 친구 카트만 보여요.</li>
     <li>달리는 동안 이 화면에 <b>실시간 순위</b>가 보여요. 너무 길어지면 <b>⏹ 레이스 끝내기</b>.</li>
-    <li><b>📊 학급 결과</b>에서 학생별 정답률과 <b>많이 틀린 문제</b>를 보고 다시 짚어 줘요. 엑셀(CSV)로 저장할 수 있어요.</li>
+    <li><b>📊 오늘 결과</b>(지난날까지는 <a href="report.html">📈 결과판</a>)에서 학생별 정답률과 <b>많이 틀린 문제</b>를 보고 다시 짚어 줘요. 엑셀(CSV)로 저장할 수 있어요.</li>
     <li>기기가 바뀌거나 비밀 숫자를 잊은 학생은 <a href="vault.html"><b>🗄️ 보관함·백업</b></a> 화면으로 이어 하게 해 줘요.</li></ol>
     <p class="muted" style="margin-top:10px">💡 게임을 직접 해 보려면 위쪽 <b>👀 레이싱 혼자 해 보기</b>(모든 기능이 열린 선생님용 화면). 수업 중 이 화면을 새로 고쳐도 같은 방 번호로 다시 열리고, 학생들은 자동으로 다시 연결돼요. 학생 기록과 보관함은 이 컴퓨터(브라우저)에만 저장되니, 가끔 <a href="vault.html"><b>🗄️ 보관함·백업 → 💾 학급 전체 백업</b></a>을 해 두거나, 크롬·엣지라면 <b>📁 자동 백업</b>을 켜 두세요.</p></div>`;
 }
@@ -397,7 +397,7 @@ function download(name, text, type) {
 }
 function csv(kind, rows) {   // 엑셀에서 한글이 깨지지 않게 BOM을 붙임
   const cell = v => { v = String(v ?? ""); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
-  download(`정답레이싱-${kind}-${new Date().toISOString().slice(0, 10)}.csv`, "﻿" + rows.map(r => r.map(cell).join(",")).join("\r\n"), "text/csv;charset=utf-8");
+  download(`레이싱-${kind}-${new Date().toISOString().slice(0, 10)}.csv`, "﻿" + rows.map(r => r.map(cell).join(",")).join("\r\n"), "text/csv;charset=utf-8");
 }
 // 보스 레이드 화면(같은 브라우저의 다른 탭)이 결과·보관함을 저장하면 여기도 새로 읽음
 addEventListener("storage", e => {
