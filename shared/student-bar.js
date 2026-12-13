@@ -33,7 +33,8 @@
   }
   function init() {
     const q = new URLSearchParams(location.search);
-    off = q.has("preview") || (me && me.dataset.tv === "auto" && !q.has("play") && !q.has("room"));
+    let pv = false; try { pv = !q.has("room") && /racer\.html$/.test(location.pathname) && sessionStorage.getItem("demo-racer:preview") === "1"; } catch (e) {}   // 레이싱은 미리 보기 표시를 주소에서 지우고 탭에 기억함
+    off = q.has("preview") || pv || (me && me.dataset.tv === "auto" && !q.has("play") && !q.has("room"));
     if (off) return;
     if (!document.getElementById("sbCss")) { const st = document.createElement("style"); st.id = "sbCss"; st.textContent = css; document.head.appendChild(st); }
     try { if (!sessionStorage.getItem("sb:since")) sessionStorage.setItem("sb:since", String(Date.now() - 2000)); } catch (e) {}   // 포트폴리오를 거치지 않고 바로 들어와도 '이번에 얻은 것'을 셀 수 있게

@@ -259,5 +259,9 @@
     const lastAt = () => Math.max(+Store.load(AT, 0) || 0, +((Store.load(AUTO, null) || {}).at) || 0);
     return { KEYS, make, merge, download, stats, usage, can, init, turnOn, turnOff, write, lastAt, get state() { return state; }, get fileName() { return handle ? handle.name : ""; }, on: f => subs.add(f) };
   })();
+  // 받침에 맞는 조사: josa("슬라임", "을", "를") → "슬라임을" (숫자로 끝나면 읽는 소리로)
+  const josa = (w, a, b) => { const s = String(w).trim(), ch = s.slice(-1), c = ch.charCodeAt(0);
+    const has = c >= 0xAC00 && c <= 0xD7A3 ? (c - 0xAC00) % 28 > 0 : "013678LMNRlmnr".includes(ch); return s + (has ? a : b); };
+  window.josa = josa;
   window.Game = { Store, QuizEngine, showQuiz, toast, renderBoxes, shuffle, el, classResults, archiveDay, summarizeDay, qGroup, Backup };
 })();

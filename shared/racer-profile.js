@@ -243,7 +243,7 @@
           <button class="big ghost" id="wX">← 뒤로</button>`;
         box.querySelector("#wX").onclick = () => { closeLink(); home(); };
         const pl = box.querySelector(".plist"); if (pl) pl.onclick = e => { const b = e.target.closest(".pc"); if (!b) return; const p = ps[+b.dataset.i];
-          if (p.locked) { box.querySelector(".sub").innerHTML = `🔒 <b>${String(p.nick).replace(/</g, "")}</b>은(는) 비밀 숫자를 여러 번 틀려서 잠겼어요. 선생님께 풀어 달라고 해요`; return; }
+          if (p.locked) { box.querySelector(".sub").innerHTML = `🔒 <b>${String(p.nick).replace(/</g, "")}</b>${window.josa ? window.josa(String(p.nick), "은", "는").slice(String(p.nick).trim().length) : "은(는)"} 비밀 숫자를 여러 번 틀려서 잠겼어요. 선생님께 풀어 달라고 해요`; return; }
           pinFor(p, !!p.reset); };
       }
       function pinFor(p, rc) {   // rc: 선생님이 '다시 정하기'를 누른 별명 → 선생님 화면의 확인 숫자를 넣음

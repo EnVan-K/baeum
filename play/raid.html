@@ -272,7 +272,7 @@ function answer(v, why) {
   const msg = ok ? (review ? "💚 복습 성공! 우리 반 체력 회복 + 공격!" : fast ? "⚡ 빠른 정답! 강한 공격!" : "⚔️ 정답! 공격!") + (S.me.combo >= 2 ? ` 🔥 ${S.me.combo}콤보` : "")
     : (why === "skip" ? "🤔 괜찮아요! 정답을 봐 두어요" : why === "timeout" ? "⏰ 시간이 다 됐어요" : "💦 아쉬워요") + (Q.play === "blank" && !why ? ` · 내 답: ${esc(chose)} → 정답: <b>${esc(ans)}</b>` : ` · 정답: <b>${esc(ans)}</b>`);
   $("pqFb").className = "pq-fb " + (ok ? "ok" : "no");
-  $("pqFb").innerHTML = `<button class="btn2 pq-next" id="pqNext">다음 ▶</button>${msg}${q.e ? `<div class="ex">💡 ${q.e}</div>` : ""}<div class="ex" style="font-size:.8rem">복습 노트에 기록했어요</div>`;
+  $("pqFb").innerHTML = `<button class="btn2 pq-next" id="pqNext">다음 ▶</button>${msg}${q.e ? `<div class="ex">💡 ${q.e}</div>` : ""}${PREVIEW ? "" : `<div class="ex" style="font-size:.8rem">${ok ? "📦 내 기억 상자에 쌓였어요" : "📒 복습 노트에 적었어요 · 다음에 먼저 나와요"}</div>`}`;
   $("pqNext").onclick = () => nextQ();
   if (ok) { $("qc").classList.add("okfx"); if (navigator.vibrate) try { navigator.vibrate(30); } catch (e) {} }
   Q.nextT = setTimeout(nextQ, (ok ? 1.4 : q.e ? 5 : 3.2) * 1000);   // 틀리면 정답·해설을 조금 더 오래 보여 줌

@@ -518,7 +518,7 @@ function answer(v, skip) {
       if (m.kind === "boss") cg += gain(W.bonus("boss", 50, run.th.boss[0] + " 물리침"));
       const bk = m.kind === "boss" ? "boss:" + run.th.boss[0] : m.kind; D.book[bk] = (D.book[bk] || 0) + 1; saveD();
       const up = addXP(xp); run.gain.kills++;
-      msg = `🎉 ${esc(m.name)}을(를) 물리쳤어요! <b>+${xp} 경험치 · +${cg} 🪙</b>${fresh ? "" : `<br><small class="muted">오늘 여러 번 푼 문제라 코인이 적어요</small>`}${review ? "<br>💚 복습 성공! 전에 틀린 문제를 맞혔어요" : ""}${up ? `<br>⬆️ 레벨 업! 이제 Lv ${D.lv}` : ""}`;
+      msg = `🎉 ${esc(josa(m.name, "을", "를"))} 물리쳤어요! <b>+${xp + (review ? 5 : 0)} 경험치 · +${cg} 🪙</b>${fresh ? "" : `<br><small class="muted">오늘 여러 번 푼 문제라 코인이 적어요</small>`}${review ? "<br>💚 복습 성공! 전에 틀린 문제를 맞혔어요" : ""}${up ? `<br>⬆️ 레벨 업! 이제 Lv ${D.lv}` : ""}`;
       btns = `<span></span><button class="btn primary" id="bNext">${m.kind === "boss" ? "👑 보물 받기 ▶" : "계속 탐험 ▶"}</button>`;
       setTimeout(() => { const b = $("bNext"); if (b) { b.onclick = () => endBattle(true); b.focus(); } }, 0);
     } else {
@@ -568,7 +568,7 @@ function victory() {
   const k = run.d.key; D.best[k] = Object.assign(D.best[k] || {}, { floor: FLOORS, clears: ((D.best[k] || {}).clears || 0) + 1 }); saveD();
   const g = run.gain, tNew = bossTrophy(run.d.subj ? run.d.key : "set");
   if (tNew) setTimeout(() => window.Wallet.trophyToast(run.th.boss[1], run.th.boss[0] + " 트로피"), 600);
-  openPanel("end", `<div class="center"><div class="big">👑🎉</div><h2>${esc(run.th.name)} 정복!</h2><p>${esc(run.th.boss[1] + " " + run.th.boss[0])}을(를) 물리쳤어요!</p>${tNew ? `<p style="background:#fff6d6;border-radius:12px;padding:8px">🏆 새 보물 <b>${run.th.boss[1]} ${esc(run.th.boss[0])} 트로피</b>!<br><small>배움 마을 내 집 마당에 놓을 수 있어요</small></p>` : ""}</div>
+  openPanel("end", `<div class="center"><div class="big">👑🎉</div><h2>${esc(run.th.name)} 정복!</h2><p>${esc(josa(run.th.boss[1] + " " + run.th.boss[0], "을", "를"))} 물리쳤어요!</p>${tNew ? `<p style="background:#fff6d6;border-radius:12px;padding:8px">🏆 새 보물 <b>${run.th.boss[1]} ${esc(run.th.boss[0])} 트로피</b>!<br><small>배움 마을 내 집 마당에 놓을 수 있어요</small></p>` : ""}</div>
     <div class="stat"><div>${g.kills}<small>물리친 몬스터</small></div><div>${g.ok}/${g.n}<small>맞힌 문제</small></div><div>+${g.coins}<small>🪙 코인</small></div><div>Lv ${D.lv}<small>+${g.xp} 경험치</small></div></div>
     <div class="bot"><button class="btn" id="eAgain">🔁 다시 도전</button><button class="btn primary" id="eLobby">🏰 던전 고르기</button></div>`);
   $("eAgain").onclick = () => { closePanel(); startRun(run.d); }; $("eLobby").onclick = () => { closePanel(); toLobby(); };

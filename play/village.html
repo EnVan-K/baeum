@@ -706,7 +706,7 @@ function answer(v, skip) {
   if (ok) {
     let c = W.answer(q, { review: review || !!src.star }); if (src.star) c += W.bonus("star", 10, "복습 별 되찾기"); hud(); fly(`+${c} 🪙`, "gold");
     if (src.star) { scene.remove(src.star.g); stars.splice(stars.indexOf(src.star), 1); msg = "⭐ 복습 별을 되찾았어요! 이제 이 문제는 기억 상자 위 칸으로 올라가요"; }
-    else { town.today++; msg = review ? "💚 복습 성공! 전에 틀린 문제를 맞혔어요" : "🎉 정답!";
+    else { town.today++; msg = (review ? "💚 복습 성공! 전에 틀린 문제를 맞혔어요" : "🎉 정답!") + ` <b>+${c} 🪙</b>` + (c < (review ? 20 : 10) ? `<div class="ex">오늘 여러 번 푼 문제는 코인을 조금만 받아요 · 새 문제를 풀면 다 받아요</div>` : "");
       if (town.today >= GOAL && !town.bonus) { town.bonus = true; W.bonus("goal", 50, "오늘 목표 달성"); hud(); msg += `<br>🏆 오늘의 목표 ${GOAL}문제 달성! 보너스 🪙 50`; setTimeout(() => { fly("🏆 오늘의 목표 달성! +50 🪙", "gold"); myEmote("🎉"); }, 700); }
       saveTown(); }
     me.g.userData.hop = 1;
@@ -748,7 +748,7 @@ function openShop(msg = "") {
     else if (t.dataset.fence) { if (d.fence) { d.fence = false; note = "울타리를 치웠어요"; } else { if (!spend(FENCE_COST, "울타리")) return; d.fence = true; note = "🧱 울타리를 세웠어요!"; } town.fence = d.fence; }
     else if (t.dataset.roof != null) { const i = +t.dataset.roof; if (i === d.roof || !spend(PAINT_COST, "지붕 칠하기")) return; d.roof = town.roof = i; note = "🎨 지붕을 칠했어요!"; }
     else if (t.dataset.wall != null) { const i = +t.dataset.wall; if (i === d.wall || !spend(PAINT_COST, "벽 칠하기")) return; d.wall = town.wall = i; note = "🎨 벽을 칠했어요!"; }
-    else if (t.dataset.buy) { const k = t.dataset.buy, s = d.items.indexOf(null); if (s < 0 || !spend(ITEMS[k][2], ITEMS[k][1] + " 놓기")) return; d.items[s] = k; note = `${ITEMS[k][0]} ${ITEMS[k][1]}을(를) 놓았어요!`; }
+    else if (t.dataset.buy) { const k = t.dataset.buy, s = d.items.indexOf(null); if (s < 0 || !spend(ITEMS[k][2], ITEMS[k][1] + " 놓기")) return; d.items[s] = k; note = `${ITEMS[k][0]} ${josa(ITEMS[k][1], "을", "를")} 놓았어요!`; }
     else if (t.dataset.tro) { const id = t.dataset.tro, it = BAG && BAG.list()[id], s = d.items.indexOf(null); if (!it || s < 0 || d.items.some(k => isTro(k) && troId(k) === id)) return; d.items[s] = `t|${id}|${it.e}`; note = `🏆 마당에 놓았어요: ${esc(it.e + " " + it.n)}`; }
     else if (t.dataset.del != null && isTro(d.items[+t.dataset.del])) { const s = +t.dataset.del; note = `🏆 가방에 다시 넣었어요: ${esc(itemInfo(d.items[s])[1])}`; d.items[s] = null; }
     else if (t.dataset.del != null) { const s = +t.dataset.del, k = d.items[s]; if (!k) return; W.refund(Math.floor(ITEMS[k][2] / 2), ITEMS[k][1] + " 치우기"); hud(); d.items[s] = null; note = `${ITEMS[k][0]} 치웠어요 (🪙 ${Math.floor(ITEMS[k][2] / 2)} 돌려받음)`; }
@@ -1083,7 +1083,7 @@ function onData(conn, d) {
   else if (d.t === "bundle") gotBundle(d);
   else if (d.t === "bye") drop(conn.peer);
   else if (d.t === "dg" && k.dg) {   // 던전 소식
-    if (d.e === "clear") feed(`👑 ${k.emoji} ${k.name} ${clean(d.n).slice(0, 20)} 정복! ${clean(d.b).slice(0, 16)}을(를) 물리쳤어요`, 9000);
+    if (d.e === "clear") feed(`👑 ${k.emoji} ${k.name} ${clean(d.n).slice(0, 20)} 정복! ${josa(clean(d.b).slice(0, 16), "을", "를")} 물리쳤어요`, 9000);
     else if (d.e === "lv") feed(`⬆️ ${k.emoji} ${k.name} 레벨 ${Math.round(+d.lv) || ""}!`, 6000);
   }
 }
