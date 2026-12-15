@@ -660,8 +660,8 @@ const setName = () => { const s = SETS.find(x => x.id === cfg.set); return s ? `
 const room = { peer: null, code: "", phase: "off", err: "" };
 const conns = new Map();   // 연결 id → { id, pid, name, emoji, grade, conn }
 // 마을(배움 마을 TV)이 "지금 열린 레이싱·레이드 방"을 알 수 있게 같은 브라우저 저장 공간에 적어 둠 (20초마다 살아 있다고 표시)
-function markRoom(k, code) { try { const r = JSON.parse(localStorage.getItem("edu:rooms") || "{}"); if (code) r[k] = { code, at: Date.now() }; else delete r[k]; localStorage.setItem("edu:rooms", JSON.stringify(r)); } catch (e) {} }
-setInterval(() => { if (room.phase === "open" && room.code) markRoom("raid", room.code); }, 20000);
+function markRoom(k, code) { try { const r = JSON.parse(localStorage.getItem("edu:rooms") || "{}"); if (code) r[k] = { code, at: Date.now(), n: conns.size }; else delete r[k]; localStorage.setItem("edu:rooms", JSON.stringify(r)); } catch (e) {} }
+setInterval(() => { if (room.phase === "open" && room.code) markRoom("raid", room.code); }, 5000);
 addEventListener("pagehide", () => markRoom("raid", null));
 async function openRoom(tries = 0) {
   if (!tries && window.Game.Backup && window.Game.Backup.state === "off") window.Game.Backup.init();   // 📁 자동 백업이 켜져 있으면 이 TV 화면에서도 이어서 저장

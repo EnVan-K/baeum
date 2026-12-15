@@ -2,11 +2,13 @@
   --bg: #f6f4ee; --panel: #ffffff; --ink: #1f2430; --muted: #6b7280; --line: #e5e1d6;
   --accent: #2f6fdf; --accent-ink: #fff; --good: #1f9d55; --bad: #d64545; --gold: #c8900c;
   --soft: #eef3fd;
+  --warn-bg: #fff6dc; --warn-ink: #6b5200; --bad-bg: #fff1f1; --pick: #fff6d6;   /* 알림·고른 줄 (어두운 화면에서도 글자가 보이게) */
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #14161c; --panel: #1d2029; --ink: #eceef3; --muted: #9aa1ad; --line: #2e3240;
     --accent: #6c9cff; --accent-ink: #0d1020; --good: #3ccf7d; --bad: #ff6b6b; --gold: #f2c14e; --soft: #232a3b;
+    --warn-bg: #3a3014; --warn-ink: #ffe3a0; --bad-bg: #3a2024; --pick: #3a3214;
   }
 }
 * { box-sizing: border-box; }

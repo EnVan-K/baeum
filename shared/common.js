@@ -263,5 +263,8 @@
   const josa = (w, a, b) => { const s = String(w).trim(), ch = s.slice(-1), c = ch.charCodeAt(0);
     const has = c >= 0xAC00 && c <= 0xD7A3 ? (c - 0xAC00) % 28 > 0 : "013678LMNRlmnr".includes(ch); return s + (has ? a : b); };
   window.josa = josa;
-  window.Game = { Store, QuizEngine, showQuiz, toast, renderBoxes, shuffle, el, classResults, archiveDay, summarizeDay, qGroup, Backup };
+  // 📋 결과판·본부가 함께 쓰는 기준: 도움이 필요한 학생(5문제 이상 풀고 정답률 60% 아래) · 많이 틀린 문제(3번 이상 푼 것 먼저)
+  const helpKids = kids => Object.entries(kids).map(([pid, k]) => Object.assign({}, k, { pid })).filter(k => k.n >= 5 && k.right / k.n < 0.6).sort((a, b) => a.right / a.n - b.right / b.n);
+  const topWrong = (qs, max) => { const all = Object.values(qs).filter(q => q.n > 0 && q.wrong > 0), many = all.filter(q => q.n >= 3); return (many.length ? many : all).sort((a, b) => b.wrong / b.n - a.wrong / a.n || b.wrong - a.wrong).slice(0, max); };
+  window.Game = { helpKids, topWrong, Store, QuizEngine, showQuiz, toast, renderBoxes, shuffle, el, classResults, archiveDay, summarizeDay, qGroup, Backup };
 })();

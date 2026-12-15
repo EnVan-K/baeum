@@ -6,86 +6,122 @@
 <meta name="robots" content="noindex">
 <title>선생님 본부 · 배움 포트폴리오</title>
 <link rel="stylesheet" href="../shared/common.css">
+<link rel="stylesheet" href="../shared/teacher.css">
 <style>
-  body { margin: 0; }
-  .wrap { max-width: 980px; }
-  h1 { margin: 8px 0 2px; font-size: 1.7rem; }
-  h2 { font-size: 1.05rem; margin: 22px 0 10px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
-  a.card { display: flex; gap: 14px; align-items: center; background: var(--panel); border: 2px solid var(--line); border-radius: 16px; padding: 14px 16px; text-decoration: none; color: inherit; }
-  a.card:hover { border-color: var(--accent); }
-  a.card .em { font-size: 2.1rem; } a.card b { display: block; font-size: 1.05rem; } a.card small { color: var(--muted); font-size: .85rem; line-height: 1.45; display: block; }
-  a.card.main { background: #f2f7ff; border-color: #9cc0ff; }
-  .addr { background: var(--panel); border: 2px dashed #9cc0ff; border-radius: 16px; padding: 12px 16px; margin-top: 12px; }
-  .addr b.u { font-size: 1.25rem; word-break: break-all; }
-  .note { background: #fff6dc; color: #6b5200; border-radius: 12px; padding: 8px 12px; font-size: .86rem; margin-top: 10px; }
-  .mini { font-size: .85rem; }
-  .today { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; margin-top: 12px; }
-  .tcell { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
-  .tcell small { display: block; color: var(--muted); font-weight: 700; font-size: .8rem; } .tcell b { display: block; font-size: 1.05rem; margin: 2px 0; }
+  /* 🏫 본부 = '지금 할 일' 하나가 크게: 방이 열려 있으면 그 방, 없으면 수업 열기 */
+  .wrap { max-width: 820px; }
+  .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 12px; }
+  h2 { margin: 0 0 10px; }
+  .live { background: linear-gradient(135deg, #2f6fdf, #5a4fd8); color: #fff; border-radius: 18px; padding: 16px 18px; display: flex; gap: 16px; align-items: center; }
+  .live + .live { margin-top: 10px; }
+  .live .in { flex: 1; min-width: 0; }
+  .live .nm { font-weight: 800; } .live .cd { font-size: 2.8rem; font-weight: 900; letter-spacing: .12em; line-height: 1.15; }
+  .live .qr { background: #fff; border-radius: 12px; padding: 6px; width: 124px; flex: none; } .live .qr svg { display: block; width: 100%; height: auto; }
+  .live button { font: inherit; font-weight: 900; border: 0; border-radius: 12px; padding: 10px 16px; margin-top: 8px; background: #ffd23f; color: #1f2430; cursor: pointer; }
+  .live .say { margin-top: 8px; font-size: .9rem; font-weight: 700; color: #ffe9a8; }
+  .go { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .go a { display: block; text-align: center; text-decoration: none; color: #fff; border-radius: 18px; padding: 18px 8px 14px; }
+  .go .em { display: block; font-size: 2.6rem; line-height: 1.1; } .go b { display: block; font-size: 1.15rem; margin-top: 6px; } .go small { display: block; font-size: .85rem; margin-top: 2px; }
+  .go a:hover { filter: brightness(1.06); }
+  .g1 { background: linear-gradient(140deg, #d9482a, #c96a12); } .g2 { background: linear-gradient(140deg, #7b3fe4, #a23fca); } .g3 { background: linear-gradient(140deg, #1b7f54, #2f8f4f); }
+  .small .go a { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 6px; } .small .go .em { font-size: 1.4rem; } .small .go b { margin: 0; font-size: 1rem; } .small .go small { display: none; }
+  .tl { display: flex; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); } .tl:first-of-type { border-top: 0; }
+  .tl > span:first-child { flex: 0 0 10.5em; white-space: nowrap; color: var(--muted); font-weight: 700; font-size: .9rem; } .tl > span:last-child { flex: 1; min-width: 0; font-weight: 700; }
+  .links { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .links a { text-align: center; text-decoration: none; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 12px 4px; font-weight: 800; }
+  .links a:hover { border-color: var(--accent); } .links span { display: block; font-size: 1.6rem; line-height: 1.2; } .links small { display: block; color: var(--muted); font-weight: 700; font-size: .8rem; }
+  .addr { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; } .addr b { word-break: break-all; flex: 1 1 240px; }
+  .pv { display: flex; flex-wrap: wrap; gap: 8px; } .pv a { text-decoration: none; }
+  @media (max-width: 560px) { .links { grid-template-columns: repeat(2, minmax(0, 1fr)); } .live .qr { width: 92px; } .live .cd { font-size: 2.1rem; } .go .em { font-size: 2rem; } .go b { font-size: 1rem; } .go small { font-size: .76rem; } .tl { display: block; } .tl > span { display: block; } .small .go a { flex-direction: column; gap: 2px; } }
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>🏫 선생님 본부</h1>
-  <p class="muted" style="margin:0">나의 배움 포트폴리오의 선생님 쪽 문이에요. 학생 화면에는 보이지 않으니 이 주소를 즐겨찾기 해 두세요. 어느 선생님 화면에서든 맨 위 메뉴로 오갈 수 있어요.</p>
-  <div class="today" id="today"></div>
-  <div class="addr">📱 학생에게 알려 줄 주소 (학생 홈 · 별명으로 들어가요)<br><b class="u" id="stuUrl"></b> <button class="btn mini" id="copyU">📋 복사</button>
-    <div class="muted mini" style="margin-top:4px">수업 방을 열면 화면에 나오는 QR을 찍어도 돼요. 학생은 자기 포트폴리오에서 코인·보물·복습 노트를 모아 가요.</div></div>
-
-  <h2>🚦 수업 열기 — 활동을 골라 방을 열어요</h2>
-  <div class="grid">
-    <a class="card main" href="class.html"><span class="em">🏁</span><span><b>정답 레이싱</b><small>3D 카트로 달리며 문제 풀기 · 모두 함께 / 모둠 번갈아 / 각자 연습 · 최대 30명</small></span></a>
-    <a class="card main" href="raid-tv.html"><span class="em">🐉</span><span><b>보스 레이드 (TV)</b><small>반 전체가 함께 문제를 맞혀 보스를 물리쳐요 · 3/5/10분</small></span></a>
-    <a class="card main" href="../play/village.html"><span class="em">🏡</span><span><b>배움 마을 (TV)</b><small>3D 마을을 함께 걸으며 문제 풀기 · 내 집 꾸미기 · ⚔️ 지식 던전 문 · 레이싱·레이드 문</small></span></a>
+  <div id="tnBk"></div>
+  <div class="stack">
+    <div id="live" hidden></div>
+    <div class="panel" id="goBox"><h2 id="goT">🚦 수업 열기</h2>
+      <div class="go">
+        <a class="g1" href="class.html" data-k="race"><span class="em">🏁</span><b>레이싱</b><small>달리며 문제 풀기</small></a>
+        <a class="g2" href="raid-tv.html" data-k="raid"><span class="em">🐉</span><b>레이드</b><small>함께 보스 물리치기</small></a>
+        <a class="g3" href="../play/village.html" data-k="town"><span class="em">🏡</span><b>마을</b><small>걸으며 문제 풀기 · 던전</small></a>
+      </div></div>
+    <div class="panel"><h2>📋 오늘</h2><div id="today"></div></div>
+    <div class="links">
+      <a href="sets.html"><span>📚</span>문제 세트<small id="lSets">&nbsp;</small></a>
+      <a href="report.html"><span>📈</span>결과판<small>지난날까지</small></a>
+      <a href="vault.html"><span>🗄️</span>보관함·백업<small id="lBk">&nbsp;</small></a>
+      <a href="help.html"><span>❔</span>쓰는 법<small>처음이라면</small></a>
+    </div>
+    <div class="panel addr"><span>📱 학생 주소</span><b id="stuUrl"></b><button class="btn" id="copyU">📋 복사</button></div>
+    <details class="fold"><summary>👀 학생 화면 미리 보기</summary><div class="in pv">
+      <a class="btn" href="../index.html" target="_blank">📒 포트폴리오</a><a class="btn" href="../play/racer.html?preview=1" target="_blank">🏁 레이싱</a><a class="btn" href="../play/raid.html?preview=1" target="_blank">🐉 레이드</a><a class="btn" href="../play/village.html?preview" target="_blank">🏡 마을</a><a class="btn" href="../play/dungeon.html?preview" target="_blank">⚔️ 던전</a>
+    </div></details>
   </div>
-
-  <h2>📚 수업 준비 · 기록</h2>
-  <div class="grid">
-    <a class="card" href="sets.html"><span class="em">📚</span><span><b>문제 세트</b><small>우리 반 단원 문제 만들기 · 엑셀 양식으로 한꺼번에 · 모든 활동에서 함께 써요</small></span></a>
-    <a class="card" href="report.html"><span class="em">📈</span><span><b>통합 결과판</b><small>네 활동의 학급 기록을 날짜를 넘어 · 학생별 틀린 문제 · 과목별 정답률 · 엑셀 한 번에</small></span></a>
-    <a class="card" href="vault.html"><span class="em">🗄️</span><span><b>학급 보관함 · 백업</b><small>별명 기록 보관 · 비밀 숫자 다시 정하기 · 💾 백업·다른 컴퓨터로 옮기기 · 🧹 학기 말 정리</small></span></a>
-    <a class="card" href="문제양식.xlsx" download><span class="em">📄</span><span><b>문제 양식 (엑셀)</b><small>엑셀에 문제를 적어 「문제 세트」에서 불러와요</small></span></a>
-  </div>
-
-  <h2>👀 학생 화면 미리 보기 (선생님 혼자 해 보기)</h2>
-  <div class="grid">
-    <a class="card" href="../index.html" target="_blank"><span class="em">📒</span><span><b>나의 배움 포트폴리오</b><small>학생이 보는 첫 화면 (이 컴퓨터의 별명으로)</small></span></a>
-    <a class="card" href="../play/racer.html?preview=1" target="_blank"><span class="em">🏁</span><span><b>레이싱 해 보기</b><small>모든 기능이 열린 선생님용</small></span></a>
-    <a class="card" href="../play/raid.html?preview=1" target="_blank"><span class="em">🐉</span><span><b>레이드 학생 화면</b><small>학생 기기에 보이는 문제 창</small></span></a>
-    <a class="card" href="../play/village.html?preview" target="_blank"><span class="em">🏡</span><span><b>마을 혼자 걸어 보기</b><small>컴퓨터 친구들과 함께</small></span></a>
-    <a class="card" href="../play/dungeon.html?preview" target="_blank"><span class="em">⚔️</span><span><b>던전 탐험해 보기</b><small>과목별 던전 · 선생님 던전</small></span></a>
-  </div>
-  <p class="note">🔒 학생은 실명 대신 <b>별명</b>으로만 참여해요. 학생 기록은 학생 기기에, 학급 보관함·결과는 <b>이 컴퓨터</b>에 저장돼요 — 가끔 「🗄️ 학급 보관함 · 백업」에서 백업해 두세요.</p>
 </div>
 <script src="../shared/common.js"></script>
-<script src="../shared/teacher-nav.js" data-here="home"></script>
+<script src="../shared/qformat.js"></script>
+<script src="../shared/questions.js"></script>
+<script src="../shared/teacher-nav.js" data-here="home" data-inject="no"></script>
 <script>
 (() => {
-  const $ = id => document.getElementById(id);
-  const stu = new URL("../", location.href).href;
+  const $ = id => document.getElementById(id), { Store } = window.Game;
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const abs = h => new URL(h, location.href).href, stu = abs("../");
   $("stuUrl").textContent = stu;
-  $("copyU").onclick = async () => { try { await navigator.clipboard.writeText(stu); $("copyU").textContent = "✅ 복사됨"; } catch (e) { prompt("주소를 복사하세요", stu); } };
-  // 📋 오늘 상황: 지금 열린 방 · 오늘 기록 · 보관함 · 마지막 백업
-  const { Store } = window.Game;
-  const ago = t => { const m = Math.floor((Date.now() - t) / 60000); return m < 1 ? "방금" : m < 60 ? m + "분 전" : Math.floor(m / 60) + "시간 전"; };
-  function paintToday() {
-    let r = {}; try { r = JSON.parse(localStorage.getItem("edu:rooms") || "{}"); } catch (e) {}
-    const open = [["race", "🏁 레이싱", "class.html"], ["raid", "🐉 레이드", "raid-tv.html"], ["town", "🏡 마을", "../play/village.html"]].filter(([k]) => r[k] && r[k].code && Date.now() - (r[k].at || 0) < 60000);
-    const R = Store.load("class:results", null), td = new Date().toDateString(), races = R && R.day === td ? R.races || [] : [];
-    const kids = new Set(), cnt = { race: 0, raid: 0, town: 0, dungeon: 0, solo: 0 }; let n = 0;
-    races.forEach(x => { cnt[x.solo ? "solo" : x.raid ? "raid" : x.town ? "town" : x.dungeon ? "dungeon" : "race"]++; (x.rows || []).forEach(w => { kids.add(w.pid); n += +w.n || 0; }); });
-    const V = Store.load("class:vault", {}) || {}, nV = Object.values(V).filter(v => v && v.meta).length;
-    const BK = window.Game.Backup, last = BK ? BK.lastAt() : 0, auto = BK && BK.state === "on";
-    const games = [["race", "🏁"], ["solo", "🏃"], ["raid", "🐉"], ["town", "🏡"], ["dungeon", "⚔️"]].filter(([k]) => cnt[k]).map(([k, e]) => e + cnt[k]).join(" ");
-    $("today").innerHTML = `<div class="tcell"><small>지금 열린 방</small><b>${open.length ? open.map(([k, l, h]) => `<a href="${h}">${l} ${r[k].code}</a>`).join(" · ") : "없어요"}</b></div>
-      <div class="tcell"><small>오늘 참여</small><b>${kids.size ? `${kids.size}명 · 문제 ${n}개` : "아직 없어요"}</b>${games ? `<small>${games} <a href="report.html?p=1">결과 →</a></small>` : ""}</div>
-      <div class="tcell"><small>학급 보관함</small><b>별명 ${nV}개</b></div>
-      <div class="tcell"><small>마지막 백업</small><b>${last ? (d => d < 1 ? "오늘 " + ago(last) : d + "일 전")(Math.floor((Date.now() - last) / 864e5)) : "안 했어요"}</b><small>${auto ? "📁 자동 백업 켜짐" : `<a href="vault.html">${last ? "백업·자동 백업 →" : "지금 백업하기 →"}</a>`}</small></div>`;
+  $("copyU").onclick = async () => { try { await navigator.clipboard.writeText(stu); $("copyU").textContent = "✅ 복사됨"; setTimeout(() => $("copyU").textContent = "📋 복사", 2000); } catch (e) { prompt("주소를 복사하세요", stu); } };
+
+  const ROOMS = { race: ["🏁 레이싱", "class.html", "racer"], raid: ["🐉 보스 레이드", "raid-tv.html", "raid"], town: ["🏡 배움 마을", "../play/village.html", "town"] };
+  function liveRooms() { let r = {}; try { r = JSON.parse(localStorage.getItem("edu:rooms") || "{}"); } catch (e) {}
+    return Object.keys(ROOMS).filter(k => r[k] && r[k].code && Date.now() - (r[k].at || 0) < 60000).map(k => ({ k, code: String(r[k].code), n: r[k].n })); }
+
+  // 수업 화면은 '이름 붙은 새 탭'에서 엶 → 본부는 그대로 남고, 다시 누르면 새로 여는 대신 그 탭으로 감 (방이 끊기지 않게)
+  let say = "";
+  function openTV(k) {
+    const url = abs(ROOMS[k][1]), isLive = liveRooms().some(r => r.k === k), w = window.open("", "baeum-" + k);
+    if (!w) { if (!isLive) location.href = url; else { say = k; paintLive(); } return; }
+    let at = ""; try { at = w.location.href; } catch (e) {}
+    const blank = !at || at === "about:blank";
+    if (blank && isLive) { w.close(); say = k; paintLive(); return; }   // 본부를 거치지 않고 연 방: 그 탭을 찾아가게 안내
+    if (blank || new URL(at).pathname !== new URL(url).pathname) w.location.href = url;
+    say = ""; w.focus();
   }
-  paintToday(); setInterval(paintToday, 15000);
-  addEventListener("storage", e => { if (["edu:rooms", "class:results", "class:vault", "class:backupAt", "class:autoBackup"].includes(e.key)) paintToday(); });
+  document.querySelectorAll(".go a").forEach(a => a.onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); openTV(a.dataset.k); });
+
+  let qrAsk = false;
+  function qr(text) {   // QR 도구는 방이 열렸을 때만 불러옴
+    if (!window.qrcode) { if (!qrAsk) { qrAsk = true; const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"; s.onload = () => { lastLive = ""; paintLive(); }; document.head.appendChild(s); } return ""; }
+    try { const q = window.qrcode(0, "M"); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 4, margin: 1, scalable: true }); } catch (e) { return ""; }
+  }
+  let lastLive = "";
+  function paintLive() {
+    const L = liveRooms(), key = JSON.stringify(L) + say; if (key === lastLive) return; lastLive = key;
+    $("live").hidden = !L.length; $("goBox").classList.toggle("small", !!L.length); $("goT").textContent = L.length ? "➕ 다른 활동도 열기" : "🚦 수업 열기";
+    document.querySelectorAll(".go a").forEach(a => a.hidden = false);
+    $("live").innerHTML = L.map(({ k, code, n }) => { const q = qr(abs(`../?room=${code}&go=${ROOMS[k][2]}`));
+      return `<div class="live"><div class="in"><div class="nm">지금 열린 방 · ${ROOMS[k][0]}</div><div class="cd">${esc(code)}</div>${n != null ? `<div>👥 들어온 학생 ${+n || 0}명</div>` : ""}
+        <button data-tv="${k}">🖥️ TV 화면으로 가기</button>${say === k ? `<div class="say">이 방은 다른 탭이나 창에 열려 있어요. 브라우저 위쪽 탭에서 찾아 눌러 주세요.</div>` : ""}</div>${q ? `<div class="qr">${q}</div>` : ""}</div>`; }).join("");
+    document.querySelectorAll("[data-tv]").forEach(b => b.onclick = () => openTV(b.dataset.tv));
+  }
+  function paintToday() {
+    const G = window.Game, R = Store.load("class:results", null), on = R && R.day === new Date().toDateString() && (R.races || []).length;
+    const S = on ? G.summarizeDay(R, true) : null, ks = S ? Object.values(S.kids).filter(k => k.n > 0) : [];
+    if (!ks.length) $("today").innerHTML = `<p class="muted" style="margin:0">아직 오늘 기록이 없어요. 방을 열고 수업하면 여기에 보여요.</p>`;
+    else { const qs = G.topWrong(S.qs, 3), hp = G.helpKids(S.kids);
+      $("today").innerHTML = `<div class="tl"><span>👥 참여</span><span>${ks.length}명 · 문제 ${ks.reduce((a, k) => a + k.n, 0).toLocaleString()}개</span></div>
+        <div class="tl"><span>❗ 많이 틀린 문제</span><span>${qs.length ? qs.map(q => `${esc(q.q)} <span class="hot">${Math.round(q.wrong / q.n * 100)}% 틀림</span>`).join("<br>") : "없어요 👏"}</span></div>
+        <div class="tl"><span>🙋 도움이 필요한 학생</span><span>${hp.length ? hp.slice(0, 5).map(k => esc(k.name)).join(", ") + (hp.length > 5 ? ` 외 ${hp.length - 5}명` : "") : "없어요 👏"}</span></div>
+        <p style="margin:8px 0 0"><a href="report.html?p=1">결과판에서 자세히 보기 →</a></p>`; }
+    const BK = G.Backup, st = BK ? BK.stats() : { sets: 0, nicks: 0 }, last = BK ? BK.lastAt() : 0, d = Math.floor((Date.now() - last) / 864e5);
+    $("lSets").textContent = st.sets ? st.sets + "개" : "아직 없어요";
+    $("lBk").textContent = BK && BK.state === "on" ? "📁 자동 백업 켜짐" : !last ? "백업 전" : d < 1 ? "백업 오늘" : `백업 ${d}일 전`;
+  }
+  const paint = () => { paintLive(); paintToday(); };
+  paint(); setInterval(paintLive, 3000); setInterval(paintToday, 15000);
+  addEventListener("storage", e => { if (e.key === "edu:rooms") paintLive(); else if (["class:results", "class:vault", "class:backupAt", "class:autoBackup", "edu:sets"].includes(e.key)) paintToday(); });
   if (window.Game.Backup) window.Game.Backup.on(paintToday);
+  window.__hq = { openTV, liveRooms, paint };
 })();
 </script>
 </body>

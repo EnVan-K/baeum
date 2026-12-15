@@ -120,8 +120,8 @@ let race = null;          // { rn, list, ids, at, ended, res: Map }
 let rn = 0, tab = "run", tv = false;
 
 // 마을(배움 마을 TV)이 "지금 열린 레이싱·레이드 방"을 알 수 있게 같은 브라우저 저장 공간에 적어 둠 (20초마다 살아 있다고 표시)
-function markRoom(k, code) { try { const r = JSON.parse(localStorage.getItem("edu:rooms") || "{}"); if (code) r[k] = { code, at: Date.now() }; else delete r[k]; localStorage.setItem("edu:rooms", JSON.stringify(r)); } catch (e) {} }
-setInterval(() => { if (room.phase === "open" && room.code) markRoom("race", room.code); }, 20000);
+function markRoom(k, code) { try { const r = JSON.parse(localStorage.getItem("edu:rooms") || "{}"); if (code) r[k] = { code, at: Date.now(), n: kids.size }; else delete r[k]; localStorage.setItem("edu:rooms", JSON.stringify(r)); } catch (e) {} }
+setInterval(() => { if (room.phase === "open" && room.code) markRoom("race", room.code); }, 5000);
 addEventListener("pagehide", () => markRoom("race", null));
 async function openRoom(tries = 0) {
   window.KeepAwake && KeepAwake.on();

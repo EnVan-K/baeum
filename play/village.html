@@ -985,8 +985,8 @@ const castAll = (d, except) => conns.forEach(k => { if (k.id !== except) send(k.
 const homeOf = pid => homes[pid] ? { pid, plot: homes[pid].plot, name: homes[pid].name, emoji: homes[pid].emoji, look: homes[pid].look } : null;
 const onlineList = () => [...conns.values()].filter(k => !k.dg).map(k => ({ idx: k.idx, pid: k.pid, name: k.name, emoji: k.emoji, ani: k.ani, plot: homes[k.pid] ? homes[k.pid].plot : -1, x: k.x, z: k.z, h: k.h }));
 // 🏫 선생님 본부의 '지금 열린 방'에 보이도록 마을 방도 적어 둠 (레이싱·레이드와 같은 방식)
-function markTown(code) { try { const r = JSON.parse(localStorage.getItem("edu:rooms") || "{}"); if (code) r.town = { code, at: Date.now() }; else delete r.town; localStorage.setItem("edu:rooms", JSON.stringify(r)); } catch (e) {} }
-if (TV) { setInterval(() => { if (room.phase === "open" && room.code) markTown(room.code); }, 20000); addEventListener("pagehide", () => markTown(null)); }
+function markTown(code) { try { const r = JSON.parse(localStorage.getItem("edu:rooms") || "{}"); if (code) r.town = { code, at: Date.now(), n: conns.size }; else delete r.town; localStorage.setItem("edu:rooms", JSON.stringify(r)); } catch (e) {} }
+if (TV) { setInterval(() => { if (room.phase === "open" && room.code) markTown(room.code); }, 5000); addEventListener("pagehide", () => markTown(null)); }
 function readDoors() {   // 같은 브라우저에서 연 레이싱·레이드 방 (레이싱 수업 · 레이드 TV가 적어 둠)
   let r = {}; try { r = JSON.parse(localStorage.getItem("edu:rooms") || "{}"); } catch (e) {}
   const fresh = o => o && o.code && Date.now() - (o.at || 0) < 60000 ? o.code : null;
