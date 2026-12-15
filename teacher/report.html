@@ -3,20 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>통합 결과판 · 선생님 본부</title>
+<title>결과판 · 선생님 본부</title>
 <link rel="stylesheet" href="../shared/common.css">
+<link rel="stylesheet" href="../shared/teacher.css">
 <style>
-  body { margin: 0; }
-  .wrap { max-width: 1280px; }
-  h1 { margin: 6px 0 2px; font-size: 1.6rem; }
-  h2 { font-size: 1.08rem; margin: 0 0 10px; }
-  .bar2 { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 12px 0; }
-  .chip { border: 2px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 99px; padding: 6px 14px; font: inherit; font-weight: 800; cursor: pointer; }
-  .chip.on { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-bottom: 14px; }
-  .tile { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
-  .tile b { display: block; font-size: 1.5rem; } .tile small { color: var(--muted); font-weight: 700; }
-  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .wrap { max-width: 1040px; }
+  .top3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; align-items: stretch; }
+  .top3 .panel { display: flex; flex-direction: column; } .top3 h2 { margin-bottom: 6px; }
+  .big { font-size: 2.2rem; font-weight: 900; line-height: 1.15; } .big small { font-size: 1rem; color: var(--muted); }
+  .sub { color: var(--muted); font-size: .88rem; }
+  .qrow { padding: 7px 0; border-top: 1px solid var(--line); font-weight: 700; font-size: .93rem; line-height: 1.4; } .qrow:first-of-type { border-top: 0; padding-top: 0; }
+  .qrow small { display: block; color: var(--muted); font-weight: 600; }
+  .who { display: flex; justify-content: space-between; gap: 8px; width: 100%; font: inherit; font-weight: 700; color: inherit; text-align: left; background: var(--soft); border: 0; border-radius: 10px; padding: 9px 12px; margin-bottom: 6px; cursor: pointer; } .who:hover { outline: 2px solid var(--accent); }
+  .steps { display: flex; flex-wrap: wrap; gap: 6px; } .steps span { background: var(--soft); border-radius: 99px; padding: 4px 12px; font-weight: 700; font-size: .88rem; }
   .sb { display: grid; grid-template-columns: minmax(70px, 150px) 1fr auto; gap: 8px; align-items: center; margin: 5px 0; font-weight: 800; font-size: .9rem; }
   .sb .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sb .tr { height: 14px; background: var(--line); border-radius: 99px; overflow: hidden; }
@@ -29,23 +28,22 @@
   th[data-sort] { cursor: pointer; } th[data-sort]:hover { text-decoration: underline; }
   td.num, th.num { text-align: right; white-space: nowrap; }
   .scroll { max-height: 62vh; overflow: auto; border: 1px solid var(--line); border-radius: 12px; }
-  .pct { font-weight: 800; } .hot { color: var(--bad); }
-  tr.kid { cursor: pointer; } tr.kid:hover td { background: var(--soft); } tr.kid.sel td { background: #fff6d6; }
+  tr.kid { cursor: pointer; } tr.kid:hover td { background: var(--soft); } tr.kid.sel td { background: var(--pick); }
   .dots { display: inline-flex; gap: 3px; } .dots i { width: 11px; height: 11px; border-radius: 50%; background: var(--line); display: inline-block; } .dots i.on { background: #3fc46a; }
   .gm { white-space: nowrap; font-size: .82rem; }
   .star { display: flex; flex-wrap: wrap; gap: 6px; }
-  .star span { background: #fff6d6; border: 1px solid #ffd23f; border-radius: 99px; padding: 4px 10px; font-weight: 800; font-size: .86rem; }
-  .detail { background: var(--panel); border: 2px solid #ffd23f; border-radius: 16px; padding: 14px; margin-bottom: 14px; }
+  .star span { background: var(--pick); border: 1px solid #ffd23f; border-radius: 99px; padding: 4px 10px; font-weight: 800; font-size: .86rem; }
+  .detail { background: var(--panel); border: 2px solid #ffd23f; border-radius: 16px; padding: 14px 16px; margin-bottom: 12px; } .detail .two > div { min-width: 0; }
   .empty { text-align: center; padding: 40px 10px; color: var(--muted); }
-  .note { background: #fff6dc; color: #6b5200; border-radius: 12px; padding: 8px 10px; font-size: .84rem; }
   .x { float: right; }
   tr.kid td:first-child { min-width: 120px; } .scroll td:first-child { min-width: 140px; }
-  @media (max-width: 900px) { .two { grid-template-columns: 1fr; } .hide-s { display: none; } .scroll table { min-width: 480px; } }
+  @media (max-width: 760px) { .top3 { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 900px) { .two { grid-template-columns: 1fr; } .hide-s { display: none; } .scroll table { min-width: 480px; } .detail .scroll table { min-width: 0; } .detail .scroll td:first-child { min-width: 110px; } .sb { grid-template-columns: minmax(56px, 90px) 1fr auto; } }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>📈 통합 결과판 <span class="muted" style="font-size:1rem;font-weight:700">네 게임(레이싱·레이드·마을·던전)의 학급 기록을 날짜를 넘어 모아 봐요</span></h1>
+  <h1>📈 결과판</h1>
   <div class="bar2" id="period"></div>
   <div id="view"></div>
 </div>
@@ -102,14 +100,17 @@ const gamesTxt = g => GAMES.filter(([id]) => g[id]).map(([id, e]) => `${e}${g[id
 const bars = (obj, minN) => Object.entries(obj).filter(([, [n]]) => n >= (minN || 1)).sort((a, b) => a[1][1] / a[1][0] - b[1][1] / b[1][0])
   .map(([s, [n, ok]]) => `<div class="sb"><span class="nm" title="${esc(s)}">${esc(s)}</span><span class="tr"><i class="${pct(ok, n) < 60 ? "low" : ""}" style="width:${pct(ok, n)}%"></i></span><small>${pct(ok, n)}% · ${ok}/${n}</small></div>`).join("");
 
+// 펼친 칸은 다시 그려도(기간 바꾸기·정렬·새 결과) 그대로
+const openF = new Set();
+const fold = (id, title, sub, body) => `<details class="fold" data-fold="${id}" ${openF.has(id) ? "open" : ""}><summary>${title} <small>${sub}</small></summary><div class="in">${body}</div></details>`;
 let ALL = [], M = null;
 function render() {
   ALL = allDays(); const days = pick(ALL); M = merge(days);
   $("period").innerHTML = [[1, "오늘"], [7, "최근 7일"], [30, "최근 30일"], [0, "전체"]].map(([v, l]) => `<button class="chip ${period === v ? "on" : ""}" data-p="${v}">${l}</button>`).join("") +
-    `<span style="flex:1"></span><button class="btn" id="xlsx" ${days.length ? "" : "disabled"}>📥 엑셀로 한 번에 저장</button><button class="btn" id="clrH" ${ALL.some(d => !d.today) ? "" : "disabled"}>🧹 지난 기록 지우기</button>`;
+    `<span style="flex:1"></span><button class="btn" id="xlsx" ${days.length ? "" : "disabled"}>📥 엑셀로 저장</button>`;
   const ks = Object.values(M.kids).filter(k => k.n > 0);
   if (!days.length || !ks.length) {
-    $("view").innerHTML = `<div class="panel empty"><div style="font-size:3rem">📭</div><b>${ALL.length ? "이 기간에는 기록이 없어요" : "아직 모인 기록이 없어요"}</b><p>레이싱 수업·보스 레이드 TV·배움 마을 TV로 수업하면 결과가 날마다 여기에 쌓여요.<br>(학생이 혼자 집에서 한 것은 들어오지 않아요 — 선생님이 연 방의 기록만 모여요)</p></div>`;
+    $("view").innerHTML = `<div class="panel empty"><div style="font-size:3rem">📭</div><b>${ALL.length ? "이 기간에는 기록이 없어요" : "아직 모인 기록이 없어요"}</b><p>방을 열고 수업하면 결과가 날마다 여기에 쌓여요.</p></div>${manage()}`;
     bind(); return;
   }
   const totN = ks.reduce((s, k) => s + k.n, 0), totR = ks.reduce((s, k) => s + k.right, 0);
@@ -122,32 +123,34 @@ function render() {
   const steady = ks.filter(k => lessonDays7 >= 2 && n7(k) >= Math.max(2, lessonDays7 - 1)).sort((a, b) => n7(b) - n7(a));
   const qs = Object.values(M.qs).filter(q => q.n > 0 && q.wrong > 0).sort((a, b) => b.wrong / b.n - a.wrong / a.n || b.wrong - a.wrong).slice(0, 60);
   const k0 = sel && M.kids[sel];
+  const hard = window.Game.topWrong(M.qs, 3), help = window.Game.helpKids(M.kids);
+  const played = GAMES.filter(([g]) => M.games[g]).map(([g, e, l]) => `<span>${e} ${l} ${M.games[g]}${g === "race" || g === "raid" ? "판" : "번"}${g === "raid" && M.wins ? ` · 승리 ${M.wins}` : ""}</span>`).join("");
   $("view").innerHTML = `
-    <div class="tiles">
-      <div class="tile"><small>수업한 날</small><b>${M.days}일</b><small>${dlabel(days[0].t)}${days.length > 1 ? " ~ " + dlabel(days[days.length - 1].t) : ""}</small></div>
-      <div class="tile"><small>참여한 별명</small><b>${ks.length}명</b></div>
-      <div class="tile"><small>푼 문제</small><b>${totN.toLocaleString()}</b></div>
-      <div class="tile"><small>학급 정답률</small><b>${pct(totR, totN)}%</b></div>
-      ${GAMES.filter(([g]) => M.games[g]).map(([g, e, l]) => `<div class="tile"><small>${e} ${l}</small><b>${M.games[g]}${g === "race" || g === "raid" ? "판" : "번"}</b>${g === "raid" && M.wins ? `<small>🎉 승리 ${M.wins}번</small>` : ""}</div>`).join("")}
+    <div class="top3">
+      <div class="panel"><h2>👥 참여</h2><div class="big">${ks.length}<small>명</small></div><div class="sub">문제 ${totN.toLocaleString()}개 · 정답률 ${pct(totR, totN)}%<br>${M.days > 1 ? `${M.days}일 수업 · ${dlabel(days[0].t)} ~ ${dlabel(days[days.length - 1].t)}` : dlabel(days[0].t)}</div></div>
+      <div class="panel"><h2>❗ 많이 틀린 문제</h2>${hard.map(q => `<div class="qrow">${esc(q.q)} <span class="hot">${pct(q.wrong, q.n)}%</span><small>정답 ${esc(q.a)} · ${q.n}번 중 ${q.wrong}번 틀림</small></div>`).join("") || `<p class="muted" style="margin:0">틀린 문제가 없어요 👏</p>`}</div>
+      <div class="panel"><h2>🙋 도움이 필요한 학생</h2>${help.slice(0, 5).map(k => `<button class="who" data-who="${esc(k.pid)}"><span>${esc(k.name)}</span><span class="hot">${pct(k.right, k.n)}%</span></button>`).join("") || `<p class="muted" style="margin:0">모두 잘하고 있어요 👏</p>`}<div class="sub" style="margin-top:auto">${help.length > 5 ? `외 ${help.length - 5}명 · ` : ""}${help.length ? "이름을 누르면 틀린 문제가 나와요" : "정답률 60% 아래인 학생이 없어요"}</div></div>
     </div>
     ${k0 ? kidDetail(k0) : ""}
-    <div class="two">
-      <div class="panel"><h2>📚 과목·문제 세트별 정답률 <small class="muted">(낮은 것부터)</small></h2>${bars(M.subj) || `<p class="muted">아직 없어요</p>`}
-        <p class="muted" style="font-size:.8rem;margin:8px 0 0">기본 문제는 과목으로, 선생님 문제 세트는 세트 이름으로 묶었어요.</p></div>
-      <div class="panel"><h2>🌟 최근 7일 꾸준히 한 학생</h2>
-        ${lessonDays7 < 2 ? `<p class="muted">최근 7일에 수업한 날이 ${lessonDays7}일이라 아직 셀 수 없어요. 수업이 이틀 넘게 쌓이면 보여요.</p>` :
-          steady.length ? `<div class="star">${steady.map(k => `<span>${esc(k.name)} · ${n7(k)}/${lessonDays7}일</span>`).join("")}</div>` : `<p class="muted">수업한 ${lessonDays7}일 가운데 거의 매번 참여한 학생이 아직 없어요.</p>`}
-        <p class="muted" style="font-size:.8rem;margin:8px 0 0">최근 7일 가운데 수업한 날이 ${lessonDays7}일 · 그중 거의 매번(하루 빼고 모두) 참여한 학생이에요.</p></div>
-    </div>
-    <div class="panel" style="margin-bottom:14px"><h2>🙋 학생별 <small class="muted">— 줄을 누르면 그 학생이 많이 틀린 문제를 볼 수 있어요 · 머리글을 누르면 정렬</small></h2>
+    ${fold("kids", "🙋 학생 모두 보기", `${ks.length}명`, `<p class="hint" style="margin:0 0 8px">줄을 누르면 그 학생이 틀린 문제가, 머리글을 누르면 정렬이 돼요.</p>
       <div class="scroll"><table><tr><th data-sort="name">별명</th><th data-sort="days" class="num">참여한 날</th><th class="hide-s">게임</th><th data-sort="n" class="num">맞힘/문제</th><th data-sort="pct" class="num">정답률 ${sortK === "pct" ? "▼" : sortK === "low" ? "▲" : ""}</th><th class="hide-s">약한 과목</th><th>최근 7일</th></tr>
       ${ks.map(k => `<tr class="kid ${sel === k.pid ? "sel" : ""}" data-k="${esc(k.pid)}"><td><b>${esc(k.name)}</b>${k.grade ? ` <small class="muted">${k.grade}학년</small>` : ""}</td><td class="num">${k.dayset.size}</td><td class="gm hide-s">${gamesTxt(k.g)}</td><td class="num">${k.right}/${k.n}</td><td class="num"><span class="pct ${pct(k.right, k.n) < 60 ? "hot" : ""}">${pct(k.right, k.n)}%</span></td><td class="hide-s">${esc(weakest(k))}</td><td>${dots(k)}</td></tr>`).join("")}
-      </table></div></div>
-    <div class="panel" style="margin-bottom:14px"><h2>❗ 학급이 많이 틀린 문제 <small class="muted">(오답률 높은 순 · 최대 60개)</small></h2>
-      ${qs.length ? `<div class="scroll"><table><tr><th>문제</th><th class="hide-s">과목·세트</th><th>정답</th><th class="hide-s">많이 고른 틀린 답</th><th class="num">푼 수</th><th class="num">오답률</th></tr>
-      ${qs.map(q => `<tr><td>${esc(q.q)}</td><td class="hide-s muted">${esc(q.grp)}</td><td>${esc(q.a)}</td><td class="hide-s muted">${esc(topW(q))}</td><td class="num">${q.n}</td><td class="num"><span class="pct ${pct(q.wrong, q.n) >= 40 ? "hot" : ""}">${pct(q.wrong, q.n)}%</span></td></tr>`).join("")}</table></div>` : `<p class="muted">틀린 문제가 없어요 👏</p>`}</div>
-    <p class="note">🔒 실명 없이 <b>별명</b>으로만 모아요. 기록은 <b>이 컴퓨터(이 브라우저)에만</b> 남아요 — 학급 보관함 자리를 지키려고 최대 120일(30명 반이면 대략 두 달)까지, 넘으면 오래된 날부터 지워져요. 오래 두고 볼 기록은 「엑셀로 한 번에 저장」해 두세요. 지난날은 줄여서 보관해서 학생마다 많이 틀린 문제는 하루 8개까지 남아요.</p>`;
+      </table></div>`)}
+    ${fold("qs", "❗ 틀린 문제 모두 보기", `${qs.length}개`, qs.length ? `<div class="scroll"><table><tr><th>문제</th><th class="hide-s">과목·세트</th><th>정답</th><th class="hide-s">많이 고른 틀린 답</th><th class="num">푼 수</th><th class="num">오답률</th></tr>
+      ${qs.map(q => `<tr><td>${esc(q.q)}</td><td class="hide-s muted">${esc(q.grp)}</td><td>${esc(q.a)}</td><td class="hide-s muted">${esc(topW(q))}</td><td class="num">${q.n}</td><td class="num"><span class="pct ${pct(q.wrong, q.n) >= 40 ? "hot" : ""}">${pct(q.wrong, q.n)}%</span></td></tr>`).join("")}</table></div>` : `<p class="muted">틀린 문제가 없어요 👏</p>`)}
+    ${fold("subj", "📚 과목·문제 세트별 정답률", "낮은 것부터", bars(M.subj) || `<p class="muted">아직 없어요</p>`)}
+    ${fold("steady", "🌟 꾸준히 한 학생과 활동 횟수", lessonDays7 < 2 ? "" : `${steady.length}명`, `<b>최근 7일 꾸준히</b>
+      ${lessonDays7 < 2 ? `<p class="muted">수업이 이틀 넘게 쌓이면 보여요.</p>` : steady.length ? `<div class="star" style="margin:6px 0 4px">${steady.map(k => `<span>${esc(k.name)} · ${n7(k)}/${lessonDays7}일</span>`).join("")}</div><p class="hint">수업한 ${lessonDays7}일 가운데 하루 빼고 모두 참여한 학생이에요.</p>` : `<p class="muted">거의 매번 참여한 학생이 아직 없어요.</p>`}
+      <b>활동 횟수</b><div class="steps" style="margin-top:6px">${played}</div>`)}
+    ${manage()}`;
   bind();
+}
+function manage() {   // 자주 안 쓰는 것: 안내 · 지우기
+  return fold("info", "❔ 기록 안내와 정리", "", `<ul style="margin:0 0 10px;padding-left:20px;line-height:1.8">
+      <li>선생님이 연 방의 기록만 <b>별명</b>으로 모여요. 집에서 혼자 한 것은 들어오지 않아요.</li>
+      <li>기록은 <b>이 컴퓨터(브라우저)</b>에만, 최대 120일까지 남고 넘으면 오래된 날부터 지워져요. 오래 둘 기록은 「📥 엑셀로 저장」해 두세요.</li>
+      <li>지난날은 줄여서 보관해서, 학생마다 많이 틀린 문제는 하루 8개까지 남아요.</li></ul>
+    <button class="btn" id="clrH" ${ALL.some(d => !d.today) ? "" : "disabled"}>🧹 지난 기록 지우기</button>`);
 }
 function kidDetail(k) {
   const wr = Object.values(k.wr).sort((a, b) => b[2] - a[2]).slice(0, 30);
@@ -157,11 +160,13 @@ function kidDetail(k) {
 }
 function bind() {
   document.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { period = +b.dataset.p; Store.save("report:period", period); render(); });
-  document.querySelectorAll("tr.kid").forEach(r => r.onclick = () => { sel = sel === r.dataset.k ? null : r.dataset.k; render(); if (sel) scrollTo({ top: 0, behavior: "smooth" }); });
+  document.querySelectorAll("[data-fold]").forEach(d => d.ontoggle = () => { d.open ? openF.add(d.dataset.fold) : openF.delete(d.dataset.fold); });
+  document.querySelectorAll("[data-who]").forEach(b => b.onclick = () => { sel = b.dataset.who; render(); const d = document.querySelector(".detail"); if (d) d.scrollIntoView({ block: "start", behavior: "smooth" }); });
+  document.querySelectorAll("tr.kid").forEach(r => r.onclick = () => { sel = sel === r.dataset.k ? null : r.dataset.k; render(); const d = sel && document.querySelector(".detail"); if (d) d.scrollIntoView({ block: "start", behavior: "smooth" }); });
   document.querySelectorAll("th[data-sort]").forEach(h => h.onclick = () => { const k = h.dataset.sort; sortK = k === "pct" && sortK === "pct" ? "low" : k; Store.save("report:sort", sortK); render(); });
   const c = $("closeK"); if (c) c.onclick = () => { sel = null; render(); };
   const x = $("xlsx"); if (x) x.onclick = saveXlsx;
-  const h = $("clrH"); if (h) h.onclick = () => { if (!confirm("지난날 기록(오늘 것 빼고)을 모두 지울까요? 되돌릴 수 없어요.\n먼저 「엑셀로 한 번에 저장」을 해 두면 좋아요.")) return; Store.clear("class:history"); render(); };
+  const h = $("clrH"); if (h) h.onclick = () => { if (!confirm("지난날 기록(오늘 것 빼고)을 모두 지울까요? 되돌릴 수 없어요.\n먼저 「📥 엑셀로 저장」을 해 두면 좋아요.")) return; Store.clear("class:history"); render(); };
 }
 addEventListener("storage", e => { if (e.key === "class:results" || e.key === "class:history") render(); });
 

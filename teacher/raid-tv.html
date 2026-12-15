@@ -60,6 +60,8 @@
   .card { background: rgba(255,255,255,.97); color: #1f2430; border-radius: 20px; padding: 16px 20px 18px; width: min(1120px, 100%); max-height: calc(100vh - 32px); overflow: auto; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
   .card a { color: #2f6fdf; text-decoration: none; font-weight: 700; font-size: .9rem; }
   .card h1 { margin: 4px 0 2px; font-size: 1.6rem; } .card h1 small { font-size: .95rem; color: #6b7280; font-weight: 700; }
+  .fold { border-top: 1px solid #e5e1d6; margin-top: 14px; } .fold > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; padding: 12px 0 4px; font-weight: 800; font-size: .92rem; } .fold > summary::-webkit-details-marker { display: none; }
+  .fold > summary::after { content: "▾"; margin-left: auto; color: #6b7280; } .fold[open] > summary::after { transform: rotate(180deg); } .fold > summary small { color: #6b7280; font-weight: 700; }
   .cols { display: grid; grid-template-columns: 1fr 1.1fr; gap: 18px; margin-top: 10px; align-items: start; }
   .lab { font-weight: 800; margin: 12px 0 6px; font-size: .92rem; } .lab:first-child { margin-top: 0; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -807,44 +809,45 @@ function againRaid() {
 // ───────────────── 화면(준비 · 결과) ─────────────────
 function joinURL() { return new URL("../?room=" + room.code + "&go=raid", location.href).href; }   // QR → 학생 포트폴리오(별명) → 레이드 방
 function qrSVG(text) { try { const q = qrcode(0, "M"); q.addData(text); q.make(); return q.createSvgTag(6, 2); } catch (e) { return ""; } }
+let moreOpen = false;
 function setupHTML() {
   const R = rules();
   const left = `<div>
     <div class="lab">📚 문제</div>
     <select id="cSet"><option value="none">📘 기본 문제 (수학·과학·사회 섞어서)</option>${SETS.map(s => `<option value="${esc(s.id)}" ${cfg.set === s.id ? "selected" : ""}>📚 ${esc(s.title)} · ${s.qs.filter(validQ).length}문제</option>`).join("")}</select>
-    <div class="muted">세트는 <a href="sets.html" target="_blank">📚 선생님 문제 세트</a>에서 만들어요. 학생마다 <b>자기 복습 노트</b>에 맞춰 문제가 나와요.</div>
-    <div class="lab">🎒 학년 <small class="muted">(보기 수·글자 크기·읽는 시간)</small></div>
+    <div class="muted"><a href="sets.html" target="_blank">📚 우리 반 문제 만들기</a></div>
+    <div class="lab">🎒 학년</div>
     <div class="chips" id="cGrade">${[1, 2, 3, 4, 5, 6].map(g => `<button class="chip ${+cfg.grade === g ? "on" : ""}" data-v="${g}">${g}학년</button>`).join("")}</div>
     <div class="lab">🎮 문제 방식</div>
     <div class="chips" id="cPlay">${Object.entries(PLAYS).map(([id, [i, n]]) => `<button class="chip ${R.play === id ? "on" : ""}" data-v="${id}" ${playOK(id) ? "" : "disabled"}>${i} ${n}</button>`).join("")}</div>
     <div class="muted">${PLAYS[R.play][2]}${!playOK("blank") ? " · 이 문제에는 빈칸 문항이 없어요" : ""}</div>
-    ${R.play === "pop" ? `<div class="lab">🔢 보기 수</div>
-    <div class="chips" id="cK">${["auto", "2", "3", "4", "5"].map(v => `<button class="chip ${cfg.k === v ? "on" : ""}" data-v="${v}">${v === "auto" ? "학년에 맞게" : v + "지선다"}</button>`).join("")}</div>
-    <div class="lab">🔄 '옳지 않은 것은?' 문제</div>
-    <div class="chips" id="cNeg">${[["auto", "3학년부터 자동"], ["on", "켜기"], ["off", "끄기"]].map(([v, n]) => `<button class="chip ${cfg.neg === v ? "on" : ""}" data-v="${v}">${n}</button>`).join("")}</div>` : ""}
     <div class="lab">⏱️ 레이드 시간</div>
     <div class="chips" id="cMin">${[3, 5, 10].map(v => `<button class="chip ${+cfg.min === v ? "on" : ""}" data-v="${v}">${v}분</button>`).join("")}</div>
-    <div class="muted">큰 공격 ${Math.max(2, Math.round(cfg.min * 60 / 100))}번 · 보스 체력은 들어온 학생 수에 맞춰 정해져요. 시간이 다 되면 보스가 도망가요 (우리 반은 지지 않아요).</div>
+    <div class="muted">시간이 다 되면 보스가 도망가요 (우리 반은 지지 않아요).</div>
+    ${R.play === "pop" ? `<details class="fold" id="more" ${moreOpen ? "open" : ""}><summary>⚙️ 자세한 설정 <small>보기 수 ${cfg.k === "auto" ? "학년에 맞게" : cfg.k + "개"}</small></summary><div class="lab">🔢 보기 수</div>
+    <div class="chips" id="cK">${["auto", "2", "3", "4", "5"].map(v => `<button class="chip ${cfg.k === v ? "on" : ""}" data-v="${v}">${v === "auto" ? "학년에 맞게" : v + "지선다"}</button>`).join("")}</div>
+    <div class="lab">🔄 '옳지 않은 것은?' 문제</div>
+    <div class="chips" id="cNeg">${[["auto", "3학년부터 자동"], ["on", "켜기"], ["off", "끄기"]].map(([v, n]) => `<button class="chip ${cfg.neg === v ? "on" : ""}" data-v="${v}">${n}</button>`).join("")}</div></details>` : ""}
   </div>`;
   let right;
   if (room.phase !== "open") right = `<div class="roomBox" style="text-align:center">
     <p style="font-weight:800;margin:4px 0 10px">설정을 고른 뒤 레이드 방을 열어요</p>
     <button class="btn primary big" id="open" ${room.phase === "connecting" ? "disabled" : ""} style="width:100%">${room.phase === "connecting" ? "📡 여는 중…" : "🚪 레이드 방 열기"}</button>
     ${room.err ? `<div class="err">⚠️ ${esc(room.err)}</div>` : ""}
-    <ol style="text-align:left;line-height:1.8;font-size:.9rem;margin:14px 0 0;padding-left:20px">
+    <details class="fold" style="text-align:left"><summary>❔ 이렇게 진행해요</summary><ol style="line-height:1.8;font-size:.9rem;margin:4px 0 0;padding-left:20px">
       <li>방을 열면 <b>QR</b>과 <b>방 번호</b>가 나와요. 이 화면을 TV에 띄워요.</li>
       <li>학생은 QR을 찍거나, 자기 <b>📒 포트폴리오</b>에 방 번호를 적어요 → <b>별명</b>으로 들어와요 (실명 X).</li>
       <li>들어온 학생이 보스 앞에 서요. 모두 들어오면 <b>⚔️ 레이드 시작</b>!</li>
       <li>학생 기기엔 <b>문제 창</b>만 떠요. 맞힐 때마다 TV 속 내 캐릭터가 보스를 공격해요.</li>
-      <li>⚠️ 큰 공격이 오면 <b>모두 정답</b>을 모아 방패를 채워요. 💚 전에 틀린 문제를 맞히면 체력 회복!</li></ol></div>`;
+      <li>⚠️ 큰 공격이 오면 <b>모두 정답</b>을 모아 방패를 채워요. 💚 전에 틀린 문제를 맞히면 체력 회복!</li></ol></details></div>`;
   else { const url = joinURL(), local = location.protocol === "file:" || /^(localhost|127\.|\[::1\])/.test(location.hostname), on = slots.filter(s => s.on);
     right = `<div class="roomBox"><div class="qrw"><div class="qr">${qrSVG(url)}</div><div style="flex:1;min-width:0"><div class="code">레이드 방 번호<b>${room.code}</b></div><div class="url">${esc(url)}</div></div></div>
       ${local ? `<div class="note">⚠️ 지금 주소는 <b>이 컴퓨터에서만</b> 열려요. 같은 컴퓨터의 다른 창에서 방 번호로 시험해 볼 수 있어요.</div>` : ""}
       <div style="font-weight:900;margin-top:10px">👥 들어온 학생 ${on.length}/${MAX}명</div>
       ${on.length ? `<div class="kids">${on.map(s => `<div class="kid"><span class="em">${s.emoji}</span>${esc(s.name)}</div>`).join("")}</div>` : `<p class="muted">학생이 들어오기를 기다리는 중… 들어오면 보스 앞에 캐릭터가 나타나요.</p>`}
       <div class="row"><button class="btn primary big" id="go" ${on.length ? "" : "disabled"}>⚔️ 레이드 시작! (${on.length}명 · ${cfg.min}분)</button><button class="btn" id="close">🚪 방 닫기</button></div></div>`; }
-  return `${window.TeacherNav ? TeacherNav.html("raid") : `<a href="index.html">← 🏫 선생님 본부</a>`}<a href="../play/raid.html?preview=1" target="_blank" class="muted" style="font-size:.88rem">👀 학생 화면 미리 보기</a>
-    <h1>🐉 보스 레이드 <small>우리 반이 함께 문제를 맞혀 보스를 물리쳐요</small></h1>
+  return `${window.TeacherNav ? TeacherNav.html("raid") : `<a href="index.html">← 🏫 선생님 본부</a>`}
+    <h1>🐉 보스 레이드</h1>
     <div class="cols">${left}${right}</div>`;
 }
 function paint() {
@@ -855,6 +858,7 @@ function paint() {
   const card = $("setupCard"), sc = card.scrollTop; card.innerHTML = setupHTML(); card.scrollTop = sc; if (window.TeacherNav) TeacherNav.paintBk();
   const on = (id, f) => { const e = $(id); if (e) e.onclick = f; };
   on("open", () => openRoom()); on("close", closeRoom); on("go", startRaid);
+  const mo = $("more"); if (mo) mo.ontoggle = () => { moreOpen = mo.open; };
   const sel = $("cSet"); if (sel) sel.onchange = () => setCfg("set", sel.value);
   [["cGrade", "grade", Number], ["cPlay", "play", String], ["cK", "k", String], ["cNeg", "neg", String], ["cMin", "min", Number]].forEach(([id, k, T]) => { const e = $(id); if (e) e.onclick = ev => { const b = ev.target.closest("[data-v]"); if (b && !b.disabled) setCfg(k, T(b.dataset.v)); }; });
 }
