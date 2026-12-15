@@ -13,11 +13,12 @@
   .ava { width: 72px; height: 72px; border-radius: 22px; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 2.6rem; box-shadow: 0 6px 18px rgba(47,111,223,.18); flex: none; }
   .hero h1 { margin: 0; font-size: 1.45rem; line-height: 1.25; }
   .hero .sub { color: var(--muted); font-size: .92rem; }
-  .hero .who { flex: 1 1 220px; min-width: 0; }
+  .hero .who { flex: 1 1 0; min-width: 0; }
+  @media (max-width: 480px) { .hero { gap: 10px; } .ava { width: 56px; height: 56px; border-radius: 18px; font-size: 2rem; } .hero h1 { font-size: 1.2rem; } .hero .sub { font-size: .82rem; } .hero .btn { padding: 8px 10px; font-size: .85rem; } }
   .hero .btns { display: flex; gap: 8px; flex-wrap: wrap; }
-  .grid { display: grid; gap: 12px; grid-template-columns: repeat(12, 1fr); }
-  .c12 { grid-column: span 12; } .c7 { grid-column: span 7; } .c5 { grid-column: span 5; } .c6 { grid-column: span 6; }
-  @media (max-width: 760px) { .c7, .c5, .c6 { grid-column: span 12; } }
+  [hidden] { display: none !important; }
+  .wrap { max-width: 720px; }
+  .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .panel { border-radius: 18px; padding: 16px; }
   .panel h2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .panel h2 small { font-weight: 600; color: var(--muted); font-size: .8rem; }
@@ -29,23 +30,36 @@
   .jrow input { flex: 1; min-width: 0; font: inherit; font-size: 1.6rem; font-weight: 900; letter-spacing: .35em; text-align: center; border: 0; border-radius: 14px; padding: 10px; color: #1f2430; }
   .jrow .btn { background: #ffd23f; color: #1f2430; border: 0; font-weight: 900; font-size: 1.05rem; padding: 10px 18px; border-radius: 14px; }
   .jmsg { min-height: 1.2em; font-size: .88rem; margin-top: 6px; color: #ffe9a8; }
-  /* 지갑 */
-  .coin-big { font-size: 2.3rem; font-weight: 900; line-height: 1.1; }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
-  .chip { background: var(--soft); border-radius: 99px; padding: 3px 10px; font-weight: 800; font-size: .85rem; }
+  /* 코인·레벨·다음 목표 */
+  .trio { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .st { font: inherit; color: inherit; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; min-width: 0; }
+  button.st { cursor: pointer; }
+  .st small { display: block; color: var(--muted); font-weight: 700; font-size: .82rem; }
+  .st b { display: block; font-size: 1.45rem; line-height: 1.3; }
+  .st .bar { height: 8px; margin-top: 6px; }
+  .goal { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; }
+  .goal .gi { font-size: 1.8rem; line-height: 1; flex: none; }
+  .goal .gt { flex: 1; min-width: 0; }
+  .goal b { font-size: 1rem; }
+  .goal .claim { width: auto; margin: 0; padding: 10px 14px; font-size: .9rem; flex: none; }
   .bar { height: 12px; background: var(--soft); border-radius: 99px; overflow: hidden; }
   .bar i { display: block; height: 100%; background: linear-gradient(90deg, #ffb020, #ffd23f); border-radius: 99px; }
-  .lvl { display: flex; justify-content: space-between; align-items: baseline; font-weight: 800; margin: 10px 0 4px; }
-  .lvl small { color: var(--muted); font-weight: 600; }
-  /* 게임 카드 */
-  .games { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-  @media (max-width: 900px) { .games { grid-template-columns: repeat(2, 1fr); } }
-  @media (max-width: 420px) { .games { grid-template-columns: 1fr; } }
-  .game { border-radius: 16px; padding: 12px; color: #fff; position: relative; overflow: hidden; min-height: 150px; }
-  .game .em { font-size: 1.9rem; line-height: 1; }
-  .game b.t { display: block; font-size: 1.05rem; margin: 6px 0 6px; }
-  .game ul { list-style: none; margin: 0; padding: 0; font-size: .88rem; line-height: 1.55; }
-  .game .none { opacity: .85; font-size: .88rem; }
+  /* 내 게임: 아이콘 4개 · 누르면 그 게임 기록이 아래에 */
+  .games { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .game { font: inherit; border: 0; border-radius: 16px; padding: 12px 4px 10px; color: #fff; text-align: center; cursor: pointer; }
+  .game .em { display: block; font-size: 1.9rem; line-height: 1.1; }
+  .game b { display: block; font-size: .92rem; margin-top: 4px; }
+  .game.none { background: var(--soft); color: var(--muted); } .game.none .em { filter: grayscale(1); opacity: .6; }
+  .game[aria-expanded="true"], .tabs button[aria-expanded="true"] { outline: 3px solid #ffd23f; outline-offset: 1px; }
+  .gline { margin: 10px 2px 0; font-weight: 700; font-size: .95rem; line-height: 1.7; }
+  /* 보물·업적·복습 버튼 */
+  .tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .tabs button { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 12px 4px; cursor: pointer; position: relative; }
+  .tabs .ti { display: block; font-size: 1.5rem; line-height: 1.1; }
+  .tabs b { display: block; font-size: .95rem; margin-top: 4px; }
+  .tabs small { color: var(--muted); font-weight: 700; font-size: .82rem; }
+  .tabs .dot { position: absolute; top: -9px; right: -3px; background: #e5484d; color: #fff; border-radius: 99px; font-size: .75rem; font-weight: 900; padding: 1px 7px; }
+  .more { margin-top: 12px; } .more > summary { cursor: pointer; font-weight: 800; color: var(--muted); padding: 8px 2px; }
   .g-racer { background: linear-gradient(140deg, #ff6b4a, #ff9a3c); }
   .g-raid { background: linear-gradient(140deg, #7b3fe4, #b04fd8); }
   .g-town { background: linear-gradient(140deg, #23a26b, #59c27a); }
@@ -64,10 +78,10 @@
   .subj .bar i { background: linear-gradient(90deg, #2f6fdf, #6c9cff); }
   .subj span:last-child { white-space: nowrap; text-align: right; color: var(--muted); font-size: .82rem; }
   /* 복습 노트 */
-  .note details { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; margin: 6px 0; background: var(--panel); }
-  .note summary { cursor: pointer; font-weight: 700; list-style: none; }
-  .note summary::before { content: "❓ "; }
-  .note details[open] summary::before { content: "💡 "; }
+  .note details:not(.more) { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; margin: 6px 0; background: var(--panel); }
+  .note details:not(.more) > summary { cursor: pointer; font-weight: 700; list-style: none; }
+  .note details:not(.more) > summary::before { content: "❓ "; }
+  .note details[open]:not(.more) > summary::before { content: "💡 "; }
   .note .ans { margin-top: 6px; color: var(--good); font-weight: 800; }
   .note .why { color: var(--muted); font-size: .86rem; }
   .tag { display: inline-block; font-size: .72rem; font-weight: 800; border-radius: 99px; padding: 1px 8px; background: var(--soft); color: var(--muted); margin-right: 4px; vertical-align: 2px; }
@@ -80,13 +94,14 @@
   .tr small { display: block; font-size: .72rem; color: var(--muted); line-height: 1.3; }
   .tr.on { background: linear-gradient(180deg, #fff8e1, #fff); border-color: #ffd23f; }
   .tr.off { opacity: .6; } .tr.off .te { filter: grayscale(1); }
+  .foot summary { cursor: pointer; font-weight: 800; padding: 8px; list-style: none; }
   .foot { color: var(--muted); font-size: .82rem; text-align: center; margin-top: 18px; line-height: 1.6; }
   /* 🎒 이번에 얻은 것 */
   .trip { background: linear-gradient(135deg, #fff8e1, #f0f6ff); border: 2px solid #ffd23f; border-radius: 18px; padding: 12px 14px; margin: 12px 0; }
   .tripH { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 1.05rem; }
-  .tripG { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-  .tb1 { background: #fff; border-radius: 14px; padding: 8px 10px; border: 1px solid var(--line); }
-  .tb1 .te { font-size: 1.7rem; line-height: 1.1; display: block; } .tb1 b { display: block; margin: 2px 0; } .tb1 small { color: var(--muted); font-size: .78rem; }
+  .tripG { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 6px; }
+  .tb1 { display: grid; grid-template-columns: 34px 1fr; align-items: center; column-gap: 8px; background: #fff; border-radius: 12px; padding: 6px 10px; border: 1px solid var(--line); }
+  .tb1 .te { font-size: 1.5rem; line-height: 1.1; grid-row: span 2; } .tb1 b { line-height: 1.3; } .tb1 small { color: var(--muted); font-size: .78rem; line-height: 1.3; grid-column: 2; }
   .tb1.new { border-color: #ffd23f; box-shadow: 0 0 0 2px #ffe58a inset; }
   .btn.mini { padding: 4px 10px; font-size: .82rem; }
   .goOv { position: fixed; inset: 0; background: rgba(20,24,40,.55); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
@@ -135,7 +150,7 @@ const TROPHIES = [
 })();
 // 🎒 이번에 다녀오며 얻은 것 — 활동실(레이싱·레이드·마을·던전)에서 📒로 돌아오면 한 번 보여 줌
 //   sb:since = 활동을 시작한 때(포트폴리오에서 들어가기를 누른 때, 또는 활동 화면을 처음 연 때) · sb:snap = 그때의 익힌 문제·복습 노트 수
-let TRIP = null, tripOpen = true;
+let TRIP = null, tripOpen = true, openTab = "", openGame = "";   // 펼친 칸은 하나씩만
 (() => { let since = 0, snap = null;
   try { since = +sessionStorage.getItem("sb:since") || 0; snap = JSON.parse(sessionStorage.getItem("sb:snap") || "null"); sessionStorage.removeItem("sb:since"); sessionStorage.removeItem("sb:snap"); } catch (e) {}
   if (!since) return;
@@ -149,9 +164,9 @@ function tripHTML(learned, wrong) {
   const T = TRIP, G = window.Wallet.GAME || {}, sn = T.snap, dl = sn ? learned - sn.learned : 0, dw = sn ? wrong - sn.wrong : 0;
   const bits = [];
   if (T.plus) bits.push(`<div class="tb1"><span class="te">🪙</span><b>+${T.plus} 코인</b><small>${Object.entries(T.by).map(([g, n]) => `${(G[g] || ["🎮"])[0]} ${n}`).join(" · ")}${T.minus ? ` · 쓴 코인 ${T.minus}` : ""}</small></div>`);
-  T.items.forEach(b => bits.push(`<div class="tb1 new"><span class="te">${esc(b.e)}</span><b>${esc(b.n)}</b><small>🏆 새 보물 · 아래 선반에 놓였어요</small></div>`));
-  if (dl > 0) bits.push(`<div class="tb1"><span class="te">📦</span><b>익힌 문제 +${dl}</b><small>기억 상자 📦2 이상으로 올라간 문제</small></div>`);
-  if (sn && dw !== 0) bits.push(`<div class="tb1"><span class="te">📝</span><b>복습 노트 ${sn.wrong} → ${wrong}</b><small>${dw > 0 ? "틀린 문제가 담겼어요 · 다음 게임에 먼저 나와요" : "복습해서 줄었어요 👍"}</small></div>`);
+  T.items.forEach(b => bits.push(`<div class="tb1 new"><span class="te">${esc(b.e)}</span><b>${esc(b.n)}</b><small>🏆 새 보물</small></div>`));
+  if (dl > 0) bits.push(`<div class="tb1"><span class="te">📦</span><b>익힌 문제 +${dl}</b><small>맞혀서 다음 상자로 올라갔어요</small></div>`);
+  if (sn && dw !== 0) bits.push(`<div class="tb1"><span class="te">📝</span><b>복습 노트 ${sn.wrong} → ${wrong}</b><small>${dw > 0 ? "다음 게임에 먼저 나와요" : "복습해서 줄었어요 👍"}</small></div>`);
   if (!bits.length) return "";
   return `<div class="trip"><div class="tripH"><b>🎒 이번에 다녀오며 얻은 것</b><button class="btn mini" id="tripX">닫기</button></div><div class="tripG">${bits.join("")}</div></div>`;
 }
@@ -230,76 +245,92 @@ const shelf = [...TROPHIES.map(([id, e, n, hint]) => ({ id, e, n, hint, it: bag[
   ...Object.entries(bag).filter(([id]) => !known.has(id) && !id.startsWith("ach:")).map(([id, it]) => ({ id, e: it.e, n: it.n, hint: "", it }))];
 const nTro = shelf.filter(x => x.it).length;
 
-const gameCard = (cls, em, title, on, lines) => `<div class="game ${cls}"><div class="em">${em}</div><b class="t">${title}</b>${on ? `<ul>${lines.map(l => `<li>${l}</li>`).join("")}</ul>` : `<div class="none">아직 안 해 봤어요<br>선생님 방에서 만나요!</div>`}</div>`;
+const todaySum = Object.values(today.byGame).reduce((a, n) => a + n, 0);
+// 🎯 맨 위에는 하나만: 받을 보상이 있으면 그것, 없으면 가장 가까운 목표
+const ready = ACH.find(a => ok(a) && !claimed[a[0]]);
+const goal = ready || ACH.filter(a => !ok(a)).sort((a, b) => b[4] / b[5] - a[4] / a[5])[0];
+const claimBtn = a => `<button class="claim" data-claim="${a[0]}">🎁 받기 · 🪙${a[6]}</button>`;
+const achCard = a => { const [id, i, t, d, v, g, c] = a, done = ok(a), got = !!claimed[id];
+  return `<div class="a ${done ? "on" : "off"}"><div class="ai">${i}</div><b>${t}${got ? " ✅" : ""}</b><small>${d}</small>${got ? "" : `<div class="bar"><i style="width:${Math.min(100, v / g * 100)}%"></i></div>`}
+    ${done && !got ? claimBtn(a) : got ? "" : `<small style="min-height:0;margin-top:3px">${Math.min(v, g)}/${g} · 🪙${c}</small>`}</div>`; };
 const L = lic(racer.xp);
+const GAMES = [
+  ["racer", "🏁", "레이싱", [`${L.i} ${L.n} 면허 · 경험치 ${racer.xp}`, `🏎️ 달린 레이스 ${racer.races}번`, `🏅 배지 ${racer.badges}개 · 🔧 차고 ${racer.items}개`]],
+  ["raid", "🐉", "레이드", [`⚔️ 참여한 날 ${raidDays}일`, `🪙 레이드에서 번 코인 ${raidCoins} (최근 기록)`]],
+  ["town", "🏡", "마을", [`${HOUSE[(town && town.house) || 1]}${town && town.fence ? " · 🧱 울타리" : ""}`, `🌳 장식 ${tItems}/8`, `📅 오늘 문제 ${town && town.day === new Date().toDateString() ? Math.min(town.today || 0, 5) : 0}/5`]],
+  ["dungeon", "⚔️", "던전", [`⭐ 레벨 ${(dgn && dgn.lv) || 1}`, `👑 정복 ${dClears.length}/5 ${dClears.map(k => DNAME[k].split(" ")[0]).join("")}`, `📖 도감 ${dBook}종`]],
+];
+const have = shelf.filter(x => x.it), miss = shelf.filter(x => !x.it);
+const todo = ACH.filter(a => !claimed[a[0]]).sort((a, b) => ok(b) - ok(a)), got = ACH.filter(a => claimed[a[0]]);
 
+const typed = $("code") ? $("code").value : "";   // 다시 그려도 적던 방 번호는 그대로
 $("app").innerHTML = `
   <div class="hero">
     <div class="ava">${P.emoji}</div>
-    <div class="who"><div class="sub">🎒 나의 배움 포트폴리오</div><h1>${esc(P.nick)}</h1><div class="sub">${P.grade ? P.grade + "학년 · " : ""}배움 레벨 ${lv} · 업적 ${nAch}/${ACH.length}</div></div>
+    <div class="who"><div class="sub">🎒 나의 배움 포트폴리오</div><h1>${esc(P.nick)}</h1></div>
     <div class="btns"><button class="btn" id="who">👤 다른 별명</button></div>
   </div>
   ${TRIP && tripOpen ? tripHTML(learnedAll, wrongNow.length) : ""}
-  <div class="grid">
-    <div class="panel join c7">
+  <div class="stack">
+    <div class="panel join">
       <h2>🚪 선생님 방에 들어가기</h2>
-      <p class="sub">TV에 나온 방 번호 4자리를 적어요. 레이싱·레이드·마을(던전) 어느 방이든 알맞은 게임으로 들어가요.</p>
-      <form class="jrow" id="jf"><input id="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="0000" autocomplete="off" aria-label="방 번호 4자리"><button class="btn">들어가기 →</button></form>
-      <div class="jmsg" id="jmsg"></div>
+      <form class="jrow" id="jf"><input id="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="0000" autocomplete="off" aria-label="TV에 나온 방 번호 4자리"><button class="btn">들어가기</button></form>
+      <div class="jmsg" id="jmsg" role="status">TV에 나온 숫자 4개를 적어요</div>
     </div>
-    <div class="panel c5">
-      <h2>🪙 내 지갑 <a href="#" id="wlog" class="muted" style="font-size:.85rem">내역 보기 ›</a></h2>
-      <div class="coin-big">${coins.toLocaleString()} 🪙</div>
-      <div class="chips">${Object.entries(today.byGame).map(([g, n]) => `<span class="chip">${(window.Wallet.GAME[g] || ["🎮"])[0]} 오늘 +${n}</span>`).join("") || `<span class="chip">오늘은 아직 0</span>`}</div>
-      <div class="lvl"><span>📈 배움 레벨 ${lv}</span><small>지금까지 번 ${earned.toLocaleString()} / ${need(lv + 1).toLocaleString()}</small></div>
-      <div class="bar"><i style="width:${lvPct}%"></i></div>
-      <p class="muted" style="margin:8px 0 0;font-size:.8rem">코인은 네 게임이 함께 쓰는 하나의 지갑이에요. 배움 레벨은 <b>번 코인</b>으로 올라서, 코인을 써도 내려가지 않아요.</p>
+    <div class="trio">
+      <button class="st" id="wlog"><small>내 코인 · 내역 ›</small><b>🪙 ${coins.toLocaleString()}</b><small>${todaySum ? `오늘 +${todaySum.toLocaleString()}` : "오늘은 아직 0"}</small></button>
+      <div class="st"><small>배움 레벨</small><b>📈 ${lv}</b><div class="bar" title="지금까지 번 코인 ${earned} / ${need(lv + 1)}"><i style="width:${lvPct}%"></i></div></div>
+      ${goal ? `<div class="st goal"><span class="gi">${goal[1]}</span><div class="gt"><small>${ready ? "이뤘어요!" : "다음 목표"}</small><b>${goal[2]}</b>${ready ? "" : `<small>${goal[3]} · ${Math.min(goal[4], goal[5])}/${goal[5]}</small><div class="bar"><i style="width:${Math.min(100, goal[4] / goal[5] * 100)}%"></i></div>`}</div>${ready ? claimBtn(goal) : ""}</div>` : ""}
     </div>
-    <div class="panel c12">
-      <h2>🎮 내 게임 <small>각 게임에서 쌓은 것</small></h2>
-      <div class="games">
-        ${gameCard("g-racer", "🏁", "정답 레이싱", played.racer, [`${L.i} ${L.n} 면허 · 경험치 ${racer.xp}`, `🏎️ 달린 레이스 ${racer.races}번`, `🏅 배지 ${racer.badges}개 · 🔧 차고 ${racer.items}개`])}
-        ${gameCard("g-raid", "🐉", "보스 레이드", played.raid, [`⚔️ 참여한 날 ${raidDays}일`, `🪙 레이드에서 번 ${raidCoins}`, `<small style="opacity:.8">최근 코인 내역 기준</small>`])}
-        ${gameCard("g-town", "🏡", "배움 마을", played.town, [`${HOUSE[(town && town.house) || 1]}${town && town.fence ? " · 🧱 울타리" : ""}`, `🌳 장식 ${tItems}/8`, `📅 오늘 문제 ${town && town.day === new Date().toDateString() ? Math.min(town.today || 0, 5) : 0}/5`])}
-        ${gameCard("g-dungeon", "⚔️", "지식 던전", played.dungeon, [`⭐ Lv ${(dgn && dgn.lv) || 1}`, `👑 정복 ${dClears.length}/5 ${dClears.map(k => DNAME[k].split(" ")[0]).join("")}`, `📖 도감 ${dBook}종`])}
-      </div>
+    <div class="panel">
+      <h2>🎮 내 게임</h2>
+      <div class="games">${GAMES.map(([k, e, n]) => `<button class="game ${played[k] ? "g-" + k : "none"}" data-game="${k}" aria-expanded="${openGame === k}"><span class="em">${e}</span><b>${n}</b></button>`).join("")}</div>
+      ${GAMES.map(([k, e, n, lines]) => `<div class="gline" id="g-${k}" ${openGame === k ? "" : "hidden"}>${played[k] ? lines.join("<br>") : "아직 안 해 봤어요. 선생님 방에서 만나요!"}</div>`).join("")}
     </div>
-    <div class="panel c12">
-      <h2>🏅 배움 업적 <small>${nAch}/${ACH.length} · 여러 게임을 합쳐서 세요${nReady ? ` · <b style="color:#c47a00">🎁 받을 보상 ${nReady}개</b>` : ""}</small></h2>
-      <div class="ach">${ACH.map(a => { const [id, i, t, d, v, goal, c] = a, done = ok(a), got = !!claimed[id];
-        return `<div class="a ${done ? "on" : "off"}"><div class="ai">${i}</div><b>${t}${got ? " ✅" : ""}</b><small>${d}</small><div class="bar"><i style="width:${Math.min(100, v / goal * 100)}%"></i></div>
-          ${done && !got ? `<button class="claim" data-claim="${id}">🎁 받기 · 🪙${c} + ${i} 메달</button>` : `<small style="min-height:0;margin-top:3px">${got ? `받았어요 · 🪙${c} + 메달` : `${Math.min(v, goal)}/${goal} · 보상 🪙${c}`}</small>`}</div>`; }).join("")}</div>
+    <div class="tabs">
+      <button data-tab="review" aria-expanded="${openTab === "review"}"><span class="ti">📝</span><b>복습</b><small>${wrongNow.length ? wrongNow.length + "문제" : "없어요 👍"}</small></button>
+      <button data-tab="ach" aria-expanded="${openTab === "ach"}"><span class="ti">🏅</span><b>업적</b><small>${nAch}/${ACH.length}</small>${nReady ? `<span class="dot">🎁 ${nReady}</span>` : ""}</button>
+      <button data-tab="shelf" aria-expanded="${openTab === "shelf"}"><span class="ti">🏆</span><b>보물</b><small>${nTro}개</small></button>
     </div>
-    <div class="panel c12">
-      <h2>🏆 내 보물 선반 <small>${nTro}/${shelf.length} · 다른 게임에서 얻은 트로피와 메달</small></h2>
-      <div class="shelf">${shelf.map(x => x.it ? `<div class="tr on" title="${esc(x.hint)}"><div class="te">${esc(x.it.e)}</div><b>${esc(x.it.n)}</b>${x.it.c > 1 ? `<small>×${x.it.c}</small>` : `<small>${new Date(x.it.at).toLocaleDateString("ko-KR", { month: "numeric", day: "numeric" })}</small>`}</div>`
-        : `<div class="tr off"><div class="te">❓</div><b>???</b><small>${esc(x.hint)}</small></div>`).join("")}</div>
-      <p class="muted" style="font-size:.82rem;margin:8px 0 0">🏡 보물은 <b>배움 마을 → 내 집 꾸미기 → 🏆 내 보물</b>에서 마당에 무료로 놓을 수 있어요. 친구들과 TV에도 보여요!</p>
-    </div>
-    <div class="panel c6">
-      <h2>📦 기억 상자 <small>네 게임의 기본 문제 ${cards.length}개</small></h2>
-      <div class="srs" id="boxes"></div>
-      <p class="muted" style="font-size:.82rem;margin:8px 0 4px">맞히면 다음 상자로, 틀리면 📦1로 돌아와 곧 다시 나와요.</p>
-      ${subj.map(x => `<div class="subj"><span>${x.s}</span><div class="bar"><i style="width:${x.learned / x.n * 100}%"></i></div><span>${x.learned}/${x.n} 익힘</span></div>`).join("")}
-    </div>
-    <div class="panel c6 note">
-      <h2>📝 복습 노트 <small>지금 📦1에 있는 틀린 문제</small></h2>
+    <div class="panel note" id="t-review" ${openTab === "review" ? "" : "hidden"}>
+      <h2>📝 복습할 문제</h2>
       ${wrongNow.length ? wrongNow.slice(0, 8).map(({ q, c }) => { const a = q.ok && q.ok.length ? q.ok.map(i => q.c[i]).join(", ") : String(q.ans || "").split("/")[0].trim();
         return `<details><summary><span class="tag">${esc(q.s || "")}</span>${esc(q.q)}</summary><div class="ans">정답: ${esc(a)}</div>${q.e ? `<div class="why">${esc(q.e)}</div>` : ""}<div class="why">틀린 횟수 ${c.wrong}</div></details>`; }).join("")
         + (wrongNow.length > 8 ? `<p class="muted">그 밖에 ${wrongNow.length - 8}문제 더 있어요</p>` : "")
-        : `<p class="muted">지금은 복습할 문제가 없어요 👍<br>게임에서 틀린 문제는 여기에 모여서, 다음 게임에 먼저 나와요.</p>`}
+        : `<p class="muted">지금은 복습할 문제가 없어요 👍</p>`}
+      <details class="more"><summary>📦 기억 상자와 과목별 익힘 보기</summary>
+        <div class="srs" id="boxes"></div>
+        <p class="muted" style="font-size:.82rem;margin:8px 0 4px">맞히면 다음 상자로, 틀리면 📦1로 돌아와 곧 다시 나와요. 선생님이 만든 문제는 여기에 들어가지 않아요.</p>
+        ${subj.map(x => `<div class="subj"><span>${x.s}</span><div class="bar"><i style="width:${x.learned / x.n * 100}%"></i></div><span>${x.learned}/${x.n} 익힘</span></div>`).join("")}
+      </details>
+    </div>
+    <div class="panel" id="t-ach" ${openTab === "ach" ? "" : "hidden"}>
+      <h2>🏅 배움 업적 <small>${nAch}/${ACH.length}</small></h2>
+      <div class="ach">${todo.map(achCard).join("") || `<p class="muted">모두 이뤘어요! 🎉</p>`}</div>
+      ${got.length ? `<details class="more"><summary>✅ 받은 업적 ${got.length}개 보기</summary><div class="ach">${got.map(achCard).join("")}</div></details>` : ""}
+    </div>
+    <div class="panel" id="t-shelf" ${openTab === "shelf" ? "" : "hidden"}>
+      <h2>🏆 내 보물 <small>${nTro}개</small></h2>
+      ${have.length ? `<div class="shelf">${have.map(x => `<div class="tr on" title="${esc(x.hint)}"><div class="te">${esc(x.it.e)}</div><b>${esc(x.it.n)}</b>${x.it.c > 1 ? `<small>×${x.it.c}</small>` : `<small>${new Date(x.it.at).toLocaleDateString("ko-KR", { month: "numeric", day: "numeric" })}</small>`}</div>`).join("")}</div>
+      <p class="muted" style="font-size:.85rem;margin:8px 0 0">🏡 마을의 「내 집 꾸미기」에서 마당에 놓을 수 있어요.</p>` : `<p class="muted">아직 보물이 없어요. 게임에서 트로피와 메달을 모아 보세요!</p>`}
+      ${miss.length ? `<details class="more"><summary>❓ 아직 못 얻은 보물 ${miss.length}개 보기</summary><div class="shelf">${miss.map(x => `<div class="tr off"><div class="te">❓</div><small>${esc(x.hint)}</small></div>`).join("")}</div></details>` : ""}
     </div>
   </div>
-  <div class="foot">기록은 <b>이 기기</b>에 저장돼요. 다른 기기에서는 선생님 방의 「📥 내 별명 가져오기」로 이어 해요.<br>선생님이 만든 문제 세트의 기록은 기억 상자에 들어가지 않아요.</div>`;
-$("app").hidden = false;
+  <details class="foot"><summary>❔ 도움말</summary>코인은 네 게임이 함께 쓰는 지갑이에요. 배움 레벨은 번 코인으로 올라서, 코인을 써도 내려가지 않아요.<br>기록은 <b>이 기기</b>에 저장돼요. 다른 기기에서는 선생님 방의 「📥 내 별명 가져오기」로 이어 해요.</details>`;
+$("app").hidden = false; $("code").value = typed;
 renderBoxes($("boxes"), eng);
 
 $("who").onclick = () => RP.switchUser();
 $("wlog").onclick = e => { e.preventDefault(); window.Wallet.showLog(NS); };
-$("code").oninput = e => { e.target.value = e.target.value.replace(/\D/g, "").slice(0, 4); $("jmsg").textContent = ""; };
+$("code").oninput = e => { e.target.value = e.target.value.replace(/\D/g, "").slice(0, 4); $("jmsg").textContent = "TV에 나온 숫자 4개를 적어요"; };
 $("jf").onsubmit = e => { e.preventDefault(); const c = $("code").value;
   if (!/^\d{4}$/.test(c)) { $("jmsg").textContent = "방 번호는 숫자 4자리예요"; return; }
   goRoom(RACE_URL + c); };
+// 펼치기: 다시 그리지 않고 켜고 끄기만 (적던 방 번호가 지워지지 않게)
+const toggle = (attr, pre, cur) => document.querySelectorAll(`[data-${attr}]`).forEach(b => { const on = b.dataset[attr] === cur; b.setAttribute("aria-expanded", on); $(pre + b.dataset[attr]).hidden = !on; });
+document.querySelectorAll("[data-game]").forEach(b => b.onclick = () => { openGame = openGame === b.dataset.game ? "" : b.dataset.game; toggle("game", "g-", openGame); });
+document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { openTab = openTab === b.dataset.tab ? "" : b.dataset.tab; toggle("tab", "t-", openTab);
+  if (openTab) $("t-" + openTab).scrollIntoView({ block: "nearest", behavior: "smooth" }); });
 const tx = $("tripX"); if (tx) tx.onclick = () => { tripOpen = false; draw(); };
 document.querySelectorAll("[data-claim]").forEach(b => b.onclick = () => claim(b.dataset.claim, ACH));
 window.__hub = { P, played, ACH, lv, earned, cards, shelf };
