@@ -723,7 +723,7 @@ function openQuiz(src) {
   const play = q.kind === "blank" ? "blank" : "pop", b = play === "pop" ? QF.build(q, wantK(), negOK()) : null;
   Object.assign(Q, { q, b, play, answered: false });
   const who = src.star ? `<div class="who"><span class="em">⭐</span><div>복습 별을 찾았어요!<small>전에 틀린 문제예요. 맞히면 🪙 30</small></div></div>`
-    : `<div class="who"><span class="em">${EMOJI[src.npc.ani]}</span><div>${esc(src.npc.name)}<small>${esc(q.s || "")} 문제 · 맞히면 🪙 ${isReview(q) ? 20 : 10}</small></div></div>`;
+    : `<div class="who"><span class="em">${EMOJI[src.npc.ani]}</span><div>${esc(src.npc.name)}<small>${esc(q.s || "")} 문제${q.by ? ` · ✏️ ${esc(q.by)} 친구가 냈어요` : ""} · 맞히면 🪙 ${isReview(q) ? 20 : 10}</small></div></div>`;
   let body;
   if (play === "pop") { const long = b.opts.some(o => q.c[o].length > 14) || b.opts.length <= 2;
     body = `<div class="pq-text">${stemHTML(b.stem, b.neg)}</div><div class="pq-opts ${long ? "one" : ""}" id="pqOpts">${b.opts.map((o, i) => `<button class="pq-o" data-i="${i}"><span class="num">${i + 1}</span><span>${q.c[o]}</span></button>`).join("")}</div>`; }
@@ -966,7 +966,7 @@ async function connect(silent) {
   peer.on("open", () => {
     const c = net.conn = peer.connect(PREFIX + code, { reliable: true });
     c.on("open", () => c.send({ t: "hello", pid: PLAYER.id, name: PLAYER.nick, emoji: EMOJI[PLAYER.ani] || "🙂", ani: PLAYER.ani, grade: PLAYER.grade, look: myLook(), x: me.x, z: me.z, h: me.h }));
-    c.on("data", d => { if (d && d.t === "welcome") clearTimeout(timer); gotHost(d); });
+    c.on("data", d => { if (d && d.t === "myqok") return window.Game.MyQ.done(PLAYER.ns, d); if (d && d.t === "welcome") clearTimeout(timer); gotHost(d); });
     c.on("close", () => { if (net.alive && !leaving) retry("연결이 끊겼어요"); });
   });
   peer.on("error", e => { clearTimeout(timer); if (leaving) return; if (net.alive || (sessionStorage.getItem("town:room") === code && net.tries < 12)) return retry("연결이 끊겼어요");
@@ -993,7 +993,7 @@ function gotHost(d) {
     Object.assign(doors, d.doors || {}); showDoors(); if (d.grow) setGrow(d.grow);
     if (!net.placed) { net.placed = true; const f = plotFront(MY_PLOT, 4.6); me.x = f.x; me.z = f.z; me.h = Math.atan2(-Math.cos(plotAng(MY_PLOT)), -Math.sin(plotAng(MY_PLOT))); camPos.set(me.x, 20, me.z + 14); }   // 처음엔 내 집 앞에서 시작
     if (panel.mode === "join") closePanel();
-    hostSend(bundle()); hud();
+    hostSend(bundle()); hud(); window.Game.MyQ.send(PLAYER.ns, hostSend);
     if (!town.helped) openHelp();
   }
   else if (d.t === "join") { addOther(d); if (d.home) setHome(d.home); hud(); }
@@ -1086,6 +1086,7 @@ function freePlot(pid) {
 function onData(conn, d) {
   if (!d || typeof d !== "object") return;
   const k = conns.get(conn.peer);
+  if (d.t === "myq") { if (k) send(conn, window.Game.MyQ.take(d, k)); return; }
   if (d.t === "hello") {
     const pid = String(d.pid || conn.peer).slice(0, 40);
     let idx = 0;

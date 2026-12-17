@@ -153,6 +153,7 @@ const welcome = k => ({ t: "welcome", cls: true, solo: SOLO(), max: MAX, grade: 
 function onData(conn, d) {
   if (!d || typeof d !== "object") return;
   const k = kids.get(conn.peer);
+  if (d.t === "myq") { if (k) send(conn, window.Game.MyQ.take(d, k)); return; }
   if (d.t === "hello") {
     for (const o of kids.values()) if (d.pid && o.pid === d.pid && o.id !== conn.peer) { send(o.conn, { t: "dup" }); const oc = o.conn; setTimeout(() => { try { oc.close(); } catch (e) {} }, 300); kids.delete(o.id); }   // 같은 별명이 다시 들어옴(새로 고침·다른 기기) → 예전 연결은 끝냄(서로 밀어내기 반복 막기)
     if (kids.size >= MAX) { send(conn, { t: "full", max: MAX }); setTimeout(() => conn.close(), 500); return; }

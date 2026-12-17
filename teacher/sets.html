@@ -15,6 +15,9 @@
   .sitem { text-align: left; border: 2px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 12px; padding: 8px 10px; cursor: pointer; font: inherit; }
   .sitem.on { border-color: var(--accent); background: var(--soft); }
   .sitem b { display: block; } .sitem small { color: var(--muted); }
+  .inbox { margin-bottom: 14px; border: 2px solid var(--accent); } .ibx { border-top: 1px solid var(--line); padding: 10px 0; } .ibx:first-of-type { border-top: 0; }
+  .ibq { font-weight: 800; margin: 4px 0; } .ibo { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: .92rem; } .ibo .o { color: var(--good); font-weight: 800; } .ibo .x { color: var(--muted); }
+  .ibx .bar2 { margin: 8px 0 0; } .by { font-size: .8rem; font-weight: 800; color: var(--accent); margin: 0 0 4px; }
   .tag { display: inline-block; font-size: .72rem; background: var(--warn-bg); border-radius: 6px; padding: 1px 6px; margin-left: 4px; color: var(--warn-ink); font-weight: 700; }
   input, textarea, select { font: inherit; border: 2px solid var(--line); border-radius: 10px; padding: 7px 9px; background: var(--panel); color: var(--ink); min-width: 0; box-sizing: border-box; }
   input:focus, textarea:focus { outline: none; border-color: var(--accent); }
@@ -57,6 +60,7 @@
     <div><b>② 문제 넣기</b>보기 최대 5개에 맞는 보기를 <b>○</b>로 표시해요(여러 개 가능). 보기를 비우면 <b>빈칸 채우기</b> 문항. <a href="문제양식.xlsx" download>📥 엑셀 양식</a>에 적어 <b>붙여넣기</b>로 한꺼번에 넣을 수도 있어요.</div>
     <div><b>③ 수업에서 쓰기</b><a href="index.html"><b>🚦 수업 열기</b></a>(레이싱·레이드 TV·마을 TV)에서 이 세트를 고르고 방을 열면, QR로 들어온 학생에게 세트가 자동으로 전달돼요. 만든 세트는 이 컴퓨터(브라우저)에 저장돼요.</div>
   </div></div></details>
+  <div id="inbox"></div>
   <div class="layout">
     <div>
       <div class="slist" id="slist"></div>
@@ -95,7 +99,7 @@ function save(now) {
 }
 function renderList() {
   $("slist").innerHTML = sets.length ? sets.map(s => { const k = kindsOf(s);
-    return `<button class="sitem ${s.id === cur ? "on" : ""}" data-id="${s.id}"><b>${esc(s.title || "(제목 없음)")}${s.from ? `<span class="tag">받은 세트</span>` : ""}${s.review ? `<span class="tag">🔁 복습</span>` : ""}</b><small>${esc(s.subject)} · 고르기 ${k.pick} · 빈칸 ${k.blank}</small></button>`; }).join("")
+    return `<button class="sitem ${s.id === cur ? "on" : ""}" data-id="${s.id}"><b>${esc(s.title || "(제목 없음)")}${s.from ? `<span class="tag">받은 세트</span>` : ""}${s.review ? `<span class="tag">🔁 복습</span>` : ""}${s.student ? `<span class="tag">✏️ 학생</span>` : ""}</b><small>${esc(s.subject)} · 고르기 ${k.pick} · 빈칸 ${k.blank}</small></button>`; }).join("")
     : `<p class="muted">아직 세트가 없어요.</p>`;
 }
 const sumHTML = s => { const k = kindsOf(s), bad = s.qs.filter(q => check(q) && !isEmpty(q)).length;
@@ -131,7 +135,7 @@ function statusHTML(q) { const err = check(q); return err ? (isEmpty(q) ? `<span
 function qHTML(q, i) {
   const err = check(q) && !isEmpty(q), blank = q.blankUI || (QF.kind(q) === "blank" && !!q.ans);
   return `<div class="qcard ${err ? "bad" : ""}" data-i="${i}">
-    <div class="qtop"><span class="n">${i + 1}</span><textarea data-f="q" maxlength="${LIM.q}" rows="1" placeholder="${blank ? "빈칸 자리에 ( )를 넣어요 · 예) 물이 얼어 얼음이 되는 현상을 ( )(이)라고 한다" : "문제 · ?로 끝나면 답 고르기형, ?가 없으면 설명형(옳은 것/옳지 않은 것)"}">${esc(q.q)}</textarea><button class="del" data-del="${i}" title="이 문제 지우기">✕</button></div>
+    ${q.by ? `<div class="by">✏️ ${esc(q.by)} 친구가 낸 문제</div>` : ""}<div class="qtop"><span class="n">${i + 1}</span><textarea data-f="q" maxlength="${LIM.q}" rows="1" placeholder="${blank ? "빈칸 자리에 ( )를 넣어요 · 예) 물이 얼어 얼음이 되는 현상을 ( )(이)라고 한다" : "문제 · ?로 끝나면 답 고르기형, ?가 없으면 설명형(옳은 것/옳지 않은 것)"}">${esc(q.q)}</textarea><button class="del" data-del="${i}" title="이 문제 지우기">✕</button></div>
     <div class="kindbar"><button data-kind="choice" class="${blank ? "" : "on"}">🔘 고르기</button><button data-kind="blank" class="${blank ? "on" : ""}">✏️ 빈칸</button>
       ${blank ? `<span class="muted" style="font-size:.8rem">답을 직접 적는 문항 (✏️ 빈칸 채우기 모드)</span>` : `<span class="muted" style="font-size:.8rem">맞는 보기는 <b>○</b> (여러 개 가능)</span>`}</div>
     ${blank ? `<input class="ansIn" data-f="ans" maxlength="${LIM.ans}" placeholder="✅ 정답 (다른 답도 맞게 하려면 / 로 · 예) 서울 / 서울특별시)" value="${esc(q.ans)}">`
@@ -203,6 +207,31 @@ $("slist").onclick = e => { const b = e.target.closest(".sitem"); if (!b) return
 $("importBtn").onclick = () => $("fileIn").click();
 $("fileIn").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return;
   try { importData(JSON.parse(await f.text())); } catch (err) { toast("⚠️ " + (err.message.includes("JSON") ? "파일을 읽지 못했어요" : err.message)); } };
+// 📥 학생이 낸 문제: 학생이 선생님 방에 들어올 때 보낸 것 (edu:inbox) → 뽑으면 '✏️ 우리 반이 낸 문제 · 과목' 세트에
+function renderInbox() {
+  const nw = (Store.load("edu:inbox", []) || []).filter(b => b.st === "new"), key = b => esc(b.pid + "|" + b.qid);
+  $("inbox").innerHTML = nw.length ? `<div class="panel inbox"><h2>📥 학생이 낸 문제 ${nw.length}개 <small class="muted">뽑으면 「✏️ 우리 반이 낸 문제 · 과목」 세트에 들어가요 · 3문제 이상 모이면 게임에서 고를 수 있어요 · 뽑은 뒤 고칠 수 있어요</small></h2>
+    ${nw.slice(0, 30).map(b => { const q = QF.norm(b.q), blank = QF.kind(q) === "blank";
+      return `<div class="ibx"><span class="tag" style="margin:0">${esc(b.s)}</span> <b>✏️ ${esc(b.by)}</b> <small class="muted">${new Date(b.at).toLocaleDateString("ko")}</small>
+        <div class="ibq">${esc(q.q)}</div><div class="ibo">${blank ? `<span class="o">정답 ${esc(q.ans)}</span>` : q.c.map((c, i) => c ? `<span class="${q.ok.includes(i) ? "o" : "x"}">${q.ok.includes(i) ? "○" : "✕"} ${esc(c)}</span>` : "").join("")}</div>${q.e ? `<div class="muted" style="font-size:.88rem">💡 ${esc(q.e)}</div>` : ""}
+        <div class="bar2"><button class="btn primary" data-pick="${key(b)}">✅ 뽑기</button><button class="btn" data-nopick="${key(b)}">🙅 안 뽑기</button></div></div>`; }).join("")}</div>` : "";
+  document.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => decide(b.dataset.pick, true));
+  document.querySelectorAll("[data-nopick]").forEach(b => b.onclick = () => decide(b.dataset.nopick, false));
+}
+function decide(k, pick) {
+  const box = Store.load("edu:inbox", []) || [], b = box.find(x => x.pid + "|" + x.qid === k); if (!b || b.st !== "new") return renderInbox();
+  if (pick) {
+    const subj = SUBJECTS.includes(b.s) ? b.s : "기타";
+    let s = sets.find(x => x.student && x.subject === subj && x.qs.length < LIM.n);
+    if (!s) { s = { id: uid(), title: `✏️ 우리 반이 낸 문제 · ${subj}`, subject: subj, updated: Date.now(), student: true, qs: [] }; sets.unshift(s); }
+    s.qs.push(Object.assign(asQ(b.q), { id: uid(), by: b.by })); cur = s.id; b.st = "picked"; toast(`✅ 「${s.title}」에 넣었어요`);
+  } else b.st = "no";
+  b.done = Date.now();
+  try { localStorage.setItem("edu:inbox", JSON.stringify(box)); } catch (e) {}
+  save(true); renderInbox(); renderEditor();
+}
+addEventListener("storage", e => { if (e.key === "edu:inbox") renderInbox(); });
+renderInbox();
 renderList(); renderEditor();
 $("how").open = !sets.length;   // 처음 쓰는 분에게만 펼쳐서 보여 줌
 window.__teacher = { get sets() { return sets; }, importData, parse: QF.parse };

@@ -289,5 +289,42 @@
       const v = Store.load(k, null); if (v && v.cards) Object.values(v.cards).forEach(c => { if (c && c.box >= 2) n++; }); }
     return n;
   }
-  window.Game = { GROW_S, GROW_TH, growLv, classGrow, learnedCount, helpKids, topWrong, Store, QuizEngine, showQuiz, toast, renderBoxes, shuffle, el, classResults, archiveDay, summarizeDay, qGroup, Backup };
+  // ✏️ 학생이 낸 문제 — 학생 기기 NS+"myq" = [{ id, s, q, c, ok, ans, e, legacy, at, st: draft|sent|picked|no }]
+  //   선생님 방(레이싱·레이드·마을·던전)에 들어가면 아직 안 보낸 것을 보냄 → 선생님 컴퓨터 "edu:inbox"
+  //   → 📚 문제 세트 화면에서 뽑기/안 뽑기 → 다음에 들어올 때 결과를 알려 줌
+  const MyQ = {
+    MAX: 10, SUBJ: ["수학", "과학", "사회", "국어", "영어"],
+    list: ns => (Store.load(ns + "myq", []) || []).filter(x => x && x.id),
+    save: (ns, a) => Store.save(ns + "myq", a.slice(-30)),
+    send(ns, out) {   // 학생: 방에 들어가면
+      if (!ns) return; const a = MyQ.list(ns), drafts = a.filter(x => x.st === "draft"), sent = a.filter(x => x.st === "sent");
+      if (!drafts.length && !sent.length) return;
+      out({ t: "myq", qs: drafts.slice(0, MyQ.MAX).map(x => ({ id: x.id, s: x.s, q: x.q, c: x.c, ok: x.ok, ans: x.ans, e: x.e, legacy: !!x.legacy })), ask: sent.map(x => x.id).slice(0, 30) });
+    },
+    done(ns, d) {   // 학생: 선생님 답장 → 보냄 · 뽑힘 표시
+      if (!ns || !d) return; const a = MyQ.list(ns), got = new Set(Array.isArray(d.got) ? d.got : []), st = d.st && typeof d.st === "object" ? d.st : {}; let ch = 0, picked = 0;
+      a.forEach(x => { if (x.st === "draft" && got.has(x.id)) { x.st = "sent"; ch++; } const s = st[x.id]; if ((s === "picked" || s === "no") && x.st !== s) { x.st = s; ch++; if (s === "picked") picked++; } });
+      if (ch) MyQ.save(ns, a);
+      if (picked) setTimeout(() => toast(`✅ 내가 낸 문제 ${picked}개가 우리 반 문제로 뽑혔어요!`), 1500);
+    },
+    take(d, k) {   // 선생님 컴퓨터: 받은 문제를 우체통에 넣고 답장
+      const T = x => String(x ?? "").trim(), pid = T(k && k.pid).slice(0, 40), got = [], st = {};
+      if (!pid || !window.QF) return { t: "myqok", got, st };
+      const box = Store.load("edu:inbox", []) || [];
+      (Array.isArray(d.qs) ? d.qs : []).slice(0, MyQ.MAX).forEach(x => {
+        const id = T(x && x.id).slice(0, 24); if (!id) return;
+        if (!box.some(b => b.pid === pid && b.qid === id)) {
+          const q = window.QF.norm({ q: x.q, c: Array.isArray(x.c) ? x.c.map(T) : [], ok: Array.isArray(x.ok) ? x.ok : [], ans: x.ans, e: x.e, legacy: !!x.legacy });
+          if (window.QF.check(q)) return;   // 고장 난 문제는 받지 않음 (학생 기기에는 '보낼 준비'로 남음)
+          box.push({ pid, qid: id, by: T(k.name).slice(0, 24), s: MyQ.SUBJ.includes(x.s) ? x.s : "기타", q: window.QF.pack(q), at: Date.now(), st: "new" });
+        }
+        got.push(id);
+      });
+      (Array.isArray(d.ask) ? d.ask : []).concat(got).forEach(id => { const b = box.find(b => b.pid === pid && b.qid === String(id)); if (b && (b.st === "picked" || b.st === "no")) st[b.qid] = b.st; });
+      while (box.length > 300) { const i = box.findIndex(b => b.st !== "new"); box.splice(i >= 0 ? i : 0, 1); }
+      try { localStorage.setItem("edu:inbox", JSON.stringify(box)); } catch (e) {}
+      return { t: "myqok", got, st };
+    }
+  };
+  window.Game = { MyQ, GROW_S, GROW_TH, growLv, classGrow, learnedCount, helpKids, topWrong, Store, QuizEngine, showQuiz, toast, renderBoxes, shuffle, el, classResults, archiveDay, summarizeDay, qGroup, Backup };
 })();

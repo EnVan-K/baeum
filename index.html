@@ -53,7 +53,13 @@
   .game[aria-expanded="true"], .tabs button[aria-expanded="true"] { outline: 3px solid #ffd23f; outline-offset: 1px; }
   .gline { margin: 10px 2px 0; font-weight: 700; font-size: .95rem; line-height: 1.7; }
   /* 보물·업적·복습 버튼 */
-  .tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .mq { display: grid; gap: 8px; } .mq textarea, .mq input { font: inherit; padding: 9px 11px; border-radius: 12px; border: 2px solid var(--line); background: var(--panel); color: var(--ink); width: 100%; box-sizing: border-box; }
+  .mq input.ok { border-color: var(--good); } .mchips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .mc { font: inherit; font-weight: 800; border: 2px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 99px; padding: 6px 12px; cursor: pointer; } .mc.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .mqmsg { font-weight: 800; font-size: .9rem; } .mqmsg:empty { display: none; } .mql { display: grid; gap: 6px; margin-top: 8px; }
+  .mqi { background: var(--soft); border-radius: 12px; padding: 8px 10px; display: grid; gap: 2px; font-size: .92rem; } .mqi small { color: var(--muted); } .mqi .st { font-size: .78rem; font-weight: 800; color: var(--muted); } .mqi .st-picked { color: var(--good); }
+  .mqi .x { justify-self: start; font: inherit; font-size: .8rem; border: 0; background: none; color: var(--muted); text-decoration: underline; cursor: pointer; padding: 0; }
   .tabs button { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 12px 4px; cursor: pointer; position: relative; }
   .tabs .ti { display: block; font-size: 1.5rem; line-height: 1.1; }
   .tabs b { display: block; font-size: .95rem; margin-top: 4px; }
@@ -172,7 +178,12 @@ function tripHTML(learned, wrong) {
 }
 // 활동실로 갈 때: 지금 모습을 적어 두고 감 (돌아오면 비교)
 function goRoom(url) { try { sessionStorage.setItem("sb:since", String(Date.now())); sessionStorage.setItem("sb:snap", JSON.stringify(window.__stats || null)); } catch (e) {} location.href = url; }
+// ✏️ 문제 내기 (쓰던 것은 다시 그려도 남게)
+const MyQ = window.Game.MyQ, MQ = { s: "수학", kind: "pick", q: "", a: "", w: ["", "", ""], e: "", msg: "" };
+const MQ_ST = { draft: "📝 보낼 준비 (선생님 방에 들어가면 보내져요)", sent: "📨 선생님께 보냈어요", picked: "✅ 뽑혔어요! 친구들이 풀어요", no: "🙅 이번엔 안 뽑혔어요" };
+let mine = [];
 function draw() {
+  mine = MyQ.list(NS);
 // ── 게임마다 남긴 기록 읽기 (홈이 기록을 바꾸는 건 학생이 「업적 보상 받기」를 누를 때뿐) ──
 const prof = Store.load(NS + "profile", {}) || {};
 const town = Store.load(NS + "town", null);
@@ -291,6 +302,7 @@ $("app").innerHTML = `
       <button data-tab="review" aria-expanded="${openTab === "review"}"><span class="ti">📝</span><b>복습</b><small>${wrongNow.length ? wrongNow.length + "문제" : "없어요 👍"}</small></button>
       <button data-tab="ach" aria-expanded="${openTab === "ach"}"><span class="ti">🏅</span><b>업적</b><small>${nAch}/${ACH.length}</small>${nReady ? `<span class="dot">🎁 ${nReady}</span>` : ""}</button>
       <button data-tab="shelf" aria-expanded="${openTab === "shelf"}"><span class="ti">🏆</span><b>보물</b><small>${nTro}개</small></button>
+      <button data-tab="myq" aria-expanded="${openTab === "myq"}"><span class="ti">✏️</span><b>문제 내기</b><small>${mine.some(x => x.st === "picked") ? "✅ " + mine.filter(x => x.st === "picked").length + "개 뽑힘" : mine.length ? mine.length + "개" : "내 문제"}</small></button>
     </div>
     <div class="panel note" id="t-review" ${openTab === "review" ? "" : "hidden"}>
       <h2>📝 복습할 문제</h2>
@@ -308,6 +320,21 @@ $("app").innerHTML = `
       <h2>🏅 배움 업적 <small>${nAch}/${ACH.length}</small></h2>
       <div class="ach">${todo.map(achCard).join("") || `<p class="muted">모두 이뤘어요! 🎉</p>`}</div>
       ${got.length ? `<details class="more"><summary>✅ 받은 업적 ${got.length}개 보기</summary><div class="ach">${got.map(achCard).join("")}</div></details>` : ""}
+    </div>
+    <div class="panel" id="t-myq" ${openTab === "myq" ? "" : "hidden"}>
+      <h2>✏️ 문제 내기</h2>
+      <p class="muted" style="margin:0 0 10px;font-size:.88rem">내가 낸 문제는 다음에 <b>선생님 방에 들어갈 때</b> 선생님께 보내져요. 선생님이 뽑으면 우리 반 친구들이 풀어요!</p>
+      <div class="mq">
+        <div class="mchips">${MyQ.SUBJ.map(s => `<button class="mc ${MQ.s === s ? "on" : ""}" data-ms="${s}">${s}</button>`).join("")}</div>
+        <textarea id="mqQ" maxlength="120" rows="2" placeholder="문제를 적어요 (예: 물이 끓는 온도는?)">${esc(MQ.q)}</textarea>
+        <div class="mchips"><button class="mc ${MQ.kind === "pick" ? "on" : ""}" data-mk="pick">🔘 보기 고르기</button><button class="mc ${MQ.kind === "blank" ? "on" : ""}" data-mk="blank">✏️ 답 쓰기</button></div>
+        <input id="mqA" class="ok" maxlength="30" placeholder="⭕ 정답" value="${esc(MQ.a)}">
+        ${MQ.kind === "pick" ? MQ.w.map((w, i) => `<input data-mw="${i}" maxlength="30" placeholder="❌ 틀린 보기 ${i + 1}${i ? " (안 적어도 돼요)" : ""}" value="${esc(w)}">`).join("") : `<small class="muted">답을 직접 적는 문제예요. 문제에 ( )를 넣으면 빈칸 문제가 돼요.</small>`}
+        <input id="mqE" maxlength="120" placeholder="💡 풀이나 힌트 (안 적어도 돼요)" value="${esc(MQ.e)}">
+        <div class="mqmsg" id="mqMsg">${MQ.msg}</div>
+        <button class="btn primary" id="mqGo" ${mine.filter(x => x.st === "draft").length >= MyQ.MAX ? "disabled" : ""}>✏️ 문제 내기</button>
+      </div>
+      ${mine.length ? `<div class="mql">${mine.slice().reverse().map(x => `<div class="mqi"><span class="st st-${x.st}">${MQ_ST[x.st] || ""}</span><b>${esc(x.q)}</b><small>${esc(x.s)} · 정답 ${esc(x.ans || (x.c || []).filter((c, i) => c && (x.ok || []).includes(i)).join(", "))}</small>${x.st === "draft" ? `<button class="x" data-mdel="${esc(x.id)}">지우기</button>` : ""}</div>`).join("")}</div>` : ""}
     </div>
     <div class="panel" id="t-shelf" ${openTab === "shelf" ? "" : "hidden"}>
       <h2>🏆 내 보물 <small>${nTro}개</small></h2>
@@ -333,6 +360,22 @@ document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { openTab
   if (openTab) $("t-" + openTab).scrollIntoView({ block: "nearest", behavior: "smooth" }); });
 const tx = $("tripX"); if (tx) tx.onclick = () => { tripOpen = false; draw(); };
 document.querySelectorAll("[data-claim]").forEach(b => b.onclick = () => claim(b.dataset.claim, ACH));
+{ const f = { mqQ: "q", mqA: "a", mqE: "e" }; Object.entries(f).forEach(([id, k]) => { const el = $(id); if (el) el.oninput = () => { MQ[k] = el.value; }; });
+  document.querySelectorAll("[data-mw]").forEach(el => el.oninput = () => { MQ.w[+el.dataset.mw] = el.value; });
+  document.querySelectorAll("[data-ms]").forEach(b => b.onclick = () => { MQ.s = b.dataset.ms; MQ.msg = ""; draw(); });
+  document.querySelectorAll("[data-mk]").forEach(b => b.onclick = () => { MQ.kind = b.dataset.mk; MQ.msg = ""; draw(); });
+  document.querySelectorAll("[data-mdel]").forEach(b => b.onclick = () => { MyQ.save(NS, MyQ.list(NS).filter(x => x.id !== b.dataset.mdel || x.st !== "draft")); MQ.msg = ""; draw(); });
+  const g = $("mqGo"); if (g) g.onclick = () => {
+    const T = x => String(x || "").trim(), wr = MQ.w.map(T).filter(Boolean), a = T(MQ.a);
+    const say = m => { MQ.msg = m; const el = $("mqMsg"); if (el) el.textContent = m; };
+    if (!T(MQ.q)) return say("✋ 문제를 적어 주세요");
+    if (!a) return say("✋ 정답을 적어 주세요");
+    if (MQ.kind === "pick" && !wr.length) return say("✋ 틀린 보기를 하나 이상 적어 주세요");
+    const q = QF.norm(MQ.kind === "pick" ? { q: MQ.q, c: [a, ...wr], ok: [0], e: MQ.e, legacy: true } : { q: MQ.q, ans: a, e: MQ.e });
+    const err = QF.check(q); if (err) return say("✋ " + err);
+    const list = MyQ.list(NS); list.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), s: MQ.s, q: q.q, c: q.c, ok: q.ok, ans: q.ans, e: q.e, legacy: MQ.kind === "pick", at: Date.now(), st: "draft" });
+    MyQ.save(NS, list); Object.assign(MQ, { q: "", a: "", w: ["", "", ""], e: "", msg: "✅ 냈어요! 선생님 방에 들어가면 선생님께 보내져요" }); draw(); };
+}
 window.__hub = { P, played, ACH, lv, earned, cards, shelf };
 }
 // 업적 보상 받기: 한 번만 · 코인(번 코인으로 셈 → 배움 레벨에도) + 보물 가방에 메달

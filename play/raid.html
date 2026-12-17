@@ -221,7 +221,7 @@ const lowTiles = () => grade <= 2;
 const typ = ch => /[0-9]/.test(ch) ? "n" : /[a-z]/i.test(ch) ? "a" : "k";
 function renderQ() {
   const q = Q.q, a = $("app"); if (!q) return;
-  const head = `<div class="pq-meta"><span>${Q.play === "pop" ? "📝" : "✏️"} 문제 ${S.me.n + (Q.answered ? 0 : 1)} · ${esc(q.s || "")}</span><span>${Speech.voice ? `<button class="pq-say" id="say">🔊 읽어 줘</button>` : ""} ${S.me.combo >= 2 ? `🔥 ${S.me.combo}콤보` : ""}</span></div>${Q.answered ? "" : `<div class="pq-time"><i id="pqT"></i></div>`}`;
+  const head = `<div class="pq-meta"><span>${Q.play === "pop" ? "📝" : "✏️"} 문제 ${S.me.n + (Q.answered ? 0 : 1)} · ${esc(q.s || "")}${q.by ? ` · ✏️ ${esc(q.by)} 친구가 냈어요` : ""}</span><span>${Speech.voice ? `<button class="pq-say" id="say">🔊 읽어 줘</button>` : ""} ${S.me.combo >= 2 ? `🔥 ${S.me.combo}콤보` : ""}</span></div>${Q.answered ? "" : `<div class="pq-time"><i id="pqT"></i></div>`}`;
   const skip = Q.answered ? "" : `<div class="pq-bot"><button class="pq-skip" id="pqSkip">🤔 모르겠어요</button></div>`;
   let body = "";
   if (Q.play === "pop") {
@@ -300,7 +300,7 @@ async function connect(silent) {
   peer.on("open", () => {
     conn = peer.connect(PREFIX + code, { reliable: true });
     conn.on("open", () => conn.send({ t: "hello", name: PLAYER.nick, pid: PLAYER.id, grade: PLAYER.grade, emoji: PLAYER.emoji, look: {} }));
-    conn.on("data", d => { if (d && d.t === "welcome") clearTimeout(timer); gotHost(d); });
+    conn.on("data", d => { if (d && d.t === "myqok") return window.Game.MyQ.done(PLAYER.ns, d); if (d && d.t === "welcome") clearTimeout(timer); gotHost(d); });
     conn.on("close", () => { if (alive) retry("연결이 끊겼어요"); });
   });
   peer.on("error", e => { clearTimeout(timer); if (alive || sessionStorage.getItem("raid:room") === code && tries < 12) return retry("연결이 끊겼어요");
@@ -320,7 +320,7 @@ function gotHost(d) {
   if (d.t === "welcome") {
     if (d.game !== "raid") { location.replace((d.game === "town" ? "village.html?room=" : "racer.html?room=") + code); return; }   // 레이싱 수업 방이면 레이싱으로
     alive = true; tries = 0; $("status").textContent = ""; sessionStorage.setItem("raid:room", code);
-    useRoom(d); upd(d); hostSend(bundle());
+    useRoom(d); upd(d); hostSend(bundle()); if (!PREVIEW) window.Game.MyQ.send(PLAYER.ns, hostSend);
     if (d.rn && S.rn !== d.rn) { const sv = JSON.parse(sessionStorage.getItem("raid:me") || "null"); S.rn = d.rn; if (sv && sv.rn === d.rn) S.me = sv.me; }   // 새로 고쳐도 이번 판 내 기록 이어서
     if (d.phase === "fight") { if (S.view !== "q" || !Q.q) nextQ(); }
     else if (d.phase === "end") { S.view = "wait"; render(); }

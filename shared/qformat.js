@@ -27,6 +27,7 @@
       const w = (q.w || []).map(T); o.c = [T(q.a), w[0] || "", w[1] || "", w[2] || "", w[3] || ""]; o.ok = T(q.a) ? [0] : []; o.legacy = true;
     }
     if (q.s) o.s = q.s;
+    if (q.by) o.by = T(q.by).slice(0, 24);   // ✏️ 문제를 낸 학생 별명
     return o;
   }
   const filled = q => q.c.map((x, i) => x ? i : -1).filter(i => i >= 0);
@@ -107,7 +108,7 @@
     return out;
   }
   // 저장·전송용(빈 값은 줄임)
-  const pack = q => { const o = { id: q.id, q: q.q, c: q.c.slice(), ok: q.ok.slice(), e: q.e, ans: q.ans }; if (q.legacy) o.legacy = true; if (q.blankUI) o.blankUI = true; return o; };
+  const pack = q => { const o = { id: q.id, q: q.q, c: q.c.slice(), ok: q.ok.slice(), e: q.e, ans: q.ans }; if (q.legacy) o.legacy = true; if (q.blankUI) o.blankUI = true; if (q.by) o.by = q.by; return o; };
 
   window.QF = { LIM, norm, kind, check, cap, capText, build, stem, grade, answers, parse, pack, filled, counts, shuffle };
 })();

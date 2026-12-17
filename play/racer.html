@@ -2098,9 +2098,10 @@ async function mpJoin(code) {
     mpFail(e.type === "peer-unavailable" ? `${code}번 방을 찾지 못했어요. 번호를 확인해 주세요` : "연결하지 못했어요 (인터넷·학교 방화벽 확인)"); });
 }
 function clientData(d, code, timer) {
+  if (d && d.t === "myqok") return window.Game.MyQ.done(PLAYER.ns, d);
   if (d && d.t === "renum") { if (window.RacerProfile.applyRenum) window.RacerProfile.applyRenum(PLAYER, d); return; }   // 같은 별명의 다른 친구가 있어 숫자만 바뀜
   if (d.t === "welcome") {
-    clearTimeout(timer);
+    clearTimeout(timer); window.Game.MyQ.send(PLAYER.ns, x => { try { mp.hostConn.send(x); } catch (e) {} });   // ✏️ 내가 낸 문제를 선생님께
     if (d.game === "town") { mp.on = false; sessionStorage.removeItem("demo-racer:clsRoom"); try { mp.peer.destroy(); } catch (e) {} location.replace("village.html?room=" + code); return; }   // 선생님이 연 방이 배움 마을 → 마을로
     if (d.game === "raid") { mp.on = false; sessionStorage.removeItem("demo-racer:clsRoom"); try { mp.peer.destroy(); } catch (e) {} location.replace("raid.html?room=" + code); return; }   // 선생님이 연 방이 보스 레이드 → 레이드 학생 화면으로
     if (roomCfg(d, code)) return;

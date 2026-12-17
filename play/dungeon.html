@@ -792,7 +792,7 @@ async function connect() {
   peer.on("open", () => {
     const c = net.conn = peer.connect(PREFIX + code, { reliable: true });
     c.on("open", () => c.send({ t: "hello", dungeon: 1, pid: PLAYER.id, name: PLAYER.nick, emoji: EMOJI[PLAYER.ani] || "🙂", ani: PLAYER.ani, grade: PLAYER.grade }));
-    c.on("data", d => { if (d && d.t === "welcome") clearTimeout(timer); gotHost(d); });
+    c.on("data", d => { if (d && d.t === "myqok") return window.Game.MyQ.done(PLAYER.ns, d); if (d && d.t === "welcome") clearTimeout(timer); gotHost(d); });
     c.on("close", () => { if (net.alive && !leaving) retry("연결이 끊겼어요"); });
   });
   peer.on("error", e => { clearTimeout(timer); if (leaving) return; if ((net.started || net.tries < 4) && net.tries < 15) return retry(net.started ? "연결이 끊겼어요" : "마을 방을 찾는 중");   // 마을 TV를 막 새로 고친 때처럼 잠깐 없을 수 있어 처음에도 몇 번 더 시도
@@ -816,7 +816,7 @@ function gotHost(d) {
   if (d && d.t === "renum") { if (window.RacerProfile.applyRenum) window.RacerProfile.applyRenum(PLAYER, d); return; }   // 같은 별명의 다른 친구가 있어 숫자만 바뀜
   if (d.t === "welcome") {
     if (d.game !== "town") return fail("배움 마을 방 번호가 아니에요");
-    net.alive = true; net.tries = 0; sessionStorage.setItem("dgn:room", code);
+    net.alive = true; net.tries = 0; sessionStorage.setItem("dgn:room", code); window.Game.MyQ.send(PLAYER.ns, hostSend);
     if (d.grade) grade = +d.grade;
     buildDungeons(d.set && Array.isArray(d.set.qs) ? [storeSet(d.set)] : []);
     if (!net.started) { net.started = true; paintLobby(); }

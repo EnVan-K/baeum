@@ -117,6 +117,7 @@
         <p style="margin:8px 0 0"><a href="report.html?p=1">결과판에서 자세히 보기 →</a></p>`; }
     const BK = G.Backup, st = BK ? BK.stats() : { sets: 0, nicks: 0 }, last = BK ? BK.lastAt() : 0, d = Math.floor((Date.now() - last) / 864e5);
     $("lSets").textContent = st.sets ? st.sets + "개" : "아직 없어요";
+    { const nIn = (Store.load("edu:inbox", []) || []).filter(b => b.st === "new").length; if (nIn) $("lSets").textContent = `📥 학생 문제 ${nIn}개`; }
     $("lBk").textContent = BK && BK.state === "on" ? "📁 자동 백업 켜짐" : !last ? "백업 전" : d < 1 ? "백업 오늘" : `백업 ${d}일 전`;
   }
   const paint = () => { paintLive(); paintToday(); };

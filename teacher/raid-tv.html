@@ -702,6 +702,7 @@ const welcome = () => Object.assign(stMsg(), { t: "welcome", game: "raid", cls: 
 function onData(conn, d) {
   if (!d || typeof d !== "object") return;
   const k = conns.get(conn.peer);
+  if (d.t === "myq") { if (k) send(conn, window.Game.MyQ.take(d, k)); return; }
   if (d.t === "hello") {
     const pid = String(d.pid || conn.peer).slice(0, 40);
     for (const o of conns.values()) if (o.pid === pid && o.id !== conn.peer) { send(o.conn, { t: "dup" }); const oc = o.conn; setTimeout(() => { try { oc.close(); } catch (e) {} }, 300); conns.delete(o.id); }   // 같은 별명이 다시 들어옴(새로 고침·다른 기기) → 예전 연결은 끝냄
