@@ -982,7 +982,7 @@ function gotHost(d) {
   if (!d || typeof d !== "object") return;
   if (d && d.t === "renum") { if (window.RacerProfile.applyRenum) window.RacerProfile.applyRenum(PLAYER, d); return; }   // 같은 별명의 다른 친구가 있어 숫자만 바뀜
   if (d.t === "welcome") {
-    if (d.game !== "town") { leaving = true; location.replace((d.game === "raid" ? RAID_URL : RACE_URL) + code); return; }   // 레이싱·레이드 방 번호였으면 그 게임으로
+    if (d.game !== "town") { leaving = true; location.replace((d.game === "raid" ? RAID_URL : d.game === "escape" ? "escape.html?room=" : RACE_URL) + code); return; }   // 레이싱·레이드 방 번호였으면 그 게임으로
     net.alive = true; net.tries = 0; net.idx = d.you.idx; sessionStorage.setItem("town:room", code);
     useRoom(d);
     const keep = new Set((d.online || []).map(o => o.idx)); [...others.keys()].forEach(i => { if (!keep.has(i)) removeOther(i); });

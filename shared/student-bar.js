@@ -9,7 +9,7 @@
  */
 (function () {
   const me = document.currentScript, HUB = (me && me.dataset.hub) || "../index.html";
-  const GAMES = { racer: ["🏁", "정답 레이싱"], raid: ["🐉", "보스 레이드"], town: ["🏡", "배움 마을"], dungeon: ["⚔️", "지식 던전"] };
+  const GAMES = { racer: ["🏁", "정답 레이싱"], raid: ["🐉", "보스 레이드"], town: ["🏡", "배움 마을"], dungeon: ["⚔️", "지식 던전"], escape: ["🔐", "모둠 방탈출"] };
   let leave = null, busy = null, off = false;
   const css = `.sbar{display:flex;align-items:center;gap:8px;max-width:640px;margin:10px auto;padding:6px 6px 6px 6px;background:rgba(255,255,255,.94);color:#1f2430;border-radius:16px;box-shadow:0 2px 10px rgba(0,0,0,.12);font-family:inherit;position:relative;z-index:5}
 .sbar .sb-home{flex:0 0 auto;font:inherit;font-weight:900;font-size:.95rem;border:0;border-radius:12px;padding:8px 12px;background:#2f6fdf;color:#fff;cursor:pointer;text-decoration:none;white-space:nowrap}

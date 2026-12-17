@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>모둠 방탈출 TV · 선생님 본부</title>
+<style>
+  html, body { margin: 0; min-height: 100%; background: radial-gradient(circle at 50% 0%, #2c5364, #0f2027 75%) fixed; font-family: "Pretendard", "Malgun Gothic", system-ui, sans-serif; color: #fff; }
+  .ov { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(5,15,25,.45); z-index: 20; overflow: auto; }
+  .ov.on { display: flex; }
+  .card { background: rgba(255,255,255,.97); color: #1f2430; border-radius: 20px; padding: 16px 20px 18px; width: min(1120px, 100%); max-height: calc(100vh - 32px); overflow: auto; box-shadow: 0 20px 60px rgba(0,0,0,.5); box-sizing: border-box; }
+  .card a { color: #2f6fdf; text-decoration: none; font-weight: 700; font-size: .9rem; }
+  .card h1 { margin: 4px 0 2px; font-size: 1.6rem; } .card h1 small { font-size: .95rem; color: #6b7280; font-weight: 700; }
+  .fold { border-top: 1px solid #e5e1d6; margin-top: 14px; } .fold > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; padding: 12px 0 4px; font-weight: 800; font-size: .92rem; } .fold > summary::-webkit-details-marker { display: none; }
+  .fold > summary::after { content: "▾"; margin-left: auto; color: #6b7280; } .fold[open] > summary::after { transform: rotate(180deg); } .fold > summary small { color: #6b7280; font-weight: 700; }
+  .cols { display: grid; grid-template-columns: 1fr 1.15fr; gap: 18px; margin-top: 10px; align-items: start; }
+  .lab { font-weight: 800; margin: 12px 0 6px; font-size: .92rem; } .lab:first-child { margin-top: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { border: 2px solid #e5e1d6; background: #fff; color: #1f2430; border-radius: 99px; padding: 6px 12px; font: inherit; font-weight: 800; cursor: pointer; }
+  .chip.on { border-color: #0c8599; background: #0c8599; color: #fff; } .chip:disabled { opacity: .5; cursor: not-allowed; }
+  select { font: inherit; border: 2px solid #e5e1d6; border-radius: 10px; padding: 8px; background: #fff; color: #1f2430; width: 100%; }
+  .muted { color: #6b7280; font-size: .82rem; margin-top: 4px; line-height: 1.5; }
+  .roomBox { background: #e3f6f8; border-radius: 16px; padding: 12px; }
+  .code { text-align: center; } .code b { display: block; font-size: 3.6rem; letter-spacing: .12em; line-height: 1.1; color: #0b5c6b; }
+  .qrw { display: flex; gap: 12px; align-items: center; }
+  .qr { background: #fff; border-radius: 12px; padding: 8px; width: 170px; flex: none; } .qr svg { width: 100%; height: auto; display: block; }
+  .url { font-size: .75rem; word-break: break-all; color: #6b7280; }
+  .note { background: #fff6dc; color: #6b5200; border-radius: 12px; padding: 8px 10px; font-size: .82rem; margin-top: 8px; }
+  .err { background: #fff1f1; color: #b03030; border-radius: 12px; padding: 8px 10px; font-weight: 700; margin-top: 10px; }
+  .btn { font: inherit; font-weight: 800; border: 2px solid #e5e1d6; background: #fff; color: #1f2430; border-radius: 12px; padding: 9px 14px; cursor: pointer; text-decoration: none; display: inline-block; }
+  .btn.primary { background: #0c8599; border-color: #0c8599; color: #fff !important; } .btn.big { font-size: 1.15rem; padding: 12px 22px; } .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  .teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; margin-top: 8px; max-height: 300px; overflow: auto; }
+  .team { background: #fff; border-radius: 12px; padding: 8px 10px; border-left: 6px solid #999; }
+  .team b { display: block; margin-bottom: 4px; } .team span { display: inline-block; font-size: .85rem; font-weight: 800; margin: 2px 6px 2px 0; } .team span.off { opacity: .4; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 12px 0; }
+  .stat { background: #e3f6f8; border-radius: 14px; padding: 10px 12px; font-weight: 800; } .stat b { display: block; font-size: 1.7rem; color: #0b5c6b; }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; } th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #e5e1d6; } th { background: #e3f6f8; } td.num, th.num { text-align: right; }
+  .hot { color: #d64545; font-weight: 800; }
+  /* 진행판 (TV) */
+  #board { display: none; padding: 14px 18px 30px; }
+  body.play #board, body.ending #board { display: block; }
+  .top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .top h1 { margin: 0; font-size: 1.7rem; flex: 1; min-width: 200px; } .top h1 small { font-size: .95rem; opacity: .8; font-weight: 700; margin-left: 8px; }
+  .clock { font-size: 2.4rem; font-weight: 900; font-variant-numeric: tabular-nums; } .clock.late { color: #ffb3b3; }
+  .rtag { background: rgba(255,255,255,.12); border-radius: 14px; padding: 6px 12px; font-weight: 900; line-height: 1.3; } .rtag b { font-size: 1.5rem; letter-spacing: .08em; }
+  .tbtn { font: inherit; font-size: .9rem; font-weight: 800; border: 1px solid rgba(255,255,255,.3); border-radius: 10px; padding: 8px 12px; background: rgba(10,30,40,.85); color: #fff; cursor: pointer; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; margin-top: 14px; }
+  .tc { background: rgba(255,255,255,.1); border-radius: 18px; padding: 12px 14px; border-top: 6px solid #999; position: relative; }
+  .tc.done { background: rgba(255, 226, 110, .2); }
+  .tc h2 { margin: 0 0 6px; font-size: 1.45rem; display: flex; gap: 8px; align-items: center; } .tc h2 .rk { margin-left: auto; font-size: 1rem; background: #ffd43b; color: #1f2430; border-radius: 99px; padding: 2px 10px; }
+  .mem { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; } .mem span { background: rgba(255,255,255,.14); border-radius: 10px; padding: 3px 8px; font-weight: 800; font-size: .95rem; } .mem span.off { opacity: .4; }
+  .trk { display: flex; align-items: center; gap: 4px; font-size: 2.1rem; } .trk span { opacity: .5; filter: grayscale(.85); transition: .3s; } .trk span.ok { opacity: 1; filter: none; } .trk span.now { opacity: 1; filter: none; transform: scale(1.25); animation: bob 1.2s infinite; } .trk i { font-style: normal; font-size: .9rem; opacity: .4; }
+  @keyframes bob { 50% { transform: scale(1.25) translateY(-4px); } }
+  .sts { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; } .sts span { background: rgba(0,0,0,.25); border-radius: 10px; padding: 4px 10px; font-weight: 900; font-size: 1.1rem; } .sts span.ok { background: #2f9e44; }
+  .say { margin-top: 6px; font-weight: 800; font-size: 1rem; min-height: 1.3em; opacity: .9; }
+  .order { margin-top: 18px; background: rgba(0,0,0,.25); border-radius: 16px; padding: 10px 14px; font-weight: 800; }
+  #banner { position: fixed; left: 50%; top: 45%; transform: translate(-50%, -50%) scale(.8); opacity: 0; transition: .35s; text-align: center; pointer-events: none; z-index: 15; }
+  #banner.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  #banner .t { font-size: 3.6rem; font-weight: 900; color: #ffe46a; text-shadow: 0 6px 0 #8a5a0f, 0 0 40px rgba(255,200,60,.8); } #banner .s { font-size: 1.3rem; font-weight: 800; margin-top: 8px; text-shadow: 0 2px 8px #000; }
+  @media (max-width: 860px) { .cols { grid-template-columns: 1fr; } .code b { font-size: 2.6rem; } .qr { width: 130px; } .grid { grid-template-columns: 1fr; } .clock { font-size: 1.7rem; } #banner .t { font-size: 2.2rem; } }
+</style>
+</head>
+<body>
+<div id="board"></div>
+<div id="banner"><div class="t" id="banT"></div><div class="s" id="banS"></div></div>
+<div class="ov on" id="setup"><div class="card" id="setupCard"></div></div>
+<div class="ov" id="summary"><div class="card" id="sumCard"></div></div>
+<script src="../shared/common.js"></script>
+<script src="../shared/racer-profile.js"></script>
+<script src="../shared/qformat.js"></script>
+<script src="../shared/questions.js"></script>
+<script src="../shared/escape-rooms.js"></script>
+<script src="../shared/teacher-nav.js" data-here="escape" data-inject="no"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+// 🔐 모둠 방탈출 TV — 방을 열고, 4명씩 모둠을 나누고, 모둠마다 방 5개 + 마지막 문의 진행을 맡아요 (자리·단서·자물쇠 정답은 TV만 알아요)
+//   학생 화면: ../play/escape.html?room=CODE (포트폴리오 QR → 별명 → 방)
+const { Store, QuizEngine } = window.Game, QF = window.QF, E = window.ESCAPE, RP = window.RacerProfile;
+const $ = id => document.getElementById(id);
+const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const clean = t => String(t ?? "").replace(/</g, "＜").replace(/>/g, "＞").trim();
+const mmss = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+const MAX = 30, PREFIX = "jdracer-kr-", ROOMS = E.ROOMS, SH = E.SHAPES;
+const EMOJI = { 수달: "🦦", 토끼: "🐰", 거북: "🐢", 펭귄: "🐧", 여우: "🦊", 판다: "🐼", 코알라: "🐨", 사자: "🦁", 호랑이: "🐯", 고양이: "🐱", 강아지: "🐶", 다람쥐: "🐿️", 부엉이: "🦉", 돌고래: "🐬", 고래: "🐳", 기린: "🦒", 코끼리: "🐘", 하마: "🦛", 공룡: "🦖", 문어: "🐙", 병아리: "🐥", 오리: "🦆", 앵무새: "🦜", 고슴도치: "🦔", 너구리: "🦝", 곰: "🐻", 원숭이: "🐵", 햄스터: "🐹", 나비: "🦋", 꿀벌: "🐝", 개구리: "🐸", 상어: "🦈", 유니콘: "🦄", 용: "🐉", 알파카: "🦙", 물개: "🦭", 얼룩말: "🦓", 사슴: "🦌" };
+const TEAMC = [["빨강", "#e03131"], ["파랑", "#1c7ed6"], ["초록", "#2f9e44"], ["노랑", "#f59f00"], ["보라", "#7048e8"], ["주황", "#e8590c"], ["분홍", "#d6336c"], ["하늘", "#1098ad"]];
+const ccfg = Store.load("class:cfg", {});
+const cfg = Object.assign({ set: ccfg.set || "none", grade: ccfg.grade || 3, k: "auto", neg: "auto", min: 15 }, Store.load("escape:cfg", {}));
+const saveCfg = () => Store.save("escape:cfg", cfg);
+const validQ = q => !QF.check(QF.norm(q));
+const SETS = Store.load("edu:sets", []).filter(s => Array.isArray(s.qs) && s.qs.filter(validQ).length >= 3);
+if (cfg.set !== "none" && !SETS.some(s => s.id === cfg.set)) cfg.set = "none";
+const rules = () => ({ play: "pop", k: cfg.k, neg: cfg.neg });
+const setPayload = () => { const s = SETS.find(x => x.id === cfg.set); return s ? { id: s.id, title: s.title, subject: s.subject, updated: s.updated, qs: s.qs.filter(validQ).map(q => QF.pack(Object.assign(QF.norm(q), { id: q.id }))) } : null; };
+const setName = () => { const s = SETS.find(x => x.id === cfg.set); return s ? `📚 ${esc(s.title)}` : "📘 기본 문제"; };
+
+// ───────────────── 학생 · 모둠 ─────────────────
+const slots = [];          // { pid, name, emoji, ani, grade, on }
+let teams = [];            // ESCAPE.newTeam + { pos, say, rank, dirty }
+const game = { phase: "setup", rn: "", at: 0, dur: 0, left: 0, el: 0, per: new Map(), qs: {}, rank: 0, set: "" };
+const slotOf = pid => slots.find(s => s.pid === pid);
+const live = pid => { const s = slotOf(pid); return !!(s && s.on); };
+const teamOf = pid => teams.find(T => T.members.includes(pid));
+function newTeam() { const used = new Set(teams.map(T => T.id)); let id = 1; while (used.has(id)) id++; const c = TEAMC[(id - 1) % TEAMC.length];
+  const T = E.newTeam(id, `${c[0]} 모둠`, c[1]); T.pos = {}; T.say = ""; T.rank = 0; teams.push(T); teams.sort((a, b) => a.id - b.id); return T; }
+const smallest = () => teams.slice().sort((a, b) => a.members.filter(live).length - b.members.filter(live).length || a.id - b.id)[0];
+function placeNew(pid) {   // 늦게 온 친구: 가장 작은 모둠 (준비 중이면 모둠 수를 '4명씩'에 맞춤)
+  if (teamOf(pid)) return;
+  const n = slots.filter(s => s.on).length;
+  if (game.phase === "setup" && teams.length < Math.ceil(n / 4)) {
+    const T = newTeam(); T.members.push(pid);
+    for (;;) { const big = teams.slice().sort((a, b) => b.members.length - a.members.length)[0]; if (big === T || big.members.length - T.members.length <= 1) break; T.members.push(big.members.pop()); }
+  } else if (!teams.length) newTeam().members.push(pid);
+  else smallest().members.push(pid);
+}
+function reshuffle() {   // 🔀 골고루 다시 섞기
+  if (game.phase !== "setup") return;
+  const on = E.shuffle(slots.filter(s => s.on).map(s => s.pid)), n = Math.max(1, Math.ceil(on.length / 4));
+  teams = []; for (let i = 0; i < n; i++) newTeam();
+  on.forEach((pid, i) => teams[i % n].members.push(pid));
+  pushAll(); paint();
+}
+const info = T => Object.fromEntries(T.members.map(p => { const s = slotOf(p) || {}; return [p, { name: s.name || "친구", ani: s.ani || "곰", emoji: s.emoji || "🙂", on: !!s.on }]; }));
+const viewFor = (T, pid) => Object.assign(E.view(T, pid), { info: info(T), left: Math.ceil(game.left), phase: game.phase, rank: T.rank });
+function pushTeam(T) { T.members.forEach(pid => sendPid(pid, viewFor(T, pid))); }
+function pushAll() { teams.forEach(pushTeam); }
+function sayTeam(T, msg, gold, except) { T.say = msg; T.members.forEach(pid => { if (pid !== except) sendPid(pid, { t: "say", msg, gold: gold ? 1 : 0 }); }); }
+
+// ───────────────── 방 (PeerJS: 다른 수업과 같은 방 번호 체계) ─────────────────
+const room = { peer: null, code: "", phase: "off", err: "" };
+const conns = new Map();   // 연결 id → { id, pid, name, conn }
+function markRoom(k, code) { try { const r = JSON.parse(localStorage.getItem("edu:rooms") || "{}"); if (code) r[k] = { code, at: Date.now(), n: conns.size }; else delete r[k]; localStorage.setItem("edu:rooms", JSON.stringify(r)); } catch (e) {} }
+setInterval(() => { if (room.phase === "open" && room.code) markRoom("escape", room.code); }, 5000);
+addEventListener("pagehide", () => markRoom("escape", null));
+async function openRoom(tries = 0) {
+  if (!tries && window.Game.Backup && window.Game.Backup.state === "off") window.Game.Backup.init();
+  window.KeepAwake && KeepAwake.on();
+  room.phase = "connecting"; room.err = ""; paint();
+  let Peer; try { Peer = (await import("https://cdn.jsdelivr.net/npm/peerjs@1.5.4/+esm")).Peer; } catch (e) { room.phase = "off"; room.err = "연결 도구를 불러오지 못했어요 (인터넷 확인)"; return paint(); }
+  const keep = sessionStorage.getItem("escape:code"), code = keep && tries < 4 ? keep : String(1000 + Math.floor(Math.random() * 9000));
+  const peer = room.peer = new Peer(PREFIX + code, { debug: 0 });
+  peer.on("open", () => { room.code = code; room.phase = "open"; sessionStorage.setItem("escape:code", code); markRoom("escape", code); paint(); });
+  peer.on("connection", conn => { conn.on("data", d => onData(conn, d)); conn.on("close", () => drop(conn.peer)); conn.on("error", () => drop(conn.peer)); });
+  peer.on("error", e => {
+    if (e.type === "unavailable-id" && tries < 8) { peer.destroy(); setTimeout(() => openRoom(tries + 1), keep && tries < 4 ? 1500 : 0); return; }
+    if (room.phase !== "open") { room.phase = "off"; room.err = "방을 열지 못했어요 (인터넷·학교 방화벽 확인)"; paint(); }
+  });
+  peer.on("disconnected", () => { if (!peer.destroyed) peer.reconnect(); });
+}
+function closeRoom() {
+  if (!confirm("방탈출 방을 닫을까요? 들어온 학생들의 연결이 끊겨요.")) return;
+  window.KeepAwake && KeepAwake.off();
+  sessionStorage.removeItem("escape:code"); markRoom("escape", null); castAll({ t: "bye" });
+  const pr = room.peer; setTimeout(() => { try { pr.destroy(); } catch (e) {} }, 400);
+  room.peer = null; room.phase = "off"; room.code = ""; conns.clear(); slots.length = 0; teams = []; paint();
+}
+const send = (conn, d) => { if (conn && conn.open) try { conn.send(d); } catch (e) {} };
+const castAll = d => conns.forEach(k => send(k.conn, d));
+const sendPid = (pid, d) => { for (const k of conns.values()) if (k.pid === pid) send(k.conn, d); };
+// 화면을 끈 학생(소식이 25초 없음): 잠깐 자리 비움 → 그 친구 자리는 모둠 친구가 맡고, 다시 움직이면 돌아와요
+function away(k) {
+  const s = slotOf(k.pid); if (!s || !s.on) return; s.on = false;
+  const T = teamOf(k.pid); if (T) { if (E.fixOwners(T, live)) sayTeam(T, `💤 ${s.name} 친구가 자리를 비워서 그 자리는 다른 친구가 맡아요`); pushTeam(T); }
+  paint();
+}
+function drop(id) {
+  const k = conns.get(id); if (!k) return; conns.delete(id);
+  if ([...conns.values()].some(o => o.pid === k.pid)) return;
+  const s = slotOf(k.pid); if (!s) return;
+  const T = teamOf(k.pid);
+  if (game.phase === "setup") { slots.splice(slots.indexOf(s), 1); if (T) { T.members = T.members.filter(p => p !== k.pid); if (!T.members.length) teams = teams.filter(x => x !== T); pushTeam(T); } }
+  else { s.on = false; if (T) { if (game.phase === "play" && E.fixOwners(T, live)) sayTeam(T, `💤 ${s.name} 친구가 나가서 그 자리는 다른 친구가 맡아요`); pushTeam(T); } }
+  paint();
+}
+const welcome = pid => { const T = teamOf(pid); return { t: "welcome", game: "escape", cls: true, code: room.code, rn: game.rn, grade: cfg.grade, set: setPayload(), rules: rules(), phase: game.phase, team: T ? viewFor(T, pid) : null, end: game.phase === "end" ? endMsg() : null }; };
+function onData(conn, d) {
+  if (!d || typeof d !== "object") return;
+  const k = conns.get(conn.peer);
+  if (k) { k.seen = Date.now(); const s = slotOf(k.pid); if (s && !s.on && d.t !== "bye") { s.on = true; const T = teamOf(k.pid); if (T) { if (game.phase === "play") E.fixOwners(T, live); sayTeam(T, `👋 ${s.name} 친구가 돌아왔어요`); pushTeam(T); } paint(); } }
+  if (d.t === "myq") { if (k) send(conn, window.Game.MyQ.take(d, k)); return; }
+  if (d.t === "hello") {
+    const pid = String(d.pid || conn.peer).slice(0, 40);
+    for (const o of conns.values()) if (o.pid === pid && o.id !== conn.peer) { send(o.conn, { t: "dup" }); const oc = o.conn; setTimeout(() => { try { oc.close(); } catch (e) {} }, 300); conns.delete(o.id); }
+    let s = slotOf(pid);
+    if (!s && slots.length >= MAX) { send(conn, { t: "full", max: MAX }); setTimeout(() => conn.close(), 500); return; }
+    let name = clean(d.name || "친구").slice(0, 14);
+    const cl = RP.host && RP.host.clash(loadVault(), pid, name, slots);
+    if (cl) { name = cl.name; send(conn, { t: "renum", num: cl.num, name: cl.name, sync: cl.sync || 0 }); }
+    if (slots.some(x => x.pid !== pid && x.name === name)) name = name + "·" + (2 + slots.filter(x => x.pid !== pid && x.name.startsWith(name)).length);
+    const ani = EMOJI[d.ani] ? String(d.ani) : "곰";
+    if (s) Object.assign(s, { name, on: true, ani, emoji: EMOJI[ani] }); else slots.push(s = { pid, name, ani, emoji: EMOJI[ani], grade: +d.grade || 0, on: true });
+    conns.set(conn.peer, { id: conn.peer, pid, name, conn, seen: Date.now() });
+    placeNew(pid);
+    const T = teamOf(pid);
+    if (T && game.phase === "play") E.fixOwners(T, live);
+    send(conn, welcome(pid)); if (T) pushTeam(T); paint();
+  }
+  else if (d.t === "ans" && k) gotAns(k, d);
+  else if (d.t === "try" && k) gotTry(k, d);
+  else if (d.t === "pos" && k) { const T = teamOf(k.pid); if (T && game.phase === "play") { T.pos[k.pid] = [k.pid, +d.x || 0, +d.z || 0, +d.h || 0]; T.dirty = true; } }
+  else if (d.t === "bundle") gotBundle(d);
+  else if (d.t === "bye") { drop(conn.peer); try { conn.close(); } catch (e) {} }
+  else if (d.t === "vlist") send(conn, { t: "vlist", list: RP.host ? RP.host.vlist(loadVault()) : [] });
+  else if (d.t === "restore" && RP.host) { const vault = loadVault(), r = RP.host.restore(vault, d, conn); try { localStorage.setItem("class:vault", JSON.stringify(vault)); } catch (e) {} send(conn, r); }
+}
+const loadVault = () => Store.load("class:vault", {});
+function gotBundle(d) {
+  if (!d.pid || !d.meta || d.meta.id !== d.pid) return;
+  const vault = loadVault(), old = vault[d.pid];
+  const reset = old && old.reset && d.meta.pin === old.meta.pin;
+  vault[d.pid] = (RP.host ? RP.host.keep : (o, e) => e)(old, { pid: d.pid, meta: d.meta, data: d.data || {}, at: d.at || Date.now(), reset: !!reset });
+  try { localStorage.setItem("class:vault", JSON.stringify(vault)); } catch (e) {}
+}
+
+// ───────────────── 진행 ─────────────────
+function startGame() {
+  if (game.phase !== "setup" || !slots.some(s => s.on)) return;
+  slots.filter(s => !s.on).forEach(s => slots.splice(slots.indexOf(s), 1));
+  teams.forEach(T => { T.members = T.members.filter(live); }); teams = teams.filter(T => T.members.length);
+  slots.forEach(s => placeNew(s.pid));
+  Object.assign(game, { phase: "play", rn: "e" + Date.now().toString(36), at: Date.now(), dur: cfg.min * 60, left: cfg.min * 60, el: 0, per: new Map(), qs: {}, rank: 0, set: setName() });
+  teams.forEach(T => { Object.assign(T, { keys: 0, tries: 0, done: 0, rank: 0, pos: {}, say: "" }); E.startRoom(T, 0, live); });
+  castAll({ t: "start", rn: game.rn });
+  pushAll(); banner("🔐 방탈출 시작!", "모둠 친구들과 단서를 모아 방 5개를 탈출해요"); paint();
+}
+function gotAns(k, d) {
+  if (game.phase !== "play") return;
+  const it = Array.isArray(d.it) ? d.it.slice(0, 6).map((x, i) => i === 3 ? (x ? 1 : 0) : clean(x).slice(0, 120)) : null, ok = !!d.ok, s0 = slotOf(k.pid);
+  let s = game.per.get(k.pid); if (!s) game.per.set(k.pid, s = { pid: k.pid, name: k.name, grade: s0 ? s0.grade : 0, right: 0, n: 0, items: [] });
+  s.n++; if (ok) s.right++; if (it && s.items.length < 80) s.items.push(it);
+  if (it) { const key = it[1] + "‖" + it[2], qq = game.qs[key] = game.qs[key] || { q: it[1], a: it[2], n: 0, wrong: 0, w: {} }; qq.n++;
+    if (!ok) { qq.wrong++; const c = String(it[4] || "").slice(0, 40); if (c) qq.w[c] = (qq.w[c] || 0) + 1; } }
+  const T = teamOf(k.pid); if (!ok || !T) return;
+  const st = +d.st, r = E.solve(T, k.pid, +d.r, st);
+  if (!r) return;
+  if (r === "done") { const R = ROOMS[T.room]; sayTeam(T, `🔓 ${s0 ? s0.name : "친구"}${josa(s0 ? s0.name : "친구", "이", "가")} ${SH[st].k} ${R.items[st]} 단서를 찾았어요! 물어봐요`, false, k.pid);
+    if (T.st.every(x => x.done)) setTimeout(() => sayTeam(T, `🧩 단서 4개가 모두 나왔어요! 칠판 순서대로 자물쇠를 열어요`, true), 300); }
+  pushTeam(T); paint();
+}
+function gotTry(k, d) {
+  const T = teamOf(k.pid); if (game.phase !== "play" || !T) return send(k.conn, { t: "tryres", ok: 0 });
+  const ok = E.tryCode(T, +d.r, String(d.v || "").slice(0, 40));
+  send(k.conn, { t: "tryres", ok: ok ? 1 : 0 });
+  if (ok === false) { sayTeam(T, `❌ 자물쇠가 안 열렸어요. 칠판 순서를 다시 확인해요`, false, k.pid); paint(); return; }
+  if (!ok) return;
+  openDoor(T, `🔓 ${k.name}${josa(k.name, "이", "가")} 문을 열었어요!`);
+}
+function openDoor(T, msg) {
+  T.openAt = Date.now(); const r = T.room; sayTeam(T, msg, true); pushTeam(T); paint();
+  setTimeout(() => { if (game.phase !== "play" || T.room !== r) return; T.keys++; T.pos = {}; E.startRoom(T, r + 1, live); T.say = ROOMS[r + 1].final ? "🗝️ 마지막 문 · 모두 가운데 동그라미로!" : `${ROOMS[r + 1].em} ${ROOMS[r + 1].name}에 들어왔어요`; pushTeam(T); paint(); }, 3500);
+}
+function finalCheck() {
+  teams.forEach(T => {
+    if (game.phase !== "play" || T.done || !ROOMS[T.room].final) return;
+    const L = T.members.filter(live); if (!L.length) return;
+    if (L.every(p => T.pos[p] && E.inFinal(T.pos[p][1], T.pos[p][2]))) {
+      T.done = Math.max(1, Math.round(game.el)); T.rank = ++game.rank; T.openAt = Date.now(); T.keys = 5;
+      T.say = `🎉 탈출 성공! ${T.rank}번째 · ${mmss(T.done)}`; pushTeam(T); banner(`🎉 ${T.name} 탈출!`, `${T.rank}번째 · ${mmss(T.done)}`); paint();
+      if (teams.every(x => x.done || !x.members.some(live))) setTimeout(() => finish(), 4000);
+    }
+  });
+}
+let posT = 0, clockT = 0, finT = 0;
+function step(dt) {
+  if (game.phase !== "play") return;
+  game.left = Math.max(0, game.left - dt); game.el += dt;
+  if ((posT += dt) >= 0.2) { posT = 0; teams.forEach(T => { if (!T.dirty) return; T.dirty = false; const p = Object.values(T.pos); T.members.forEach(pid => sendPid(pid, { t: "pos", p })); }); }
+  if ((finT += dt) >= 0.3) { finT = 0; finalCheck(); }
+  if ((clockT += dt) >= 5) { clockT = 0; castAll({ t: "clock", left: Math.ceil(game.left) }); const now = Date.now(); conns.forEach(k => { if (k.conn && now - (k.seen || now) > 25000) away(k); }); }
+  const c = $("clock"); if (c) { c.textContent = "⏱ " + mmss(game.left); c.classList.toggle("late", game.left < 60); }
+  if (game.left <= 0) finish();
+}
+const endMsg = () => ({ t: "end", teams: teams.map(T => ({ tid: T.id, name: T.name, done: T.done, rank: T.rank, room: T.room, keys: T.keys })) });
+function finish() {
+  if (game.phase !== "play") return;
+  game.phase = "end"; castAll(endMsg()); saveGame();
+  const n = teams.filter(T => T.done).length;
+  banner(n === teams.length ? "🎉 모든 모둠 탈출!" : "⏰ 방탈출 끝!", n ? `${n}모둠이 탈출했어요` : "다음엔 끝까지 가 봐요!");
+  paint(); setTimeout(() => { if (game.phase === "end") showSummary(); }, 4200);
+}
+function stopGame() { if (game.phase !== "play") return; if (!confirm("방탈출을 지금 끝낼까요? (지금까지 푼 문제는 결과판에 저장돼요)")) return; finish(); }
+function again() {
+  game.phase = "setup"; $("summary").classList.remove("on"); document.body.classList.remove("ending");
+  slots.filter(s => !s.on).forEach(s => slots.splice(slots.indexOf(s), 1));
+  teams.forEach(T => { T.members = T.members.filter(live); Object.assign(T, { room: 0, keys: 0, done: 0, rank: 0, lock: null, st: [], own: [], openAt: 0, say: "", pos: {} }); }); teams = teams.filter(T => T.members.length);
+  castAll({ t: "lobby" }); pushAll(); paint();
+}
+// 학급 결과(📈 결과판)에 '모둠 방탈출' 한 판으로 더함
+function saveGame() {
+  const rows = [...game.per.values()].map(s => ({ pid: s.pid, name: s.name, grade: s.grade, ft: 0, cut: true, right: s.right, n: s.n, items: s.items.slice(0, 60) }));
+  if (!rows.length) return;
+  const today = new Date().toDateString();
+  const R = window.Game.classResults ? window.Game.classResults() : ((R0 => R0 && R0.day === today ? R0 : { day: today, races: [], kids: {}, qs: {} })(Store.load("class:results", null)));
+  if (R.races.some(r => r.rn === game.rn)) return;
+  R.races.push({ rn: game.rn, escape: true, win: teams.some(T => T.done), at: game.at, track: "escape", set: game.set, rows });
+  rows.forEach(r => {
+    const kk = R.kids[r.pid] = R.kids[r.pid] || { name: r.name, grade: r.grade, races: 0, right: 0, n: 0, best: 0 };
+    kk.name = r.name; kk.races++; kk.right += r.right; kk.n += r.n;
+    r.items.forEach(([id, q, a, ok, chose]) => { const key = q + "‖" + a, qq = R.qs[key] = R.qs[key] || { q, a, n: 0, wrong: 0 }; qq.n++; qq.wrong += ok ? 0 : 1;
+      if (!ok && chose) { const w = qq.w = qq.w || {}, c = clean(chose).slice(0, 40); w[c] = (w[c] || 0) + 1; } });
+  });
+  Store.save("class:results", R);
+}
+
+// ───────────────── 화면 ─────────────────
+function banner(t, s) { $("banT").textContent = t; $("banS").textContent = s || ""; $("banner").classList.add("on"); clearTimeout(banner.t); banner.t = setTimeout(() => $("banner").classList.remove("on"), 3200); }
+function joinURL() { return new URL("../?room=" + room.code + "&go=escape", location.href).href; }
+function qrSVG(text) { try { const q = qrcode(0, "M"); q.addData(text); q.make(); return q.createSvgTag(6, 2); } catch (e) { return ""; } }
+const kidTag = pid => { const s = slotOf(pid) || {}; return `<span class="${s.on ? "" : "off"}">${s.emoji || "🙂"} ${esc(s.name || "친구")}${s.on ? "" : " 💤"}</span>`; };
+let moreOpen = false;
+function setupHTML() {
+  const left = `<div>
+    <div class="lab">📚 문제</div>
+    <select id="cSet"><option value="none">📘 기본 문제 (방마다 그 과목: 과학·국어·사회·수학·영어)</option>${SETS.map(s => `<option value="${esc(s.id)}" ${cfg.set === s.id ? "selected" : ""}>📚 ${esc(s.title)} · ${s.qs.filter(validQ).length}문제</option>`).join("")}</select>
+    <div class="muted">우리 반 세트를 고르면 모든 방에서 그 세트 문제가 나와요. <a href="sets.html" target="_blank">📚 문제 세트</a></div>
+    <div class="lab">🎒 학년</div>
+    <div class="chips" id="cGrade">${[1, 2, 3, 4, 5, 6].map(g => `<button class="chip ${+cfg.grade === g ? "on" : ""}" data-v="${g}">${g}학년</button>`).join("")}</div>
+    <div class="lab">⏱️ 방탈출 시간</div>
+    <div class="chips" id="cMin">${[10, 15, 20].map(v => `<button class="chip ${+cfg.min === v ? "on" : ""}" data-v="${v}">${v}분</button>`).join("")}</div>
+    <div class="muted">시간이 다 되면 모둠마다 어디까지 왔는지 보여 줘요.</div>
+    <details class="fold" id="more" ${moreOpen ? "open" : ""}><summary>⚙️ 자세한 설정 <small>보기 수 ${cfg.k === "auto" ? "학년에 맞게" : cfg.k + "개"}</small></summary><div class="lab">🔢 보기 수</div>
+    <div class="chips" id="cK">${["auto", "2", "3", "4", "5"].map(v => `<button class="chip ${cfg.k === v ? "on" : ""}" data-v="${v}">${v === "auto" ? "학년에 맞게" : v + "지선다"}</button>`).join("")}</div>
+    <div class="lab">🔄 '옳지 않은 것은?' 문제</div>
+    <div class="chips" id="cNeg">${[["auto", "3학년부터 자동"], ["on", "켜기"], ["off", "끄기"]].map(([v, n]) => `<button class="chip ${cfg.neg === v ? "on" : ""}" data-v="${v}">${n}</button>`).join("")}</div></details>
+    <details class="fold"><summary>❔ 이렇게 진행해요</summary><ol style="line-height:1.8;font-size:.9rem;margin:4px 0 0;padding-left:20px">
+      <li>방을 열면 <b>QR</b>과 <b>방 번호</b>가 나와요. 이 화면을 TV에 띄워요.</li>
+      <li>학생은 QR을 찍거나 <b>📒 포트폴리오</b>에 방 번호를 적어 <b>별명</b>으로 들어와요 (실명 X).</li>
+      <li>들어온 순서대로 <b>4명씩 모둠</b>이 만들어져요 (3명 모둠도 괜찮아요). <b>🔀 골고루 다시 섞기</b>로 바꿀 수 있어요.</li>
+      <li>방마다 친구마다 <b>자기 자리</b>가 있어요. 문제를 2개 맞히면 <b>숨은 단서</b>가 그 친구 화면에만 나와요 → <b>말로 모아</b> 자물쇠를 열어요.</li>
+      <li>🧪과학실 → 📚도서관 → 🗺️사회과실 → 🔢수학실 → 🔤영어실 → 🚪마지막 문 (모둠 모두 가운데 동그라미에 서기)</li>
+      <li>모둠끼리 자리를 모아 앉으면 말로 단서를 나누기 좋아요.</li></ol></details>
+  </div>`;
+  let right;
+  if (room.phase !== "open") right = `<div class="roomBox" style="text-align:center">
+    <p style="font-weight:800;margin:4px 0 10px">설정을 고른 뒤 방탈출 방을 열어요</p>
+    <button class="btn primary big" id="open" ${room.phase === "connecting" ? "disabled" : ""} style="width:100%">${room.phase === "connecting" ? "📡 여는 중…" : "🚪 방탈출 방 열기"}</button>
+    ${room.err ? `<div class="err">⚠️ ${esc(room.err)}</div>` : ""}
+    <div class="row" style="justify-content:center"><a class="btn" href="../play/escape.html?preview" target="_blank">🧪 혼자 미리 해 보기</a></div></div>`;
+  else { const url = joinURL(), local = location.protocol === "file:" || /^(localhost|127\.|\[::1\])/.test(location.hostname), on = slots.filter(s => s.on);
+    right = `<div class="roomBox"><div class="qrw"><div class="qr">${qrSVG(url)}</div><div style="flex:1;min-width:0"><div class="code">방탈출 방 번호<b>${room.code}</b></div><div class="url">${esc(url)}</div></div></div>
+      ${local ? `<div class="note">⚠️ 지금 주소는 <b>이 컴퓨터에서만</b> 열려요. 같은 컴퓨터의 다른 창에서 방 번호로 시험해 볼 수 있어요.</div>` : ""}
+      <div style="font-weight:900;margin-top:10px;display:flex;align-items:center;gap:8px">👥 들어온 학생 ${on.length}/${MAX}명 · 모둠 ${teams.length}개 ${teams.length > 1 || on.length > 4 ? `<button class="btn" id="mix" style="margin-left:auto;padding:5px 10px">🔀 골고루 다시 섞기</button>` : ""}</div>
+      ${on.length ? `<div class="teams">${teams.map(T => `<div class="team" style="border-color:${T.color}"><b style="color:${T.color}">${esc(T.name)} (${T.members.length}명)</b>${T.members.map(kidTag).join("")}</div>`).join("")}</div>` : `<p class="muted">학생이 들어오기를 기다리는 중… 들어오면 모둠이 저절로 만들어져요.</p>`}
+      ${teams.some(T => T.members.length === 1) && on.length > 1 ? `<div class="note">혼자인 모둠이 있어요. <b>🔀 골고루 다시 섞기</b>를 누르면 고르게 나눠요.</div>` : ""}
+      <div class="row"><button class="btn primary big" id="go" ${on.length ? "" : "disabled"}>🔐 방탈출 시작! (${teams.length}모둠 · ${cfg.min}분)</button><button class="btn" id="close">🚪 방 닫기</button></div></div>`; }
+  return `${window.TeacherNav ? TeacherNav.html("escape") : `<a href="index.html">← 🏫 선생님 본부</a>`}
+    <h1>🔐 모둠 방탈출 <small>4명이 한 모둠 · 단서를 말로 모아 방 5개 탈출</small></h1>
+    <div class="cols">${left}${right}</div>`;
+}
+function boardHTML() {
+  const order = teams.filter(T => T.done).sort((a, b) => a.rank - b.rank);
+  return `<div class="top"><h1>🔐 모둠 방탈출<small>${game.set}</small></h1><div class="clock" id="clock">⏱ ${mmss(game.left)}</div>
+      <div class="rtag">🚪 방 번호 <b>${room.code || "----"}</b><br><small>늦게 와도 들어올 수 있어요</small></div>
+      <button class="tbtn" id="fsBtn">⛶ 전체 화면</button>${game.phase === "play" ? `<button class="tbtn" id="stopBtn">⏹ 끝내기</button>` : ""}</div>
+    <div class="grid">${teams.map(T => { const R = ROOMS[Math.min(T.room, 5)];
+      return `<div class="tc ${T.done ? "done" : ""}" style="border-color:${T.color}"><h2><span style="color:${T.color}">●</span> ${esc(T.name)} ${T.done ? `<span class="rk">🏆 ${T.rank}번째 · ${mmss(T.done)}</span>` : ""}</h2>
+        <div class="mem">${T.members.map(kidTag).join("")}</div>
+        <div class="trk">${ROOMS.map((r, i) => `${i ? "<i>›</i>" : ""}<span class="${T.done || i < T.room ? "ok" : i === T.room ? "now" : ""}" title="${r.name}">${r.em}</span>`).join("")}</div>
+        ${T.done ? "" : R.final ? `<div class="sts"><span>🗝️ 열쇠 5개!</span><span>동그라미에 ${T.members.filter(live).filter(p => T.pos[p] && E.inFinal(T.pos[p][1], T.pos[p][2])).length}/${T.members.filter(live).length}명</span></div>`
+          : `<div class="sts">${T.st.map((s, i) => `<span class="${s.done ? "ok" : ""}">${SH[i].k} ${s.done ? "✓" : s.got + "/" + E.NEED}</span>`).join("")}${T.openAt ? `<span class="ok">🔓 문 열리는 중</span>` : ""}</div>`}
+        <div class="say">${esc(T.say || "")}</div></div>`; }).join("")}</div>
+    ${order.length ? `<div class="order">🏆 탈출 순서: ${order.map(T => `<span style="color:${T.color}">${esc(T.name)}</span> ${mmss(T.done)}`).join(" → ")}</div>` : ""}`;
+}
+function paint() {
+  document.body.classList.toggle("play", game.phase === "play"); document.body.classList.toggle("ending", game.phase === "end");
+  $("setup").classList.toggle("on", game.phase === "setup");
+  if (game.phase !== "setup") {
+    $("board").innerHTML = boardHTML();
+    const fs = $("fsBtn"); if (fs) fs.onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); };
+    const sb = $("stopBtn"); if (sb) sb.onclick = stopGame;
+    return;
+  }
+  const card = $("setupCard"), sc = card.scrollTop; card.innerHTML = setupHTML(); card.scrollTop = sc; if (window.TeacherNav) TeacherNav.paintBk();
+  const on = (id, f) => { const e = $(id); if (e) e.onclick = f; };
+  on("open", () => openRoom()); on("close", closeRoom); on("go", startGame); on("mix", reshuffle);
+  const mo = $("more"); if (mo) mo.ontoggle = () => { moreOpen = mo.open; };
+  const sel = $("cSet"); if (sel) sel.onchange = () => setCfg("set", sel.value);
+  [["cGrade", "grade", Number], ["cK", "k", String], ["cNeg", "neg", String], ["cMin", "min", Number]].forEach(([id, k, T]) => { const e = $(id); if (e) e.onclick = ev => { const b = ev.target.closest("[data-v]"); if (b && !b.disabled) setCfg(k, T(b.dataset.v)); }; });
+}
+function setCfg(k, v) { if (game.phase !== "setup") return; cfg[k] = v; saveCfg(); castAll({ t: "cfg", grade: cfg.grade, set: setPayload(), rules: rules() }); paint(); }
+function showSummary() {
+  const pct = (a, b) => b ? Math.round(a / b * 100) : 0, per = [...game.per.values()], ok = per.reduce((a, s) => a + s.right, 0), n = per.reduce((a, s) => a + s.n, 0), used = Math.round(game.el);
+  const qs = Object.values(game.qs).filter(q => q.wrong > 0).sort((a, b) => b.wrong / b.n - a.wrong / a.n || b.wrong - a.wrong).slice(0, 6);
+  const topW = q => { const e = Object.entries(q.w || {}).sort((a, b) => b[1] - a[1])[0]; return e ? `${e[0]}${e[1] > 1 ? ` (${e[1]}번)` : ""}` : ""; };
+  const done = teams.filter(T => T.done).length;
+  $("sumCard").innerHTML = `<h1>${done === teams.length ? "🎉 모든 모둠 탈출!" : "⏰ 방탈출 끝!"} <small>${done}/${teams.length}모둠 탈출</small></h1>
+    <table style="margin-top:8px"><tr><th>모둠</th><th>어디까지</th><th class="num">자물쇠 시도</th></tr>${teams.slice().sort((a, b) => (a.rank || 99) - (b.rank || 99) || b.room - a.room).map(T => `<tr><td><b style="color:${T.color}">${esc(T.name)}</b> <span class="muted">${T.members.map(p => esc((slotOf(p) || {}).name || "")).join(", ")}</span></td><td>${T.done ? `🏆 ${T.rank}번째 탈출 · ${mmss(T.done)}` : `${ROOMS[T.room].em} ${ROOMS[T.room].name} · 🗝️ ${T.keys}/5`}</td><td class="num">${T.tries}</td></tr>`).join("")}</table>
+    <div class="stats"><div class="stat">👥 함께한 친구<b>${slots.length}명</b></div><div class="stat">✅ 우리 반 정답<b>${ok} / ${n}</b></div><div class="stat">🎯 정답률<b>${pct(ok, n)}%</b></div><div class="stat">⏱️ 걸린 시간<b>${mmss(used)}</b></div></div>
+    <h2 style="font-size:1.1rem;margin:6px 0">❗ 많이 틀린 문제 — 함께 다시 짚어 봐요</h2>
+    ${qs.length ? `<table><tr><th>문제</th><th>정답</th><th>많이 고른 틀린 답</th><th class="num">틀림/푼 수</th></tr>${qs.map(q => `<tr><td>${esc(q.q)}</td><td><b>${esc(q.a)}</b></td><td class="muted">${esc(topW(q))}</td><td class="num"><span class="${q.wrong / q.n >= 0.4 ? "hot" : ""}">${q.wrong}/${q.n}</span></td></tr>`).join("")}</table>` : `<p class="muted">틀린 문제가 없어요! 👏</p>`}
+    <p class="muted">학생별 기록은 <b>📈 결과판</b>에 별명으로 저장됐어요. 틀린 문제는 학생마다 복습 노트에 들어가 다음 활동에 다시 나와요. 탈출한 학생은 🗝️ 탈출 열쇠 트로피를 받아요.</p>
+    <div class="row"><button class="btn primary big" id="again">🔁 한 번 더 (같은 방 · 같은 모둠)</button><a class="btn" href="report.html?p=1" target="_blank">📈 결과판 보기</a><button class="btn" id="sumX">진행판 보기</button></div>`;
+  $("summary").classList.add("on");
+  $("again").onclick = again; $("sumX").onclick = () => $("summary").classList.remove("on");
+}
+const josa = (w, a, b) => window.josa ? window.josa(w, a, b).slice(String(w).trim().length) : b;
+
+// ───────────────── 돌리기 ─────────────────
+paint();
+let simAt = performance.now(), paintT = 0;
+function sim() { const now = performance.now(); let dt = Math.min(3, (now - simAt) / 1000); simAt = now; if (window.__pause) return;
+  while (dt > 0) { const d = Math.min(0.05, dt); step(d); dt -= d; }
+  if (game.phase === "play" && (paintT += 1) >= 4) { paintT = 0; paint(); } }
+setInterval(sim, 250);
+addEventListener("beforeunload", () => { if (room.peer) try { room.peer.destroy(); } catch (e) {} });
+if (sessionStorage.getItem("escape:code")) openRoom();
+// 시험용: 가짜 학생
+let fakeN = 0;
+function fake(n = 1) { const A = ["수달", "토끼", "펭귄", "여우", "판다", "곰"]; for (let i = 0; i < n; i++) { const id = "fake" + (++fakeN), pid = "pf" + fakeN, ani = A[fakeN % 6];
+  slots.push({ pid, name: `${["용감한", "신나는", "반짝이는", "씩씩한", "날쌘"][fakeN % 5]} ${ani} ${fakeN}`, ani, emoji: EMOJI[ani], grade: 3, on: true }); conns.set(id, { id, pid, name: slots[slots.length - 1].name, conn: null }); placeNew(pid); } paint(); }
+window.__escTV = { fake, startGame, reshuffle, finish, again, game, slots, get teams() { return teams; }, cfg, room, conns, step: (sec, dt = 0.05) => { for (let t = 0; t < sec; t += dt) step(dt); paint(); },
+  ans: (pid, st, ok = 1) => { const k = [...conns.values()].find(x => x.pid === pid); const T = teamOf(pid); gotAns(k, { ok, r: T.room, st, it: ["q1", "시험 문제", "정답", ok, ok ? "정답" : "오답", "pop"] }); },
+  try: (pid, v) => { const k = [...conns.values()].find(x => x.pid === pid); gotTry(k, { r: teamOf(pid).room, v }); },
+  pos: (pid, x, z) => { const T = teamOf(pid); T.pos[pid] = [pid, x, z, 0]; T.dirty = true; }, drop, teamOf };
+</script>
+</body>
+</html>

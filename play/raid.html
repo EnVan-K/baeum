@@ -318,7 +318,7 @@ function gotHost(d) {
   if (!d || typeof d !== "object") return;
   if (d && d.t === "renum") { if (window.RacerProfile.applyRenum) window.RacerProfile.applyRenum(PLAYER, d); return; }   // 같은 별명의 다른 친구가 있어 숫자만 바뀜
   if (d.t === "welcome") {
-    if (d.game !== "raid") { location.replace((d.game === "town" ? "village.html?room=" : "racer.html?room=") + code); return; }   // 레이싱 수업 방이면 레이싱으로
+    if (d.game !== "raid") { location.replace((d.game === "town" ? "village.html?room=" : d.game === "escape" ? "escape.html?room=" : "racer.html?room=") + code); return; }   // 레이싱 수업 방이면 레이싱으로
     alive = true; tries = 0; $("status").textContent = ""; sessionStorage.setItem("raid:room", code);
     useRoom(d); upd(d); hostSend(bundle()); if (!PREVIEW) window.Game.MyQ.send(PLAYER.ns, hostSend);
     if (d.rn && S.rn !== d.rn) { const sv = JSON.parse(sessionStorage.getItem("raid:me") || "null"); S.rn = d.rn; if (sv && sv.rn === d.rn) S.me = sv.me; }   // 새로 고쳐도 이번 판 내 기록 이어서

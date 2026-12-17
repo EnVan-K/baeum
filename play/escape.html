@@ -3,11 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>모둠 방탈출 (시험판) · 배움 포트폴리오</title>
+<title>모둠 방탈출 · 배움 포트폴리오</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #1b2530; font-family: "Pretendard", "Malgun Gothic", system-ui, sans-serif; color: #1f2430; touch-action: none; -webkit-user-select: none; user-select: none; }
   #view { position: fixed; inset: 0; } #view canvas { display: block; width: 100%; height: 100%; }
-  #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 1.2rem; background: #16222c; color: #fff; z-index: 50; text-align: center; padding: 20px; }
+  #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 1.2rem; background: #16222c; color: #fff; z-index: 50; text-align: center; padding: 20px; line-height: 1.7; }
+  #loading a { color: #bcd2ff; }
   .hud { position: fixed; z-index: 5; }
   body.lobby .hud { display: none !important; }
   #stats { top: max(10px, env(safe-area-inset-top)); left: 10px; display: flex; gap: 6px; flex-wrap: wrap; max-width: calc(100vw - 150px); }
@@ -16,8 +17,9 @@
   #tools { top: max(10px, env(safe-area-inset-top)); right: 10px; display: flex; gap: 6px; flex-direction: column; align-items: flex-end; }
   .tb { font: inherit; font-weight: 900; font-size: .9rem; border: 0; border-radius: 14px; padding: 8px 12px; background: rgba(255,255,255,.94); box-shadow: 0 3px 10px rgba(0,0,0,.3); cursor: pointer; color: #1f2430; }
   .tb:active { transform: scale(.96); }
-  #roles { right: 10px; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 5px; align-items: stretch; background: rgba(10,20,30,.55); padding: 6px; border-radius: 16px; color: #fff; font-weight: 900; font-size: .8rem; text-align: center; }
-  #roles button { font: inherit; font-size: .9rem; border: 0; border-radius: 11px; padding: 6px 10px; background: rgba(255,255,255,.88); color: #1f2430; cursor: pointer; white-space: nowrap; }
+  #roles { right: 10px; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 5px; align-items: stretch; background: rgba(10,20,30,.55); padding: 6px; border-radius: 16px; color: #fff; font-weight: 900; font-size: .8rem; text-align: center; max-width: 46vw; }
+  #roles button, #roles .mate { font: inherit; font-size: .9rem; border: 0; border-radius: 11px; padding: 6px 10px; background: rgba(255,255,255,.88); color: #1f2430; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #roles .mate { cursor: default; font-size: .8rem; text-align: left; } #roles .mate.off { opacity: .45; } #roles .mate.me { background: #ffd43b; }
   #roles button.on { background: #ffd43b; box-shadow: 0 0 0 2px #fff; }
   #act { left: 50%; bottom: calc(150px + env(safe-area-inset-bottom)); transform: translateX(-50%) scale(.9); opacity: 0; pointer-events: none; transition: .18s; font: inherit; font-weight: 900; font-size: 1.12rem; padding: 14px 22px; border: 0; border-radius: 18px; background: #2f6fdf; color: #fff; box-shadow: 0 6px 18px rgba(47,111,223,.45); max-width: 70vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
   #act.on { opacity: 1; pointer-events: auto; transform: translateX(-50%) scale(1); }
@@ -25,10 +27,11 @@
   #joy { left: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); width: 124px; height: 124px; border-radius: 50%; background: rgba(255,255,255,.18); border: 3px solid rgba(255,255,255,.7); touch-action: none; cursor: grab; }
   #joy i { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: rgba(255,255,255,.92); box-shadow: 0 3px 10px rgba(0,0,0,.3); pointer-events: none; }
   #tag { left: 50%; bottom: calc(4px + env(safe-area-inset-bottom)); transform: translateX(-50%); font-size: .72rem; font-weight: 800; background: rgba(0,0,0,.55); color: #fff; padding: 3px 10px; border-radius: 99px; pointer-events: none; white-space: nowrap; }
+  #tag:empty { display: none; }
   #flyer { position: fixed; inset: 0; pointer-events: none; z-index: 30; }
-  .fly { position: absolute; left: 50%; top: 34%; transform: translateX(-50%); font-weight: 900; font-size: 1.5rem; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.6), 0 0 2px #000; animation: fly 2.2s ease-out forwards; white-space: nowrap; max-width: 94vw; overflow: hidden; text-overflow: ellipsis; }
+  .fly { position: absolute; left: 50%; top: 34%; transform: translateX(-50%); font-weight: 900; font-size: 1.45rem; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.6), 0 0 2px #000; animation: fly 2.6s ease-out forwards; white-space: nowrap; max-width: 94vw; overflow: hidden; text-overflow: ellipsis; }
   .fly.gold { color: #ffd84d; }
-  @keyframes fly { 0% { opacity: 0; transform: translate(-50%, 10px) scale(.7); } 12% { opacity: 1; transform: translate(-50%, 0) scale(1.08); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -60px) scale(1); } }
+  @keyframes fly { 0% { opacity: 0; transform: translate(-50%, 10px) scale(.7); } 10% { opacity: 1; transform: translate(-50%, 0) scale(1.06); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -60px) scale(1); } }
   #panel { position: fixed; inset: 0; z-index: 20; display: none; align-items: center; justify-content: center; background: rgba(5,10,20,.45); padding: 12px; box-sizing: border-box; }
   #panel.on { display: flex; }
   .card { background: #fff; color: #1f2430; border-radius: 22px; padding: 16px 16px 14px; width: min(560px, 100%); max-height: calc(100% - 8px); overflow: auto; box-shadow: 0 12px 40px rgba(0,0,0,.4); box-sizing: border-box; }
@@ -47,24 +50,27 @@
   .pq-o .mk { margin-left: auto; font-weight: 900; } .mk.t { color: #22b866; } .mk.f { color: #e5484d; }
   .pq-row { display: flex; gap: 8px; } .pq-row input { flex: 1; font: inherit; font-size: 1.2rem; padding: 10px 12px; border-radius: 12px; border: 2px solid #dbe3f0; min-width: 0; color: #1f2430; background: #fff; -webkit-user-select: text; user-select: text; }
   .pq-boxes { letter-spacing: .2em; color: #8b93a5; margin-bottom: 8px; font-weight: 900; }
+  .pq-by { font-size: .8rem; color: #6b7385; font-weight: 800; }
   .btn { font: inherit; font-weight: 900; border: 0; border-radius: 14px; padding: 10px 16px; cursor: pointer; background: #eef3fd; color: #2f4a80; text-decoration: none; display: inline-block; }
   .btn.primary { background: #2f6fdf; color: #fff; } .btn.green { background: #2f9e44; color: #fff; } .btn:disabled { opacity: .45; cursor: default; }
   .bot { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; gap: 8px; flex-wrap: wrap; }
   .fb { margin-top: 10px; padding: 10px 12px; border-radius: 14px; font-weight: 800; line-height: 1.5; } .fb.ok { background: #e8fbef; color: #146c3c; } .fb.no { background: #fff3e6; color: #8a4b10; }
   .fb .ex { font-weight: 600; color: #4b5363; font-size: .92rem; margin-top: 4px; }
-  .fb .dig { display: inline-block; font-size: 2.4rem; line-height: 1; background: #fff; border: 3px solid #2f9e44; border-radius: 14px; padding: 4px 16px; margin: 6px 0; color: #1f2430; }
+  .dig { display: inline-block; font-size: 2.3rem; line-height: 1.1; background: #fff; border: 3px solid #2f9e44; border-radius: 14px; padding: 4px 16px; margin: 6px 0; color: #1f2430; min-width: 1em; text-align: center; }
   .center { text-align: center; } .big { font-size: 3rem; line-height: 1.2; }
   .muted { color: #6b7385; font-size: .88rem; line-height: 1.5; }
   .help li { margin: 6px 0; line-height: 1.5; }
   .stat { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; margin: 10px 0; } .stat div { background: #f4f6fb; border-radius: 14px; padding: 8px; text-align: center; font-weight: 900; } .stat small { display: block; color: #6b7385; font-weight: 700; }
-  .order { display: flex; gap: 6px; justify-content: center; align-items: center; margin: 12px 0; flex-wrap: wrap; } .order span { font-size: 2.6rem; font-weight: 900; width: 64px; text-align: center; background: #2b3d33; border-radius: 14px; padding: 6px 0; } .order span small { display: block; font-size: .72rem; color: #fff; } .order i { font-style: normal; color: #8b93a5; font-weight: 900; }
-  .kp-show { display: flex; gap: 8px; justify-content: center; margin: 10px 0 12px; } .kp-show span { width: 54px; height: 62px; border-radius: 14px; background: #f1f3f5; border: 2px solid #dbe3f0; font-size: 2rem; font-weight: 900; display: flex; align-items: center; justify-content: center; } .kp-show span.f { border-color: #2f6fdf; background: #fff; }
-  .kp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 290px; margin: 0 auto; }
+  .order { display: flex; gap: 6px; justify-content: center; align-items: center; margin: 12px 0; flex-wrap: wrap; } .order span { font-size: 2.4rem; font-weight: 900; width: 64px; text-align: center; background: #2b3d33; border-radius: 14px; padding: 6px 0; } .order span small { display: block; font-size: .7rem; color: #fff; } .order i { font-style: normal; color: #8b93a5; font-weight: 900; }
+  .kp-show { display: flex; gap: 8px; justify-content: center; margin: 10px 0 12px; } .kp-show span { width: 56px; height: 62px; border-radius: 14px; background: #f1f3f5; border: 2px solid #dbe3f0; font-size: 1.8rem; font-weight: 900; display: flex; align-items: center; justify-content: center; } .kp-show span.f { border-color: #2f6fdf; background: #fff; } .kp-show span.c { font-size: 1rem; }
+  .kp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 300px; margin: 0 auto; } .kp-grid.four { grid-template-columns: repeat(4, 1fr); }
   .kp-grid button { font: inherit; font-size: 1.5rem; font-weight: 900; padding: 11px 0; border-radius: 14px; border: 0; background: #e7f0ff; color: #1f2430; cursor: pointer; } .kp-grid button:active { transform: scale(.95); }
-  .kp-grid .go { background: #2f9e44; color: #fff; font-size: 1.15rem; } .kp-grid .del { background: #f1f3f5; font-size: 1.15rem; }
+  .kp-grid button.col { font-size: 1rem; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.4); }
+  .kp-act { display: flex; gap: 8px; justify-content: center; margin-top: 8px; } .kp-act button { font: inherit; font-weight: 900; border: 0; border-radius: 14px; padding: 11px 16px; cursor: pointer; font-size: 1.1rem; white-space: nowrap; } .kp-act .del { background: #f1f3f5; color: #1f2430; } .kp-act .go { background: #2f9e44; color: #fff; min-width: 120px; }
   #kpMsg { text-align: center; font-weight: 800; min-height: 1.4em; margin-top: 8px; } #kpMsg.no { color: #c92a2a; }
-  /* 시작 화면 */
-  #lobby { position: fixed; inset: 0; z-index: 10; overflow: auto; background: radial-gradient(circle at 50% 0%, #2c5364, #0f2027 75%); color: #fff; display: none; }
+  .keys { letter-spacing: .1em; }
+  /* 시작 · 기다리기 · 끝 화면 */
+  #lobby { position: fixed; inset: 0; z-index: 10; overflow: auto; background: radial-gradient(circle at 50% 0%, #2c5364, #0f2027 75%); color: #fff; display: none; touch-action: pan-y; }
   body.lobby #lobby { display: block; }
   .lob { max-width: 680px; margin: 0 auto; padding: max(18px, env(safe-area-inset-top)) 16px 40px; }
   .lob h1 { margin: 6px 0 2px; font-size: 1.7rem; } .lob h1 small { font-size: .9rem; background: #ffd43b; color: #1f2430; border-radius: 99px; padding: 2px 10px; vertical-align: middle; }
@@ -74,15 +80,19 @@
   .chip { font: inherit; font-weight: 800; border: 2px solid rgba(255,255,255,.35); background: rgba(255,255,255,.08); color: #fff; border-radius: 99px; padding: 7px 13px; cursor: pointer; } .chip.on { background: #ffd43b; border-color: #ffd43b; color: #1f2430; }
   .go { margin-top: 22px; font-size: 1.2rem; padding: 14px 22px; width: 100%; }
   .lob .note { color: #b9d3de; font-size: .88rem; line-height: 1.6; margin-top: 18px; background: rgba(255,255,255,.07); border-radius: 14px; padding: 10px 12px; }
-  @media (max-width: 520px) { .tb { font-size: .8rem; padding: 6px 9px; } .pill { font-size: .8rem; padding: 5px 9px; } .pq-opts { grid-template-columns: 1fr; } .pq-text { font-size: 1.1rem; } #tag { display: none; } #roles button { font-size: .8rem; padding: 5px 7px; } #act { bottom: calc(160px + env(safe-area-inset-bottom)); font-size: 1rem; } .order span { width: 54px; font-size: 2.1rem; } }
+  .lob .box { background: rgba(255,255,255,.1); border-radius: 18px; padding: 16px; margin-top: 14px; text-align: center; line-height: 1.6; }
+  .lob .box .big { font-size: 3.2rem; }
+  .tmates { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 8px; } .tmates span { background: rgba(255,255,255,.15); border-radius: 12px; padding: 5px 10px; font-weight: 800; } .tmates span.me { background: #ffd43b; color: #1f2430; }
+  .track { display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; margin: 10px 0; font-size: 1.5rem; } .track span { opacity: .35; } .track span.ok { opacity: 1; }
+  @media (max-width: 520px) { .tb { font-size: .8rem; padding: 6px 9px; } .pill { font-size: .8rem; padding: 5px 9px; } .pq-opts { grid-template-columns: 1fr; } .pq-text { font-size: 1.1rem; } #tag { display: none; } #roles button, #roles .mate { font-size: .78rem; padding: 5px 7px; } #act { bottom: calc(160px + env(safe-area-inset-bottom)); font-size: 1rem; } .order span { width: 54px; font-size: 2rem; } .kp-grid button { font-size: 1.3rem; } }
 </style>
 </head>
 <body class="lobby">
 <div id="view"></div>
-<div id="loading">🔐 과학실을 준비하는 중… (인터넷 연결 필요)</div>
+<div id="loading">🔐 방탈출을 준비하는 중… (인터넷 연결 필요)</div>
 <div id="lobby"></div>
 <div class="hud" id="stats"></div>
-<div class="hud" id="tools"><button class="tb" id="bCam"></button><button class="tb" id="bHelp">❔ 도움말</button><button class="tb" id="bOut">🚪 처음으로</button></div>
+<div class="hud" id="tools"><button class="tb" id="bCam"></button><button class="tb" id="bHelp">❔ 도움말</button><button class="tb" id="bOut"></button></div>
 <div class="hud" id="roles"></div>
 <button class="hud" id="act"></button>
 <div class="hud" id="joy"><i></i></div>
@@ -90,23 +100,38 @@
 <div id="flyer"></div>
 <div id="panel"><div class="card" id="card"></div></div>
 <script src="../shared/common.js"></script>
+<script src="../shared/racer-profile.js"></script>
+<script src="../shared/wallet.js"></script>
 <script src="../shared/qformat.js"></script>
 <script src="../shared/questions.js"></script>
+<script src="../shared/escape-rooms.js"></script>
+<script src="../shared/student-bar.js"></script>
 <script type="importmap">{ "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
 <script type="module">
-// 🔐 모둠 방탈출 1단계 시험판 — 과학실 하나 · 선생님 혼자 미리 보기
-//   4명 모둠: 친구마다 자기 자리(▲●■★)가 있고, 자기 자리 문제를 맞히면 그 친구 화면에만 숫자가 보여요.
-//   칠판에 적힌 순서대로 네 친구의 숫자를 모아 문을 열어요 → 말로 알려 주며 함께 풀게 만드는 장치.
-//   미리 보기에서는 오른쪽 아래 👀 1~4번으로 네 친구 화면을 번갈아 봐요. (2단계: TV 방 + 학생 기기 4대)
-const { QuizEngine, Store } = window.Game, QF = window.QF;
+// 🔐 모둠 방탈출 — 방 5개(과학실·도서관·사회과실·수학실·영어실) + 마지막 문
+//   escape.html?room=1234 → 학생: 선생님 TV(teacher/escape-tv.html)가 연 방. TV가 모둠을 나누고 자리·단서·자물쇠를 정해요.
+//   escape.html?preview   → 선생님 혼자 미리 보기: 이 기기 안에서 모둠 친구 4명을 👀 단추로 번갈아 움직여요.
+//   방마다: 내 자리 문제를 맞히면 숨은 단서가 내 화면에만 → 말로 알려 주고 → 칠판 순서대로 자물쇠 → 다음 방.
+const { QuizEngine, Store } = window.Game, QF = window.QF, E = window.ESCAPE;
 const $ = id => document.getElementById(id);
 const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const clean = t => String(t ?? "").replace(/</g, "＜").replace(/>/g, "＞").trim();
 const URLQ = new URLSearchParams(location.search);
-const NS = "escape-preview:";   // 미리 보기 전용 복습 노트 (학생 기록·결과판·코인과 따로)
-const EMOJI = { 펭귄: "🐧", 여우: "🦊", 토끼: "🐰", 판다: "🐼" };
+const PREVIEW = URLQ.has("preview"), PLAY = !PREVIEW;
+const PREFIX = "jdracer-kr-", HUB_URL = "../index.html";
+let code = (URLQ.get("room") || "").replace(/\D/g, "").slice(0, 4);
+if (URLQ.has("room")) history.replaceState(null, "", location.pathname + "?play");
+if (PLAY && !code) code = sessionStorage.getItem("esc:room") || "";
+if (PLAY && !code) {
+  $("loading").innerHTML = `<div>🔐 모둠 방탈출은 <b>선생님이 연 방</b>에서 해요.<br><span style="opacity:.8;font-size:.95rem">TV에 나온 방 번호를 내 포트폴리오에 적어요</span><br><br><a href="${HUB_URL}">📒 내 포트폴리오로 가기</a></div>`;
+  throw new Error("no room");
+}
+const EMOJI = { 수달: "🦦", 토끼: "🐰", 거북: "🐢", 펭귄: "🐧", 여우: "🦊", 판다: "🐼", 코알라: "🐨", 사자: "🦁", 호랑이: "🐯", 고양이: "🐱", 강아지: "🐶", 다람쥐: "🐿️", 부엉이: "🦉", 돌고래: "🐬", 고래: "🐳", 기린: "🦒", 코끼리: "🐘", 하마: "🦛", 공룡: "🦖", 문어: "🐙", 병아리: "🐥", 오리: "🦆", 앵무새: "🦜", 고슴도치: "🦔", 너구리: "🦝", 곰: "🐻", 원숭이: "🐵", 햄스터: "🐹", 나비: "🦋", 꿀벌: "🐝", 개구리: "🐸", 상어: "🦈", 유니콘: "🦄", 용: "🐉", 알파카: "🦙", 물개: "🦭", 얼룩말: "🦓", 사슴: "🦌" };
+let PLAYER = null;
+if (PLAY) { $("loading").style.display = "none"; PLAYER = await window.RacerProfile.pick({ title: "🔐 누가 방탈출에 참여할까요?" }); $("loading").style.display = ""; }
+const NS = PLAY ? PLAYER.ns : "escape-preview:";
 
 const THREE = await import("three");
 const { mergeGeometries } = await import("three/addons/utils/BufferGeometryUtils.js");
@@ -119,24 +144,44 @@ const TAU = Math.PI * 2;
 const COARSE = matchMedia("(pointer: coarse)").matches;
 const angDiff = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
 const lerpAng = (a, b, k) => a + angDiff(b, a) * k;
-const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const mmss = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+const ROOMS = E.ROOMS, SHAPES = E.SHAPES, NEED = E.NEED;
 
-// ───────────────── 문제 (다른 활동과 같은 문제은행 · 선생님 세트) ─────────────────
+// ───────────────── 문제 (다른 활동과 같은 문제은행 · 같은 복습 노트) ─────────────────
 const cleanQ = o => Object.assign(o, { q: clean(o.q), c: o.c.map(clean), e: clean(o.e), ans: clean(o.ans), kind: QF.kind(o) });
 const validQ = q => !QF.check(QF.norm(q));
 const BASE_BANK = [...window.QUESTION_BANK, ...(window.BLANK_BANK || [])].map(q => { const o = cleanQ(QF.norm(q)); delete o.id; return o; });
-const SETS = (Store.load("edu:sets", []) || []).filter(s => Array.isArray(s.qs) && s.qs.filter(validQ).length >= 3);
 const toBank = s => s.qs.filter(validQ).map(q => cleanQ(Object.assign(QF.norm(q), { id: "t:" + q.id, s: clean(s.subject) || "기타" })));
-const nSci = BASE_BANK.filter(q => q.s === "과학").length;
-let grade = Math.min(6, Math.max(1, +URLQ.get("grade") || 3)), src = "base";
-const wantK = () => [2, 2, 2, 3, 3, 4, 5][grade] || 4, negOK = () => grade >= 3;
+const ansText = q => q.kind === "blank" ? QF.answers(q)[0] || "" : q.c.filter((x, i) => x && q.ok.includes(i)).join(" / ");
 const stemHTML = (t, neg) => neg ? t.replace(/옳지 않은 것은\?$/, '<span class="negw">옳지 않은</span> 것은?') : t;
-const NEED = 2, LIMIT = 15 * 60;   // 자리마다 2문제 맞히면 숫자 · 제한 시간 15분(시험판은 넘겨도 계속)
-
-// ───────────────── 모둠 · 자리 ─────────────────
-const TEAM = [{ n: 1, ani: "펭귄", color: "#2f6fdf" }, { n: 2, ani: "여우", color: "#e8590c" }, { n: 3, ani: "토끼", color: "#d6336c" }, { n: 4, ani: "판다", color: "#2b8a3e" }];
-const SHAPES = [{ k: "▲", name: "현미경", col: "#ff6b6b" }, { k: "●", name: "비커", col: "#4dabf7" }, { k: "■", name: "지구본", col: "#51cf66" }, { k: "★", name: "화분", col: "#fcc419" }];
+function storeSet(d) {   // 선생님이 보낸 세트를 이 기기에도 저장 (다른 활동과 같은 방식)
+  const all = Store.load("edu:sets", []), i = all.findIndex(x => x.id === d.id);
+  const s = { id: String(d.id).slice(0, 40), title: String(d.title || "받은 세트").slice(0, 30), subject: String(d.subject || "기타").slice(0, 10), updated: d.updated || Date.now(), from: i >= 0 && !all[i].from ? undefined : "room",
+    qs: d.qs.slice(0, 200).map((q, k) => { const o = QF.pack(QF.norm(q)); o.id = String(q.id || k).slice(0, 40); o.q = o.q.slice(0, 120); o.c = o.c.map(x => x.slice(0, 30)); o.e = o.e.slice(0, 120); o.ans = o.ans.slice(0, 60); return o; }) };
+  if (i >= 0) all[i] = s; else all.unshift(s);
+  Store.save("edu:sets", all); return s;
+}
+const SETS = PREVIEW ? (Store.load("edu:sets", []) || []).filter(s => Array.isArray(s.qs) && s.qs.filter(validQ).length >= 3) : [];
+let engine = new QuizEngine(NS.slice(0, -1), BASE_BANK), setMode = false, SETKEY = "none", grade = PLAY ? PLAYER.grade || 3 : Math.min(6, Math.max(1, +URLQ.get("grade") || 3));
+let RULE = { k: "auto", neg: "auto" };
+function useSet(set) {
+  const key = set && set.id ? set.id + "@" + set.updated : "none"; if (key === SETKEY) return; SETKEY = key;
+  if (set && Array.isArray(set.qs)) { const s = PLAY ? storeSet(set) : set, bank = toBank(s); setMode = bank.length > 0; engine = setMode ? new QuizEngine(NS + "set:" + s.id, bank) : new QuizEngine(NS.slice(0, -1), BASE_BANK); }
+  else { setMode = false; engine = new QuizEngine(NS.slice(0, -1), BASE_BANK); }
+}
+const wantK = () => RULE.k !== "auto" && +RULE.k >= 2 ? +RULE.k : [2, 2, 2, 3, 3, 4, 5][grade] || 4;
+const negOK = () => RULE.neg === "off" ? false : RULE.neg === "on" ? true : grade >= 3;
+function roomFilter(r) {   // 방마다 그 과목 문제 (선생님 세트면 세트 전체 · 과목 문제가 8개보다 적으면 섞어서)
+  if (setMode || !ROOMS[r].subj) return () => true;
+  const s = ROOMS[r].subj, n = engine.bank.filter(q => q.s === s).length;
+  return n >= 8 ? (q => q.s === s) : (() => true);
+}
+const W = PLAY ? window.Wallet(NS, "escape") : null;   // 공용 지갑 (미리 보기는 코인 없음)
+const BAG = PLAY && window.Wallet.bag ? window.Wallet.bag(NS) : null;
+function bundle() {
+  const data = {}; try { for (const k of Object.keys(localStorage)) if (k.startsWith(NS)) data[k.slice(NS.length)] = localStorage.getItem(k); } catch (e) {}
+  return { t: "bundle", pid: PLAYER.id, meta: Store.load("demo-racer:players", []).find(p => p.id === PLAYER.id) || null, data, at: Date.now() };
+}
 
 // ───────────────── 장면 ─────────────────
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
@@ -182,17 +227,19 @@ class VBatch {
 function canvasTex(w, h, draw) { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
 function pillSprite(txt, bg, hgt = 0.5) {
   const f = "900 34px 'Malgun Gothic', sans-serif", x0 = document.createElement("canvas").getContext("2d"); x0.font = f;
-  const w = Math.min(640, Math.ceil(x0.measureText(txt).width) + 48), h = 64;
+  const w = Math.min(680, Math.ceil(x0.measureText(txt).width) + 48), h = 64;
   const t = canvasTex(w, h, x => { x.fillStyle = bg; x.beginPath(); x.roundRect(4, 4, w - 8, h - 8, 28); x.fill(); x.strokeStyle = "rgba(255,255,255,.9)"; x.lineWidth = 5; x.stroke(); x.fillStyle = "#fff"; x.font = f; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(txt, w / 2, h / 2 + 2, w - 30); });
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthWrite: false, depthTest: false, transparent: true })); s.scale.set(hgt * w / h, hgt, 1); s.renderOrder = 5; return s;
 }
 const dropSprite = s => { if (!s) return; s.parent && s.parent.remove(s); s.material.map.dispose(); s.material.dispose(); };
 const HALO = canvasTex(128, 128, (x) => { const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, "rgba(255,255,255,.95)"); g.addColorStop(0.35, "rgba(255,255,255,.35)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
 const haloSprite = (c, s) => { const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: HALO, color: c, depthWrite: false, transparent: true, blending: THREE.AdditiveBlending })); h.scale.set(s, s, 1); return h; };
+const LETTER = new Map();   // 글자 블록 재료 (영어실·도서관)
+const letterMat = (ch, bg) => { const k = ch + bg; if (!LETTER.has(k)) LETTER.set(k, new THREE.MeshStandardMaterial({ roughness: 0.7, map: canvasTex(128, 128, (x) => { x.fillStyle = bg; x.fillRect(0, 0, 128, 128); x.strokeStyle = "rgba(0,0,0,.15)"; x.lineWidth = 10; x.strokeRect(5, 5, 118, 118); x.fillStyle = "#fff"; x.font = "900 84px 'Malgun Gothic'"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(ch, 64, 70); }) })); return LETTER.get(k); };
 
-// ───────────────── 과학실 (가로 18 · 세로 14) ─────────────────
+// ───────────────── 방 (가로 18 · 세로 14) ─────────────────
 const ROOM = { x0: -9, x1: 9, z0: -7, z1: 7 };
-const BOXES = [];   // 부딪히는 가구 {x0,x1,z0,z1}
+let BOXES = [];   // 부딪히는 가구 {x0,x1,z0,z1}
 const addBox = (x, z, w, d) => BOXES.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 });
 const inside = (x, z) => x > ROOM.x0 + 0.2 && x < ROOM.x1 - 0.2 && z > ROOM.z0 + 0.25 && z < ROOM.z1 - 0.2;
 const R0 = 0.4;
@@ -200,95 +247,173 @@ function blocked(x, z, r = R0) {
   if (x - r < ROOM.x0 + 0.2 || x + r > ROOM.x1 - 0.2 || z - r < ROOM.z0 + 0.3 || z + r > ROOM.z1 - 0.2) return true;
   return BOXES.some(b => x + r > b.x0 && x - r < b.x1 && z + r > b.z0 && z - r < b.z1);
 }
-{ // 바닥 타일
-  const tex = canvasTex(256, 256, (x) => { for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { x.fillStyle = (i + j) % 2 ? "#e9ecef" : "#f8f9fa"; x.fillRect(i * 128, j * 128, 128, 128); } x.strokeStyle = "#ced4da"; x.lineWidth = 4; for (let k = 0; k <= 2; k++) { x.beginPath(); x.moveTo(k * 128, 0); x.lineTo(k * 128, 256); x.stroke(); x.beginPath(); x.moveTo(0, k * 128); x.lineTo(256, k * 128); x.stroke(); } });
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(9, 7);
-  const fl = new THREE.Mesh(new THREE.PlaneGeometry(18, 14).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 })); fl.receiveShadow = true; scene.add(fl);
-  const b = new Batch(), wall = mat("#cfe6dd", 0.9), base = mat("#5f7d72", 0.8);
-  b.add(T3(BOX(18.6, 3.4, 0.3), 0, 1.7, -7.15), wall).add(T3(BOX(18.6, 0.3, 0.32), 0, 0.15, -7.14), base);
-  [-1, 1].forEach(s => b.add(T3(BOX(0.3, 3.4, 14.6), s * 9.15, 1.7, 0), wall).add(T3(BOX(0.32, 0.3, 14.6), s * 9.14, 0.15, 0), base));
-  b.add(T3(BOX(18.6, 0.5, 0.3), 0, 0.25, 7.15), base);   // 앞쪽은 낮은 벽 (위에서 보이게)
-  b.build(scene);
-}
 const roomG = new THREE.Group(); scene.add(roomG);
-function bench(x, z, w, d, stripe) {   // 실험대: 짙은 상판 + 흰 수납장 (+ 앞면 색 띠)
+const ownTex = [];   // 방마다 새로 만든 그림(다음 방에서 버림)
+function disposeRoom() {
+  roomG.traverse(o => { if (o.isMesh && o.geometry) o.geometry.dispose(); if (o.isSprite && o.material.map !== HALO) { o.material.map && o.material.map.dispose(); o.material.dispose(); } else if (o.isSprite) o.material.dispose(); });
+  ownTex.forEach(t => t.dispose()); ownTex.length = 0;
+  while (roomG.children.length) roomG.remove(roomG.children[0]);
+  BOXES = [];
+}
+function bench(x, z, w, d, stripe) {   // 실험대·책상: 짙은 상판 + 흰 수납장 (+ 앞면 색 띠)
   const b = new Batch();
   b.add(T3(BOX(w, 0.12, d), x, 0.92, z), mat("#2f3b45", 0.5)).add(T3(BOX(w - 0.14, 0.86, d - 0.14), x, 0.43, z), mat("#eef1f4", 0.7));
   if (stripe) b.add(T3(BOX(w - 0.14, 0.12, 0.03), x, 0.75, z + d / 2 - 0.05), glow(stripe, 0.9));
   b.add(T3(BOX(0.04, 0.5, 0.03), x - w / 4, 0.42, z + d / 2 - 0.06), mat("#adb5bd")).add(T3(BOX(0.04, 0.5, 0.03), x + w / 4, 0.42, z + d / 2 - 0.06), mat("#adb5bd"));
   b.build(roomG); addBox(x, z, w, d);
 }
-function shelf(x, z, w) {   // 벽 쪽 약품장 (색깔 병)
-  const b = new Batch(), wood = mat("#a1887f", 0.8), side = Math.sign(x);
+const SHELF_C = [["#ff8787", "#74c0fc", "#8ce99a", "#ffd43b", "#da77f2"], ["#c92a2a", "#1864ab", "#2b8a3e", "#e67700", "#5f3dc4"], ["#8fbcae", "#c9a66b", "#a9746e", "#6c8ebf", "#b5a642"], ["#4dabf7", "#ff922b", "#51cf66", "#f06595", "#845ef7"], ["#ff6b6b", "#339af0", "#fcc419", "#20c997", "#cc5de8"], ["#ffd43b", "#ffe066", "#fab005", "#f59f00", "#e8590c"]];
+function shelf(x, z, w, r) {   // 벽 쪽 장 (방마다 다른 물건)
+  const b = new Batch(), wood = mat("#a1887f", 0.8), side = Math.sign(x), C = SHELF_C[r];
   b.add(T3(BOX(0.6, 2.2, w), x, 1.1, z), mat("#8d6e63", 0.85));
   [0.5, 1.15, 1.8].forEach(y => { b.add(T3(BOX(0.66, 0.06, w), x - side * 0.03, y, z), wood);
-    for (let k = 0; k < 5; k++) { const c = ["#ff8787", "#74c0fc", "#8ce99a", "#ffd43b", "#da77f2"][(k + Math.round(y * 3)) % 5]; b.add(T3(CYL(0.09, 0.11, 0.34, 10), x - side * 0.12, y + 0.2, z - w / 2 + 0.4 + k * (w - 0.8) / 4), mat(c, 0.25, 0, { transparent: true, opacity: 0.85 })); } });
+    for (let k = 0; k < 6; k++) { const c = C[(k + Math.round(y * 3)) % 5], zz = z - w / 2 + 0.35 + k * (w - 0.7) / 5;
+      if (r === 0) b.add(T3(CYL(0.09, 0.11, 0.34, 10), x - side * 0.12, y + 0.2, zz), mat(c, 0.25, 0, { transparent: true, opacity: 0.85 }));
+      else if (r === 1 || r === 4) b.add(T3(BOX(0.36, 0.44 + (k % 3) * 0.06, 0.12), x - side * 0.08, y + 0.25, zz), mat(c, 0.7));
+      else if (r === 2) b.add(T3(SPH(0.15, 10, 8), x - side * 0.1, y + 0.17, zz, 0, 0, 0, 1, 1.3, 1), mat(c, 0.4));
+      else if (r === 3) b.add(T3(BOX(0.22, 0.22, 0.22), x - side * 0.1, y + 0.14, zz, 0, k * 0.3), mat(c, 0.6));
+      else b.add(T3(CYL(0.1, 0.1, 0.3, 10), x - side * 0.1, y + 0.18, zz), glow(c, 0.5)); } });
   b.build(roomG); addBox(x, z, 0.7, w);
 }
 const glass = mat("#dbe9f5", 0.08, 0, { transparent: true, opacity: 0.35 });
-function item(kind, g) {   // 자리마다 다른 실험 도구
-  const b = new Batch();
-  if (kind === 0) { const dk = mat("#2b2f36", 0.5), lt = mat("#dee2e6", 0.4, 0.3);   // 현미경
-    b.add(T3(BOX(0.6, 0.08, 0.45), 0, 0.04, 0), dk).add(T3(BOX(0.12, 0.7, 0.12), 0, 0.4, -0.15), lt).add(T3(BOX(0.42, 0.05, 0.34), 0, 0.3, 0.04), dk)
-      .add(T3(CYL(0.07, 0.08, 0.55), 0, 0.72, 0.02, -0.35), lt).add(T3(CYL(0.06, 0.06, 0.14), 0, 1.0, -0.08, -0.35), dk).add(T3(CYL(0.04, 0.035, 0.16), 0, 0.42, 0.12), mat("#adb5bd", 0.3, 0.6)); }
-  else if (kind === 1) [[-0.35, 0.5, "#4dabf7"], [0, 0.65, "#b197fc"], [0.35, 0.42, "#69db7c"]].forEach(([x, h, c]) => {   // 비커
-    b.add(T3(CYL(0.17, 0.17, h, 18), x, h / 2, 0), glass).add(T3(CYL(0.15, 0.15, h * 0.55, 18), x, h * 0.28, 0), glow(c, 0.7)); });
-  else if (kind === 2) { b.add(T3(CYL(0.22, 0.26, 0.06), 0, 0.03, 0), mat("#6c4f3d")).add(T3(CYL(0.03, 0.03, 0.4), 0, 0.22, 0), mat("#c9a227", 0.3, 0.7))   // 지구본
-      .add(T3(new THREE.TorusGeometry(0.42, 0.025, 8, 32, Math.PI * 1.2), 0, 0.72, 0, 0, Math.PI / 2, 0.4), mat("#c9a227", 0.3, 0.7)).add(T3(SPH(0.38, 24, 18), 0, 0.72, 0), mat("#3b82c4", 0.5));
+// 자리마다 다른 물건 (방 r · 자리 i)
+function item(r, i, g) {
+  const b = new Batch(), dk = mat("#2b2f36", 0.5), lt = mat("#dee2e6", 0.4, 0.3), wood = mat("#8d6e63", 0.8), gold = mat("#c9a227", 0.3, 0.7);
+  const k = r * 4 + i;
+  if (k === 0) b.add(T3(BOX(0.6, 0.08, 0.45), 0, 0.04, 0), dk).add(T3(BOX(0.12, 0.7, 0.12), 0, 0.4, -0.15), lt).add(T3(BOX(0.42, 0.05, 0.34), 0, 0.3, 0.04), dk)
+    .add(T3(CYL(0.07, 0.08, 0.55), 0, 0.72, 0.02, -0.35), lt).add(T3(CYL(0.06, 0.06, 0.14), 0, 1.0, -0.08, -0.35), dk).add(T3(CYL(0.04, 0.035, 0.16), 0, 0.42, 0.12), mat("#adb5bd", 0.3, 0.6));   // 현미경
+  else if (k === 1) [[-0.35, 0.5, "#4dabf7"], [0, 0.65, "#b197fc"], [0.35, 0.42, "#69db7c"]].forEach(([x, h, c]) => b.add(T3(CYL(0.17, 0.17, h, 18), x, h / 2, 0), glass).add(T3(CYL(0.15, 0.15, h * 0.55, 18), x, h * 0.28, 0), glow(c, 0.7)));   // 비커
+  else if (k === 2) { b.add(T3(CYL(0.22, 0.26, 0.06), 0, 0.03, 0), mat("#6c4f3d")).add(T3(CYL(0.03, 0.03, 0.4), 0, 0.22, 0), gold).add(T3(new THREE.TorusGeometry(0.42, 0.025, 8, 32, Math.PI * 1.2), 0, 0.72, 0, 0, Math.PI / 2, 0.4), gold).add(T3(SPH(0.38, 24, 18), 0, 0.72, 0), mat("#3b82c4", 0.5));   // 지구본
     [[0.2, 0.9, 0.25], [-0.25, 0.7, 0.24], [0.05, 0.6, -0.36], [-0.1, 0.95, -0.25]].forEach(([x, y, z]) => b.add(T3(SPH(0.14, 10, 8), x, y, z, 0, 0, 0, 1, 0.7, 1), mat("#51cf66", 0.7))); }
-  else { b.add(T3(CYL(0.28, 0.2, 0.38, 16), 0, 0.19, 0), mat("#c9724b")).add(T3(CYL(0.26, 0.26, 0.04, 16), 0, 0.37, 0), mat("#5c3d2e"))   // 화분
-      .add(T3(CYL(0.03, 0.03, 0.6, 6), 0, 0.68, 0), mat("#2f9e44"));
-    [[0.22, 0.6, 0, 0.6], [-0.22, 0.7, 0.05, -0.6], [0.05, 0.82, 0.2, 0.3], [-0.05, 0.55, -0.2, -0.3]].forEach(([x, y, z, r]) => b.add(T3(SPH(0.16, 10, 8), x, y, z, 0, 0, r, 1.4, 0.45, 0.8), mat("#40c057", 0.6)));
-    for (let k = 0; k < 6; k++) b.add(T3(SPH(0.09, 8, 6), Math.cos(k * TAU / 6) * 0.12, 1.02, Math.sin(k * TAU / 6) * 0.12), mat("#ff8787", 0.6)); b.add(T3(SPH(0.08, 8, 6), 0, 1.04, 0), glow("#ffd43b", 0.8)); }
+  else if (k === 3) { b.add(T3(CYL(0.28, 0.2, 0.38, 16), 0, 0.19, 0), mat("#c9724b")).add(T3(CYL(0.26, 0.26, 0.04, 16), 0, 0.37, 0), mat("#5c3d2e")).add(T3(CYL(0.03, 0.03, 0.6, 6), 0, 0.68, 0), mat("#2f9e44"));   // 화분
+    [[0.22, 0.6, 0, 0.6], [-0.22, 0.7, 0.05, -0.6], [0.05, 0.82, 0.2, 0.3], [-0.05, 0.55, -0.2, -0.3]].forEach(([x, y, z, rr]) => b.add(T3(SPH(0.16, 10, 8), x, y, z, 0, 0, rr, 1.4, 0.45, 0.8), mat("#40c057", 0.6)));
+    for (let n = 0; n < 6; n++) b.add(T3(SPH(0.09, 8, 6), Math.cos(n * TAU / 6) * 0.12, 1.02, Math.sin(n * TAU / 6) * 0.12), mat("#ff8787", 0.6)); b.add(T3(SPH(0.08, 8, 6), 0, 1.04, 0), glow("#ffd43b", 0.8)); }
+  else if (k === 4) { ["#c92a2a", "#1864ab", "#2b8a3e", "#e67700"].forEach((c, n) => b.add(T3(BOX(0.7 - n * 0.05, 0.12, 0.5), 0, 0.06 + n * 0.12, 0, 0, n * 0.25), mat(c, 0.7)));   // 책 더미 + 펼친 책
+    b.add(T3(BOX(0.34, 0.03, 0.46), -0.17, 0.52, 0, 0, 0, 0.18), mat("#fff8e1", 0.9)).add(T3(BOX(0.34, 0.03, 0.46), 0.17, 0.52, 0, 0, 0, -0.18), mat("#fff8e1", 0.9)); }
+  else if (k === 5) b.add(T3(BOX(0.8, 0.02, 0.55), 0.05, 0.01, 0), mat("#fffdf5", 0.95)).add(T3(BOX(0.3, 0.06, 0.2), -0.25, 0.04, -0.12), dk).add(T3(CYL(0.035, 0.035, 0.5, 8), 0.2, 0.06, 0.12, 0, 0, Math.PI / 2 - 0.3), wood).add(T3(CONE(0.05, 0.14, 8), -0.06, 0.0, 0.12 - 0.0, 0, 0, Math.PI / 2 - 0.3 + Math.PI), mat("#1d1f26"))
+    .add(T3(BOX(0.12, 0.01, 0.12), 0.25, 0.025, -0.1), mat("#1d1f26"));   // 붓과 먹
+  else if (k === 6) { b.add(T3(CYL(0.11, 0.11, 0.8, 14), 0, 0.12, -0.15, 0, 0, Math.PI / 2), mat("#f1e3c2", 0.8)).add(T3(BOX(0.75, 0.01, 0.5), 0, 0.02, 0.2), mat("#f6ecd3", 0.9));   // 두루마리
+    [-0.45, 0.45].forEach(x => b.add(T3(CYL(0.05, 0.05, 0.1, 8), x, 0.12, -0.15, 0, 0, Math.PI / 2), wood)); }
+  else if (k === 7) { [["가", "#e64980", -0.22, 0.15, 0], ["나", "#339af0", 0.22, 0.15, 0], ["다", "#40c057", 0, 0.45, 0]].forEach(([ch, c, x, y, z]) => { const m = new THREE.Mesh(BOX(0.3, 0.3, 0.3), letterMat(ch, c)); m.position.set(x, y, z); m.castShadow = true; g.add(m); }); }   // 한글 블록
+  else if (k === 8) { const t = canvasTex(256, 192, (x, w, h) => { x.fillStyle = "#f1e3c2"; x.fillRect(0, 0, w, h); x.fillStyle = "#c9a66b"; x.beginPath(); x.ellipse(90, 90, 60, 45, 0.4, 0, TAU); x.fill(); x.beginPath(); x.ellipse(180, 120, 40, 30, -0.3, 0, TAU); x.fill(); x.strokeStyle = "#c92a2a"; x.setLineDash([8, 8]); x.lineWidth = 5; x.beginPath(); x.moveTo(60, 150); x.quadraticCurveTo(130, 40, 200, 110); x.stroke(); x.fillStyle = "#c92a2a"; x.font = "900 34px sans-serif"; x.fillText("✕", 186, 125); }); ownTex.push(t);   // 옛날 지도
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.66).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: t, roughness: 0.95 })); m.position.y = 0.02; g.add(m); }
+  else if (k === 9) { b.add(T3(CYL(0.32, 0.34, 0.08, 24), 0, 0.04, 0), gold).add(T3(CYL(0.28, 0.28, 0.02, 24), 0, 0.09, 0), mat("#fffdf5", 0.6)).add(T3(CONE(0.05, 0.24, 6), 0, 0.11, -0.12, -Math.PI / 2), glow("#fa5252", 0.6)).add(T3(CONE(0.05, 0.24, 6), 0, 0.11, 0.12, Math.PI / 2), mat("#ced4da")); }   // 나침반
+  else if (k === 10) b.add(T3(SPH(0.3, 20, 14), 0, 0.32, 0, 0, 0, 0, 1, 1.15, 1), mat("#8fbcae", 0.3)).add(T3(CYL(0.12, 0.16, 0.18, 16), 0, 0.72, 0), mat("#8fbcae", 0.3)).add(T3(CYL(0.16, 0.12, 0.06, 16), 0, 0.82, 0), mat("#8fbcae", 0.3)).add(T3(CYL(0.18, 0.18, 0.04, 16), 0, 0.02, 0), mat("#6c8b7f", 0.4));   // 항아리(청자)
+  else if (k === 11) b.add(T3(CYL(0.15, 0.18, 0.08, 12), 0, 0.04, 0), dk).add(T3(CYL(0.025, 0.025, 1.3, 8), 0, 0.65, 0), mat("#adb5bd", 0.3, 0.6)).add(T3(BOX(0.6, 0.38, 0.02), 0.3, 1.1, 0), mat("#ffffff", 0.7)).add(T3(CYL(0.1, 0.1, 0.03, 20), 0.3, 1.1, 0.01, Math.PI / 2), glow("#e03131", 0.4)).add(T3(SPH(0.04, 8, 6), 0, 1.32, 0), gold);   // 깃발
+  else if (k === 12) { b.add(T3(BOX(0.9, 0.06, 0.06), 0, 0.03, -0.22), wood).add(T3(BOX(0.9, 0.06, 0.06), 0, 0.53, -0.22), wood).add(T3(BOX(0.06, 0.56, 0.06), -0.45, 0.28, -0.22), wood).add(T3(BOX(0.06, 0.56, 0.06), 0.45, 0.28, -0.22), wood);   // 주판
+    for (let row = 0; row < 4; row++) { const y = 0.12 + row * 0.12; b.add(T3(CYL(0.012, 0.012, 0.86, 6), 0, y, -0.22, 0, 0, Math.PI / 2), lt); for (let n = 0; n < 5; n++) b.add(T3(SPH(0.045, 8, 6), -0.34 + n * 0.09 + (n > 2 ? 0.18 : 0), y, -0.22, 0, 0, 0, 1.2, 0.8, 1.2), mat(["#fa5252", "#fcc419", "#339af0", "#40c057"][row], 0.4)); } }
+  else if (k === 13) [[-0.2, 0.12, 0, "#4dabf7"], [0.12, 0.12, 0, "#ff922b"], [0.12, 0.36, 0, "#51cf66"], [-0.2, 0.12, 0.24, "#f06595"], [0.12, 0.12, 0.24, "#845ef7"], [0.12, 0.6, 0, "#fcc419"]].forEach(([x, y, z, c]) => b.add(T3(BOX(0.24, 0.24, 0.24), x, y, z - 0.1), mat(c, 0.6)));   // 쌓기나무
+  else if (k === 14) b.add(T3(CYL(0.5, 0.5, 0.03, 3), 0, 0.02, 0, 0, 0.3), mat("#91a7ff", 0.2, 0, { transparent: true, opacity: 0.7 })).add(T3(BOX(0.9, 0.02, 0.1), 0.1, 0.05, 0.3, 0, 0.2), mat("#ffe066", 0.5));   // 삼각자 + 자
+  else if (k === 15) { b.add(T3(CYL(0.36, 0.36, 0.08, 28), 0, 0.5, 0, Math.PI / 2), mat("#fffdf5", 0.6)).add(T3(new THREE.TorusGeometry(0.36, 0.04, 8, 28), 0, 0.5, 0), mat("#c92a2a", 0.5)).add(T3(BOX(0.04, 0.24, 0.02), 0, 0.6, 0.05), dk).add(T3(BOX(0.18, 0.03, 0.02), 0.08, 0.5, 0.05), dk).add(T3(BOX(0.3, 0.12, 0.2), 0, 0.06, 0), mat("#c92a2a", 0.5)).add(T3(BOX(0.06, 0.3, 0.06), 0, 0.2, 0), dk); }   // 시계
+  else if (k === 16) { [["A", "#fa5252", -0.2, 0.15, 0], ["B", "#339af0", 0.2, 0.15, 0], ["C", "#40c057", 0, 0.45, 0]].forEach(([ch, c, x, y, z]) => { const m = new THREE.Mesh(BOX(0.3, 0.3, 0.3), letterMat(ch, c)); m.position.set(x, y, z); m.castShadow = true; g.add(m); }); }   // ABC 블록
+  else if (k === 17) { b.add(T3(CYL(0.35, 0.28, 0.3, 16), 0, 0.15, 0), mat("#a9746e", 0.9)).add(T3(new THREE.TorusGeometry(0.3, 0.03, 6, 20, Math.PI), 0, 0.3, 0), mat("#8d6e63"));   // 사과 바구니
+    [[-0.12, 0.36, 0.06], [0.12, 0.36, -0.05], [0, 0.42, 0.12], [0.05, 0.38, -0.15]].forEach(([x, y, z]) => b.add(T3(SPH(0.11, 12, 10), x, y, z), mat("#e03131", 0.4))); }
+  else if (k === 18) b.add(T3(CONE(0.55, 0.3, 8), 0, 1.05, 0), mat("#f06595", 0.6)).add(T3(CYL(0.02, 0.02, 1.0, 8), 0, 0.55, 0), dk).add(T3(new THREE.TorusGeometry(0.08, 0.02, 6, 12, Math.PI), 0.08, 0.06, 0, 0, 0, Math.PI), dk).add(T3(SPH(0.03, 6, 5), 0, 1.22, 0), dk);   // 우산
+  else if (k === 19) b.add(T3(BOX(0.4, 0.7, 0.36), 0, 0.35, 0), mat("#e03131", 0.5)).add(T3(CYL(0.2, 0.2, 0.36, 16, 1, false), 0, 0.7, 0, Math.PI / 2), mat("#e03131", 0.5)).add(T3(BOX(0.24, 0.03, 0.02), 0, 0.55, 0.19), dk).add(T3(BOX(0.44, 0.06, 0.4), 0, 0.03, 0), dk);   // 우체통
   b.build(g);
 }
-// 실험대 네 자리
-const ST = [[-5.4, -2.6], [5.4, -2.6], [-5.4, 2.8], [5.4, 2.8]].map(([x, z], i) => {
-  bench(x, z, 2.6, 1.3, SHAPES[i].col);
-  const g = new THREE.Group(); g.position.set(x, 0.98, z - 0.05); g.scale.setScalar(1.3); roomG.add(g); item(i, g);
-  const halo = haloSprite("#ffd43b", 2.4); halo.position.set(x, 1.6, z); halo.material.opacity = 0; roomG.add(halo);
-  return { i, x, z, g, halo, sign: null, got: 0, done: false, digit: 0, sh: SHAPES[i], owner: i };
-});
-bench(0, 0.6, 3.6, 1.6);   // 가운데 실험대 (꾸미기)
-{ const g = new THREE.Group(); g.position.set(0, 0.98, 0.6); roomG.add(g); const b = new Batch();
-  [[-1.2, "#ff8787"], [-0.8, "#ffd43b"], [1.1, "#74c0fc"]].forEach(([x, c]) => b.add(T3(CYL(0.08, 0.08, 0.5, 12), x, 0.25, -0.3), glass).add(T3(CYL(0.065, 0.065, 0.25, 12), x, 0.13, -0.3), glow(c, 0.6)));
-  b.add(T3(CYL(0.12, 0.16, 0.2, 12), 0.2, 0.1, 0.2), mat("#495057", 0.4, 0.6)).add(T3(CONE(0.08, 0.28, 12), 0.2, 0.34, 0.2), glow("#4dabf7", 2.2))
-    .add(T3(BOX(0.7, 0.03, 0.5), -0.2, 0.02, 0.3), mat("#ffffff", 0.9)); b.build(g); }
-shelf(-8.6, 0.2, 4.2); shelf(8.6, 0.2, 4.2);
-// 뒷벽: 칠판 · 문 · 비밀번호 자물쇠 · 주기율표
+function centerDecor(r, g) {   // 가운데 책상 위 꾸미기
+  const b = new Batch();
+  if (r === 0) { [[-1.2, "#ff8787"], [-0.8, "#ffd43b"], [1.1, "#74c0fc"]].forEach(([x, c]) => b.add(T3(CYL(0.08, 0.08, 0.5, 12), x, 0.25, -0.3), glass).add(T3(CYL(0.065, 0.065, 0.25, 12), x, 0.13, -0.3), glow(c, 0.6)));
+    b.add(T3(CYL(0.12, 0.16, 0.2, 12), 0.2, 0.1, 0.2), mat("#495057", 0.4, 0.6)).add(T3(CONE(0.08, 0.28, 12), 0.2, 0.34, 0.2), glow("#4dabf7", 2.2)); }
+  else if (r === 1) { b.add(T3(CYL(0.05, 0.12, 0.5, 10), 1.1, 0.25, -0.2), mat("#495057", 0.4, 0.5)).add(T3(CONE(0.28, 0.3, 14), 1.1, 0.62, -0.2), glow("#ffe8a3", 0.9));
+    ["#c92a2a", "#1864ab", "#2b8a3e"].forEach((c, n) => b.add(T3(BOX(0.5, 0.1, 0.36), -0.8 + n * 0.1, 0.05 + n * 0.1, 0.1, 0, n * 0.3), mat(c, 0.7))); }
+  else if (r === 2) b.add(T3(CYL(0.08, 0.08, 1.6, 12), 0, 0.08, 0, 0, 0, Math.PI / 2), mat("#f1e3c2", 0.8)).add(T3(BOX(1.4, 0.01, 0.8), 0, 0.01, 0.4), mat("#f6ecd3", 0.9)).add(T3(SPH(0.12, 10, 8), -0.4, 0.12, 0.4), mat("#c92a2a", 0.5));
+  else if (r === 3) [[-1, 0.12, "#4dabf7"], [-0.7, 0.12, "#ff922b"], [-0.85, 0.36, "#51cf66"], [0.9, 0.18, "#845ef7"]].forEach(([x, y, c]) => b.add(T3(BOX(0.24, 0.24, 0.24), x, y, 0), mat(c, 0.6)));
+  else if (r === 4) [[-0.9, "#e03131"], [-0.6, "#40c057"], [0.8, "#fcc419"]].forEach(([x, c]) => b.add(T3(SPH(0.12, 12, 10), x, 0.12, 0), mat(c, 0.4)));
+  if (b.m.size) b.build(g);
+}
+const POSTER = [
+  (x, w, h) => { x.fillStyle = "#1f2430"; x.font = "900 34px 'Malgun Gothic'"; x.fillText("주기율표", 18, 44); const cols = ["#ffc9c9", "#ffe066", "#b2f2bb", "#a5d8ff", "#d0bfff"]; for (let j = 0; j < 5; j++) for (let i = 0; i < 12; i++) { if (j === 0 && i > 0 && i < 11) continue; x.fillStyle = cols[(i + j) % 5]; x.fillRect(16 + i * 40, 66 + j * 48, 36, 44); } },
+  (x, w, h) => { x.fillStyle = "#8a4b10"; x.font = "900 48px 'Malgun Gothic'"; x.textAlign = "center"; x.fillText("📖 책 읽는 우리 반", w / 2, 110); x.fillStyle = "#1f2430"; x.font = "800 40px 'Malgun Gothic'"; x.fillText("ㄱ ㄴ ㄷ ㄹ ㅁ ㅂ ㅅ", w / 2, 200); x.fillText("ㅏ ㅑ ㅓ ㅕ ㅗ ㅛ ㅜ", w / 2, 260); },
+  (x, w, h) => { x.fillStyle = "#d0ebff"; x.fillRect(0, 0, w, h); x.fillStyle = "#94d82d"; [[120, 140, 70, 90], [300, 120, 90, 60], [400, 220, 50, 40], [200, 240, 40, 30]].forEach(([a, b, c, d]) => { x.beginPath(); x.ellipse(a, b, c, d, 0.3, 0, TAU); x.fill(); }); x.fillStyle = "#1f2430"; x.font = "900 34px 'Malgun Gothic'"; x.fillText("🗺️ 세계 지도", 18, 44); },
+  (x, w, h) => { x.fillStyle = "#1f2430"; x.font = "900 36px 'Malgun Gothic'"; x.fillText("구구단", 18, 46); x.font = "700 26px 'Malgun Gothic'"; for (let i = 1; i <= 9; i++) { x.fillText(`2×${i}=${2 * i}`, 24, 70 + i * 26); x.fillText(`3×${i}=${3 * i}`, 190, 70 + i * 26); x.fillText(`5×${i}=${5 * i}`, 350, 70 + i * 26); } },
+  (x, w, h) => { const L = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"; x.font = "900 38px 'Malgun Gothic'"; x.textAlign = "center"; for (let i = 0; i < 26; i++) { x.fillStyle = ["#e03131", "#1971c2", "#2f9e44", "#f08c00", "#7048e8"][i % 5]; x.fillText(L[i], 40 + (i % 9) * 54, 70 + Math.floor(i / 9) * 90); } },
+  (x, w, h) => { x.fillStyle = "#5f3dc4"; x.font = "900 54px 'Malgun Gothic'"; x.textAlign = "center"; x.fillText("🎉 거의 다 왔어요!", w / 2, 150); x.font = "800 34px 'Malgun Gothic'"; x.fillText("모두 함께 서면 열려요", w / 2, 230); },
+];
 const BOARD = { x: -4.6, z: -6.6 }, DOOR = { x: 1.0, z: -6.6 };
-let boardMesh = null;
-{ const b = new Batch(); b.add(T3(BOX(4.6, 2.5, 0.12), BOARD.x, 1.95, -6.95), mat("#8d6e63", 0.8)).add(T3(BOX(4.6, 0.12, 0.3), BOARD.x, 0.72, -6.85), mat("#8d6e63", 0.8));
+let ST = [], door = null, exitLight = null, lockLed = null, boardMesh = null, finalRing = null, builtRoom = -1;
+const STPOS = [[-5.4, -2.6], [5.4, -2.6], [-5.4, 2.8], [5.4, 2.8]];
+function buildRoom(r) {
+  disposeRoom(); builtRoom = r;
+  const R = ROOMS[r];
+  // 바닥 · 벽
+  const tex = canvasTex(256, 256, (x) => { for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { x.fillStyle = R.floor[(i + j) % 2]; x.fillRect(i * 128, j * 128, 128, 128); } x.strokeStyle = "rgba(0,0,0,.08)"; x.lineWidth = 4; for (let k = 0; k <= 2; k++) { x.beginPath(); x.moveTo(k * 128, 0); x.lineTo(k * 128, 256); x.stroke(); x.beginPath(); x.moveTo(0, k * 128); x.lineTo(256, k * 128); x.stroke(); } });
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(9, 7); ownTex.push(tex);
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(18, 14).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 })); fl.receiveShadow = true; roomG.add(fl);
+  const b = new Batch(), wall = mat(R.wall, 0.9), base = mat(R.base, 0.8);
+  b.add(T3(BOX(18.6, 3.4, 0.3), 0, 1.7, -7.15), wall).add(T3(BOX(18.6, 0.3, 0.32), 0, 0.15, -7.14), base);
+  [-1, 1].forEach(s => b.add(T3(BOX(0.3, 3.4, 14.6), s * 9.15, 1.7, 0), wall).add(T3(BOX(0.32, 0.3, 14.6), s * 9.14, 0.15, 0), base));
+  b.add(T3(BOX(18.6, 0.5, 0.3), 0, 0.25, 7.15), base);
+  // 칠판 · 문틀 · 자물쇠
+  b.add(T3(BOX(4.6, 2.5, 0.12), BOARD.x, 1.95, -6.95), mat("#8d6e63", 0.8)).add(T3(BOX(4.6, 0.12, 0.3), BOARD.x, 0.72, -6.85), mat("#8d6e63", 0.8));
   b.add(T3(BOX(0.2, 2.9, 0.2), DOOR.x - 0.95, 1.45, -6.92), mat("#6c4f3d")).add(T3(BOX(0.2, 2.9, 0.2), DOOR.x + 0.95, 1.45, -6.92), mat("#6c4f3d")).add(T3(BOX(2.1, 0.22, 0.2), DOOR.x, 2.95, -6.92), mat("#6c4f3d"));
-  b.add(T3(BOX(0.5, 0.72, 0.1), DOOR.x + 1.55, 1.4, -6.95), mat("#343a40", 0.4, 0.4)).add(T3(BOX(0.36, 0.14, 0.02), DOOR.x + 1.55, 1.6, -6.89), glow("#7dff9a", 1.2));
-  for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) b.add(T3(BOX(0.08, 0.07, 0.03), DOOR.x + 1.45 + c * 0.1, 1.42 - r * 0.1, -6.89), mat("#ced4da"));
-  b.build(roomG);
-  const poster = canvasTex(512, 320, (x, w, h) => { x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); x.fillStyle = "#1f2430"; x.font = "900 34px 'Malgun Gothic'"; x.fillText("주기율표", 18, 44);
-    const cols = ["#ffc9c9", "#ffe066", "#b2f2bb", "#a5d8ff", "#d0bfff"]; for (let j = 0; j < 5; j++) for (let i = 0; i < 12; i++) { if (j === 0 && i > 0 && i < 11) continue; x.fillStyle = cols[(i + j) % 5]; x.fillRect(16 + i * 40, 66 + j * 48, 36, 44); } });
-  const pm = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 1.75), new THREE.MeshStandardMaterial({ map: poster, roughness: 0.9 })); pm.position.set(6.2, 2, -6.98); roomG.add(pm);
-  const sign = pillSprite("🧪 과학실", "#2b8a3e", 0.55); sign.position.set(DOOR.x, 3.5, -6.8); roomG.add(sign);
-  addBox(BOARD.x, -6.85, 4.6, 0.3); }
-// 문 (경첩에서 열림) + 문 너머 빛
-const door = new THREE.Group(); door.position.set(DOOR.x - 0.85, 0, -6.9); roomG.add(door);
-{ const b = new Batch(); b.add(T3(BOX(1.7, 2.75, 0.1), 0.85, 1.38, 0), mat("#3d6fb6", 0.6)).add(T3(BOX(0.5, 0.6, 0.11), 0.85, 2.1, 0), mat("#a5d8ff", 0.2, 0, { emissive: "#a5d8ff", emissiveIntensity: 0.3 })).add(T3(SPH(0.07, 10, 8), 1.5, 1.3, 0.1), mat("#ffd43b", 0.3, 0.8)); b.build(door); }
-const exitLight = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 2.75), new THREE.MeshBasicMaterial({ color: "#fff8d6", transparent: true, opacity: 0 })); exitLight.position.set(DOOR.x, 1.38, -6.98); roomG.add(exitLight);
-const lockLed = new THREE.Mesh(SPH(0.07, 10, 8), glow("#ff4d4d", 2.2)); lockLed.position.set(DOOR.x + 1.55, 1.82, -6.88); roomG.add(lockLed);
-// 칠판 그림 (비밀번호 순서)
+  b.add(T3(BOX(0.5, 0.72, 0.1), DOOR.x + 1.55, 1.4, -6.95), mat("#343a40", 0.4, 0.4)).add(T3(BOX(0.36, 0.14, 0.02), DOOR.x + 1.55, 1.6, -6.89), glow(R.final ? "#ffd43b" : "#7dff9a", 1.2));
+  for (let rr = 0; rr < 3; rr++) for (let c = 0; c < 3; c++) b.add(T3(BOX(0.08, 0.07, 0.03), DOOR.x + 1.45 + c * 0.1, 1.42 - rr * 0.1, -6.89), mat("#ced4da"));
+  b.build(roomG); addBox(BOARD.x, -6.85, 4.6, 0.3);
+  const pt = canvasTex(512, 320, (x, w, h) => { x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); POSTER[r](x, w, h); }); ownTex.push(pt);
+  const pm = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 1.75), new THREE.MeshStandardMaterial({ map: pt, roughness: 0.9 })); pm.position.set(6.2, 2, -6.98); roomG.add(pm);
+  const sign = pillSprite(`${R.em} ${R.name}${R.final ? "" : ` (${r + 1}/5)`}`, R.base, 0.55); sign.position.set(DOOR.x, 3.5, -6.8); roomG.add(sign);
+  // 문 (경첩에서 열림) + 문 너머 빛
+  door = new THREE.Group(); door.position.set(DOOR.x - 0.85, 0, -6.9); roomG.add(door);
+  { const d = new Batch(); d.add(T3(BOX(1.7, 2.75, 0.1), 0.85, 1.38, 0), mat(R.final ? "#c9a227" : "#3d6fb6", 0.5, R.final ? 0.5 : 0)).add(T3(BOX(0.5, 0.6, 0.11), 0.85, 2.1, 0), mat("#a5d8ff", 0.2, 0, { emissive: "#a5d8ff", emissiveIntensity: 0.3 })).add(T3(SPH(0.07, 10, 8), 1.5, 1.3, 0.1), mat("#ffd43b", 0.3, 0.8));
+    if (R.final) for (let n = 0; n < 5; n++) d.add(T3(CYL(0.09, 0.09, 0.05, 12), 0.35 + n * 0.25, 1.0, 0.07, Math.PI / 2), glow("#ffd43b", 1.4));   // 열쇠 구멍 5개
+    d.build(door); }
+  exitLight = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 2.75), new THREE.MeshBasicMaterial({ color: "#fff8d6", transparent: true, opacity: 0 })); exitLight.position.set(DOOR.x, 1.38, -6.98); roomG.add(exitLight);
+  lockLed = new THREE.Mesh(SPH(0.07, 10, 8), glow("#ff4d4d", 2.2)); lockLed.position.set(DOOR.x + 1.55, 1.82, -6.88); roomG.add(lockLed);
+  shelf(-8.6, 0.2, 4.2, r); shelf(8.6, 0.2, 4.2, r);
+  ST = []; finalRing = null;
+  if (R.final) {   // 마지막 방: 가운데 큰 동그라미 · 카펫 · 상장 진열장
+    const F = E.FINAL;
+    const carpet = new THREE.Mesh(new THREE.CircleGeometry(F.r + 0.6, 48).rotateX(-Math.PI / 2), mat("#7048e8", 0.9)); carpet.position.set(F.x, 0.02, F.z); carpet.receiveShadow = true; roomG.add(carpet);
+    finalRing = new THREE.Mesh(new THREE.RingGeometry(F.r - 0.25, F.r, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#ffd43b", transparent: true, opacity: 0.8 })); finalRing.position.set(F.x, 0.04, F.z); roomG.add(finalRing);
+    const t = pillSprite("🗝️ 모두 여기에 서요!", "#7048e8", 0.6); t.position.set(F.x, 2.2, F.z); roomG.add(t);
+    const d = new Batch(); [-5.4, 5.4].forEach(x => d.add(T3(BOX(2.4, 1.0, 1.1), x, 0.5, -2.6), mat("#8d6e63", 0.8)).add(T3(CYL(0.15, 0.2, 0.5, 12), x - 0.5, 1.25, -2.6), mat("#ffd43b", 0.3, 0.8)).add(T3(SPH(0.22, 12, 10), x + 0.4, 1.22, -2.6), mat("#ffd43b", 0.3, 0.8))); d.build(roomG);
+    [-5.4, 5.4].forEach(x => addBox(x, -2.6, 2.4, 1.1));
+  } else {
+    STPOS.forEach(([x, z], i) => {
+      bench(x, z, 2.6, 1.3, SHAPES[i].col);
+      const g = new THREE.Group(); g.position.set(x, 0.98, z - 0.05); g.scale.setScalar(1.3); roomG.add(g); item(r, i, g);
+      const halo = haloSprite("#ffd43b", 2.4); halo.position.set(x, 1.6, z); halo.material.opacity = 0; roomG.add(halo);
+      ST.push({ i, x, z, g, halo, sign: null });
+    });
+    bench(0, 0.6, 3.6, 1.6);
+    const g = new THREE.Group(); g.position.set(0, 0.98, 0.6); roomG.add(g); centerDecor(r, g);
+  }
+  boardMesh = null; paintBoard(); paintSigns();
+}
+// 칠판: 이 방 자물쇠 순서 (마지막 방은 안내)
 function paintBoard() {
+  if (builtRoom < 0) return;
+  const R = ROOMS[builtRoom], L = V && V.lock, hint = R.lock ? E.LOCKS[R.lock].hint : "";
   const tex = canvasTex(1024, 540, (x, w, h) => { x.fillStyle = "#264d3b"; x.fillRect(0, 0, w, h); x.strokeStyle = "rgba(255,255,255,.12)"; x.lineWidth = 30; x.beginPath(); x.moveTo(80, 470); x.lineTo(420, 430); x.stroke();
-    x.fillStyle = "#f8f9fa"; x.font = "900 64px 'Malgun Gothic'"; x.textAlign = "center"; x.fillText("🔐 문 비밀번호 순서", w / 2, 92);
-    (run ? run.order : [0, 1, 2, 3]).forEach((si, k) => { const cx = 150 + k * 240; x.fillStyle = SHAPES[si].col; x.font = "900 150px 'Malgun Gothic'"; x.fillText(SHAPES[si].k, cx, 300);
-      if (k < 3) { x.fillStyle = "#adb5bd"; x.font = "900 70px 'Malgun Gothic'"; x.fillText("→", cx + 120, 280); } x.fillStyle = "#dee2e6"; x.font = "700 34px 'Malgun Gothic'"; x.fillText(SHAPES[si].name, cx, 370); });
-    x.fillStyle = "#ffe066"; x.font = "800 40px 'Malgun Gothic'"; x.fillText("각 자리에서 찾은 숫자를 이 순서로!", w / 2, 470); });
-  if (boardMesh) { boardMesh.material.map.dispose(); boardMesh.material.map = tex; boardMesh.material.needsUpdate = true; return; }
+    x.fillStyle = "#f8f9fa"; x.textAlign = "center";
+    if (R.final) { x.font = "900 66px 'Malgun Gothic'"; x.fillText("🗝️ 열쇠 5개를 모두 모았어요!", w / 2, 150); x.font = "800 50px 'Malgun Gothic'"; x.fillStyle = "#ffe066"; x.fillText("모둠 모두 가운데 동그라미에 서면", w / 2, 290); x.fillText("마지막 문이 열려요", w / 2, 370); return; }
+    x.font = "900 60px 'Malgun Gothic'"; x.fillText(`🔐 문 비밀번호 순서`, w / 2, 92);
+    (L ? L.order : [0, 1, 2, 3]).forEach((si, k) => { const cx = 150 + k * 240; x.fillStyle = SHAPES[si].col; x.font = "900 150px 'Malgun Gothic'"; x.fillText(SHAPES[si].k, cx, 300);
+      if (k < 3) { x.fillStyle = "#adb5bd"; x.font = "900 70px 'Malgun Gothic'"; x.fillText("→", cx + 120, 280); } x.fillStyle = "#dee2e6"; x.font = "700 34px 'Malgun Gothic'"; x.fillText(R.items[si], cx, 370); });
+    x.fillStyle = "#ffe066"; x.font = "800 40px 'Malgun Gothic'"; x.fillText(`각 자리에서 찾은 ${hint}${josa(hint, "을", "를")} 이 순서로!`, w / 2, 470); });
+  ownTex.push(tex);
+  if (boardMesh) { boardMesh.material.map = tex; boardMesh.material.needsUpdate = true; return; }
   boardMesh = new THREE.Mesh(new THREE.PlaneGeometry(4.3, 2.27), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 })); boardMesh.position.set(BOARD.x, 1.95, -6.88); roomG.add(boardMesh);
 }
+function josa(w, a, b) { return window.josa ? window.josa(w, a, b).slice(String(w).length) : b; }
 
 // ───────────────── 모둠 친구 (흰 가운을 입은 동물) ─────────────────
-const ANIMAL = { 펭귄: ["#2f3542", "#ffffff", "none", "beak"], 여우: ["#f08a3c", "#fff3e6", "tri"], 토끼: ["#f6f2ec", "#ffd9e0", "long"], 판다: ["#f8f8f6", "#f8f8f6", "round", "panda"] };
+const ANIMAL = {
+  수달: ["#9b6b43", "#ead2b4", "small"], 토끼: ["#f6f2ec", "#ffd9e0", "long"], 거북: ["#7cc36a", "#cdeaa8", "none"], 펭귄: ["#2f3542", "#ffffff", "none", "beak"],
+  여우: ["#f08a3c", "#fff3e6", "tri"], 판다: ["#f8f8f6", "#f8f8f6", "round", "panda"], 코알라: ["#a9adb5", "#dcdee3", "big"], 사자: ["#e8b04a", "#f8e2ac", "round", "mane"],
+  호랑이: ["#f39a2e", "#fff3e0", "round"], 고양이: ["#f2c48d", "#fff3e6", "tri"], 강아지: ["#d9a066", "#f5e1c8", "floppy"], 다람쥐: ["#b8743d", "#f0d2b0", "tri"],
+  부엉이: ["#9a7652", "#ecd9bc", "tri", "beak"], 돌고래: ["#6fa8dc", "#e2f0fb", "none", "fin"], 고래: ["#4a78c2", "#d2e2f6", "none", "fin"], 기린: ["#f0c75e", "#fff0c8", "small", "antler"],
+  코끼리: ["#a8aeb8", "#c4c9d1", "big", "trunk"], 하마: ["#a98bb5", "#dccbe3", "small"], 공룡: ["#6cc26c", "#d6f0c4", "none", "spikes"], 문어: ["#ff7b8a", "#ffc4cb", "none"],
+  병아리: ["#ffd84d", "#fff2ad", "none", "beak"], 오리: ["#fff8e2", "#ffffff", "none", "beak"], 앵무새: ["#4cc16a", "#f7e35a", "none", "beak"], 고슴도치: ["#8a6a52", "#f0dcc4", "small", "spikes"],
+  너구리: ["#8f8f96", "#ececee", "round"], 곰: ["#9a6a45", "#dbb690", "round"], 원숭이: ["#9a6a45", "#f2d3b0", "round"], 햄스터: ["#f2b872", "#fff1dc", "small"],
+  나비: ["#c48cf0", "#f3e3ff", "none", "antenna"], 꿀벌: ["#ffd23f", "#fff3b0", "none", "antenna"], 개구리: ["#74c95c", "#d9f2c8", "none"], 상어: ["#7d8da3", "#eef2f6", "none", "fin"],
+  유니콘: ["#fbf7ff", "#ffffff", "tri", "horn"], 용: ["#ef6a6a", "#ffd2ac", "small", "horn"], 알파카: ["#f3ead8", "#fffaf0", "tri"], 물개: ["#8a9099", "#cdd2d9", "none"],
+  얼룩말: ["#f4f4f4", "#dedede", "tri"], 사슴: ["#c08a55", "#f2ddc2", "tri", "antler"] };
 const darker = (c, k = 0.6) => "#" + new THREE.Color(c).multiplyScalar(k).getHexString();
 function headInto(b, ani) {
-  const [f, m, ear, x] = ANIMAL[ani], DARK = darker(f, 0.62), BL = "#1d1f26", WH = "#ffffff", PK = "#ffb3c1";
+  const [f, m, ear, x] = ANIMAL[ani] || ["#d9b48f", "#f3e2c8", "round"], DARK = darker(f, 0.62), BL = "#1d1f26", WH = "#ffffff", PK = "#ffb3c1";
   const S = (g, c, ...t) => b.add(T3(g, ...t), c);
   S(SPH(0.64, 24, 18), f, 0, 0, 0);
   if (x === "beak") S(CONE(0.15, 0.36, 12), "#ffa53a", 0, -0.08, 0.68, Math.PI / 2);
@@ -297,85 +422,118 @@ function headInto(b, ani) {
   [-1, 1].forEach(s => { S(SPH(0.085, 10, 8), x === "panda" ? WH : BL, s * 0.22, 0.06, 0.57); S(SPH(0.03, 6, 5), x === "panda" ? BL : WH, s * 0.2, 0.1, 0.645); S(SPH(0.1, 8, 6), PK, s * 0.38, -0.13, 0.46, 0, 0, 0, 1, 0.6, 0.35); });
   [-1, 1].forEach(s => {
     if (ear === "round") { S(SPH(0.21, 12, 8), x === "panda" ? BL : f, s * 0.43, 0.5, -0.02, 0, 0, 0, 1, 1, 0.6); S(SPH(0.12, 8, 6), m, s * 0.43, 0.5, 0.08, 0, 0, 0, 1, 1, 0.4); }
+    else if (ear === "small") S(SPH(0.14, 10, 8), f, s * 0.42, 0.48, 0, 0, 0, 0, 1, 1, 0.6);
     else if (ear === "long") { S(new THREE.CapsuleGeometry(0.12, 0.55, 4, 10), f, s * 0.2, 0.98, -0.02, 0, 0, -s * 0.12); S(new THREE.CapsuleGeometry(0.06, 0.45, 4, 8), PK, s * 0.2, 0.98, 0.07, 0, 0, -s * 0.12); }
     else if (ear === "tri") { S(CONE(0.2, 0.42, 12), f, s * 0.36, 0.64, 0, 0, 0, -s * 0.38); S(CONE(0.1, 0.24, 10), PK, s * 0.35, 0.62, 0.08, 0, 0, -s * 0.38); }
+    else if (ear === "big") S(SPH(0.42, 12, 8), x === "trunk" ? DARK : f, s * 0.62, 0.08, -0.05, 0, 0, 0, 0.28, 1, 0.9);
+    else if (ear === "floppy") S(new THREE.CapsuleGeometry(0.13, 0.32, 4, 10), DARK, s * 0.58, 0.06, 0, 0, 0, s * 0.35);
   });
+  if (x === "mane") S(new THREE.TorusGeometry(0.62, 0.2, 8, 24), DARK, 0, 0.02, -0.08);
+  if (x === "horn") S(CONE(0.1, 0.55, 12), "#ffd36b", 0, 0.78, 0.22, 0.35);
+  if (x === "antler") [-1, 1].forEach(s => { S(CYL(0.045, 0.05, 0.5, 6), DARK, s * 0.24, 0.78, 0, 0, 0, -s * 0.25); S(SPH(0.09, 8, 6), DARK, s * 0.3, 1.04, 0); });
+  if (x === "trunk") S(new THREE.CapsuleGeometry(0.12, 0.5, 4, 10), f, 0, -0.38, 0.66, 0.55);
+  if (x === "fin") S(CONE(0.25, 0.5, 10), DARK, 0, 0.66, -0.12, -0.45, 0, 0, 0.35, 1, 1);
+  if (x === "spikes") for (let i = 0; i < 5; i++) S(CONE(0.12, 0.34, 8), DARK, (i - 2) * 0.2, 0.5 - Math.abs(i - 2) * 0.08, -0.45, -0.7);
+  if (x === "antenna") [-1, 1].forEach(s => { S(CYL(0.025, 0.025, 0.5, 6), BL, s * 0.2, 0.82, 0, 0, 0, -s * 0.3); S(SPH(0.08, 8, 6), BL, s * 0.28, 1.05, 0); });
 }
-function makeMate(t, x, z) {
+const MATE_C = ["#2f6fdf", "#e8590c", "#d6336c", "#2b8a3e", "#7048e8", "#0c8599"];
+function makeMate(p, color, isMe) {
   const g = new THREE.Group(), b = new THREE.Group(); g.add(b);
-  const f = ANIMAL[t.ani][0], coat = "#f8f9fa";
-  b.add(new VBatch().add(T3(new THREE.CapsuleGeometry(0.42, 0.42, 6, 14), 0, 1.02, 0), coat).add(T3(CYL(0.46, 0.54, 0.5, 20), 0, 0.72, 0), coat).add(T3(BOX(0.13, 0.38, 0.06), 0, 1.18, 0.42), t.color).add(T3(BOX(0.16, 0.12, 0.05), 0.24, 1.0, 0.41), "#74c0fc").mesh());
+  const f = (ANIMAL[p.ani] || ["#d9b48f"])[0], coat = "#f8f9fa";
+  b.add(new VBatch().add(T3(new THREE.CapsuleGeometry(0.42, 0.42, 6, 14), 0, 1.02, 0), coat).add(T3(CYL(0.46, 0.54, 0.5, 20), 0, 0.72, 0), coat).add(T3(BOX(0.13, 0.38, 0.06), 0, 1.18, 0.42), color).add(T3(BOX(0.16, 0.12, 0.05), 0.24, 1.0, 0.41), "#74c0fc").mesh());
   const legs = [1, -1].map(s => { const l = new THREE.Group(); l.position.set(s * 0.2, 0.55, 0); b.add(l); const m = new VBatch().add(T3(new THREE.CapsuleGeometry(0.16, 0.2, 4, 8), 0, -0.22, 0), "#2b3550").mesh(); m.castShadow = false; l.add(m); return l; });
   const arms = [1, -1].map(s => { const a = new THREE.Group(); a.position.set(s * 0.5, 1.36, 0); b.add(a); const m = new VBatch().add(T3(new THREE.CapsuleGeometry(0.13, 0.36, 4, 8), 0, -0.24, 0), coat).add(T3(SPH(0.15, 10, 8), 0, -0.5, 0), f).mesh(); m.castShadow = false; a.add(m); a.rotation.z = s * 0.22; return a; });
-  const head = new THREE.Group(); head.position.set(0, 2.02, 0); b.add(head); const hb = new VBatch(); headInto(hb, t.ani); head.add(hb.mesh());
-  // 실험 안경
+  const head = new THREE.Group(); head.position.set(0, 2.02, 0); b.add(head); const hb = new VBatch(); headInto(hb, p.ani); head.add(hb.mesh());
   head.add(new VBatch().add(T3(new THREE.TorusGeometry(0.13, 0.03, 6, 16), -0.22, 0.08, 0.6), "#495057").add(T3(new THREE.TorusGeometry(0.13, 0.03, 6, 16), 0.22, 0.08, 0.6), "#495057").mesh());
-  const tag = pillSprite(`${t.n}번 ${EMOJI[t.ani]}`, t.color, 0.42); tag.position.y = 3.15; g.add(tag);
-  g.userData = { b, arms, legs, ph: Math.random() * 6 }; g.position.set(x, 0.1, z); scene.add(g);
-  return { g, x, z, h: Math.PI, sp: 0, tx: null, tz: null, t };
+  const tag = pillSprite(`${EMOJI[p.ani] || "🙂"} ${p.name}`, isMe ? "#e8a317" : color, 0.42); tag.position.y = 3.15; g.add(tag);
+  g.userData = { b, arms, legs, ph: Math.random() * 6, tag }; scene.add(g);
+  return { g, x: 0, z: 5, h: Math.PI, sp: 0, tx: null, tz: null, nx: null, nz: null, nh: null };
 }
-const START = [[-2.4, 5.2], [-0.8, 5.2], [0.8, 5.2], [2.4, 5.2]];
-TEAM.forEach((t, i) => { t.av = makeMate(t, ...START[i]); });
-let cur = 0;
-const ME = () => TEAM[cur].av;
+function dropMate(a) { scene.remove(a.g); a.g.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); dropSprite(a.g.userData.tag); }
+const START = [[-2.4, 5.2], [-0.8, 5.2], [0.8, 5.2], [2.4, 5.2], [-1.6, 6.2], [1.6, 6.2]];
+const avs = new Map();   // pid → 캐릭터
+const people = {};       // pid → { name, ani, emoji, on }
+let V = null, myPid = PLAY ? PLAYER.id : "p1";
+const ME = () => avs.get(myPid);
 const meRing = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.72, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#ffd43b", transparent: true, opacity: 0.9, depthWrite: false })); scene.add(meRing);
+function syncMates() {   // 모둠 친구 캐릭터를 이번 모둠에 맞춤
+  const want = V ? V.members : [];
+  for (const [pid, a] of avs) if (!want.includes(pid) || a.key !== mateKey(pid)) { dropMate(a); avs.delete(pid); }
+  want.forEach((pid, i) => { if (avs.has(pid)) return; const p = people[pid] || { name: "친구", ani: "곰" }, a = makeMate(p, MATE_C[i % MATE_C.length], PLAY && pid === myPid); a.key = mateKey(pid); a.pid = pid;
+    [a.x, a.z] = START[i % START.length]; avs.set(pid, a); });
+}
+const mateKey = pid => { const p = people[pid] || {}; return (p.ani || "") + "|" + (p.name || "") + "|" + (pid === myPid ? 1 : 0); };
+function placeAll() { (V ? V.members : []).forEach((pid, i) => { const a = avs.get(pid); if (a) Object.assign(a, { x: START[i % START.length][0], z: START[i % START.length][1], h: Math.PI, sp: 0, tx: null, nx: null }); }); }
 function animMate(a, dt, m, t) {
   const u = a.g.userData; u.ph += dt * (5 + 6 * m); const s = Math.sin(u.ph), idle = 1 - m;
   u.legs[0].rotation.x = s * 0.65 * m; u.legs[1].rotation.x = -s * 0.65 * m;
   u.arms[0].rotation.x = -s * 0.55 * m; u.arms[1].rotation.x = s * 0.45 * m;
   u.b.position.y = Math.abs(Math.cos(u.ph)) * 0.09 * m + Math.sin(t * 2 + u.ph * 0.1) * 0.02 * idle;
   a.g.position.set(a.x, 0.1, a.z); a.g.rotation.y = a.h;
+  a.g.visible = !people[a.pid] || people[a.pid].on !== false;
 }
 
-// ───────────────── 한 판 ─────────────────
-let run = null;
-function startRun() {
-  const set = SETS.find(s => s.id === src);
-  const eng = set ? new QuizEngine(NS + "set:" + set.id, toBank(set)) : new QuizEngine(NS.slice(0, -1), BASE_BANK);
-  run = { eng, set, filter: set ? (() => true) : (q => q.s === "과학"), order: shuffle([0, 1, 2, 3]), time: 0, n: 0, ok: 0, tries: 0, done: false, allSaid: false, lateSaid: false };
-  ST.forEach(st => { st.got = 0; st.done = false; st.digit = Math.floor(Math.random() * 10); });
-  while (new Set(ST.map(s => s.digit)).size < 3) ST.forEach(st => { st.digit = Math.floor(Math.random() * 10); });   // 숫자가 너무 겹치지 않게
-  TEAM.forEach((t, i) => { Object.assign(t.av, { x: START[i][0], z: START[i][1], h: Math.PI, sp: 0, tx: null }); });
-  door.rotation.y = 0; exitLight.material.opacity = 0; lockLed.material = glow("#ff4d4d", 2.2);
-  cur = 0; paintBoard(); paintSigns(); paintRoles();
-  document.body.classList.remove("lobby"); hud();
-  openHelp(true);
+// ───────────────── 모둠 화면 정보(V)를 받으면 ─────────────────
+let left = 0, ended = null;
+const tokOf = i => V && V.st[i] ? V.st[i].tok : null;
+const lockType = () => V && V.lock ? V.lock.type : null;
+const tokText = (t, type) => t == null ? "?" : type === "color" ? `${t}` : String(t);
+const tokHTML = (t, type) => t == null ? "…" : type === "color" ? `<span style="color:${E.COLORS[t]}">●</span> ${esc(t)}` : esc(t);
+const nameOf = pid => { const p = people[pid]; return p ? `${EMOJI[p.ani] || p.emoji || "🙂"} ${p.name}` : "친구"; };
+const shortName = pid => { const p = people[pid]; return p ? `${EMOJI[p.ani] || p.emoji || "🙂"} ${String(p.name).split(" ").slice(0, 2).join(" ")}` : "친구"; };
+function applyView(v) {
+  const prev = V; V = v;
+  if (v.info) Object.assign(people, v.info);
+  syncMates();
+  if (v.room !== builtRoom) { buildRoom(v.room); placeAll(); camSnap = true; if (prev) fly(ROOMS[v.room].final ? "🗝️ 마지막 문! 모두 가운데 동그라미로 모여요" : `🚪 ${ROOMS[v.room].em} ${ROOMS[v.room].name}에 들어왔어요!`, "gold"); closePanel(); }
+  else { paintBoard(); paintSigns(); }
+  if (v.opening && !(prev && prev.opening && prev.room === v.room)) openDoorFx();
+  if (v.done && !(prev && prev.done)) escaped(v);
+  const db = $("digBox"); if (db && Q.st != null) { const t = tokOf(Q.st); if (t != null) db.innerHTML = tokHTML(t, lockType()); }
+  if (v.left != null) left = v.left;
+  paintMates(); hud();
 }
-const code = () => run.order.map(si => ST[si].digit).join("");
 function paintSigns() {
   ST.forEach(st => {
-    dropSprite(st.sign); const mine = st.owner === cur, who = TEAM[st.owner];
-    const [txt, bg] = mine ? (st.done ? [`${st.sh.k} ${st.sh.name} = ${st.digit} · 내 숫자!`, "#2f9e44"] : [`⭐ ${st.sh.k} ${st.sh.name} · 내 자리 ${st.got}/${NEED}`, "#e8a317"])
-      : (st.done ? [`${st.sh.k} ✅ ${who.n}번 친구가 풀었어요`, "#5c6370"] : [`${st.sh.k} ${st.sh.name} · 🔒 ${who.n}번 ${EMOJI[who.ani]} 자리`, "#5c6370"]);
+    dropSprite(st.sign); const s = V && V.st[st.i], R = ROOMS[builtRoom]; if (!s) return;
+    const mine = s.o === myPid, item = R.items[st.i], sh = SHAPES[st.i].k, type = lockType();
+    let txt, bg;
+    if (mine && s.done) { txt = `${sh} ${item} = ${tokText(s.tok, type)} · 내 단서!`; bg = type === "color" && s.tok ? E.COLORS[s.tok] : "#2f9e44"; }
+    else if (mine) { txt = `⭐ ${sh} ${item} · 내 자리 ${s.got}/${NEED}`; bg = "#e8a317"; }
+    else if (s.done) { txt = `${sh} ✅ ${shortName(s.o)}${josa(shortName(s.o), "이", "가")} 찾았어요`; bg = "#5c6370"; }
+    else { txt = `${sh} ${item} · 🔒 ${shortName(s.o)} 자리`; bg = "#5c6370"; }
     st.sign = pillSprite(txt, bg, mine ? 0.55 : 0.46); st.sign.position.set(st.x, 2.75, st.z); roomG.add(st.sign);
   });
 }
-function paintRoles() {
-  $("roles").innerHTML = `👀 화면${TEAM.map((t, i) => `<button data-r="${i}" class="${i === cur ? "on" : ""}">${t.n}번 ${EMOJI[t.ani]}</button>`).join("")}`;
+function paintMates() {
+  if (PREVIEW) { $("roles").innerHTML = `👀 화면${(V ? V.members : []).map((pid, i) => `<button data-r="${pid}" class="${pid === myPid ? "on" : ""}">${i + 1}번 ${EMOJI[people[pid].ani]}</button>`).join("")}`; return; }
+  $("roles").innerHTML = `👥 ${esc(V ? V.name : "")}${(V ? V.members : []).map(pid => `<div class="mate ${pid === myPid ? "me" : ""} ${people[pid] && people[pid].on === false ? "off" : ""}">${esc(shortName(pid))}${pid === myPid ? " (나)" : people[pid] && people[pid].on === false ? " 💤" : ""}</div>`).join("")}`;
 }
-$("roles").onclick = e => { const b = e.target.closest("[data-r]"); if (!b || panel.mode) return; setRole(+b.dataset.r); };
-function setRole(i) {
-  if (!run || i === cur) return; ME().tx = null; ME().sp = 0; cur = i; keys.clear(); joy.x = joy.y = 0;
-  paintSigns(); paintRoles(); hud(); camYaw = Math.PI;
-  fly(`👀 이제 ${TEAM[i].n}번 ${EMOJI[TEAM[i].ani]} 친구 화면이에요`);
+$("roles").onclick = e => { const b = e.target.closest("[data-r]"); if (!b || panel.mode || !PREVIEW) return; setRole(b.dataset.r); };
+function setRole(pid) {
+  if (!V || pid === myPid || !V.members.includes(pid)) return; const a = ME(); if (a) { a.tx = null; a.sp = 0; } myPid = pid; keys.clear(); joy.x = joy.y = 0;
+  pvPush(); camYaw = Math.PI; fly(`👀 이제 ${V.members.indexOf(pid) + 1}번 ${EMOJI[people[pid].ani]} 친구 화면이에요`);
 }
 
 // ───────────────── 문제 풀기 (자기 자리만) ─────────────────
 const Q = { st: null, q: null, b: null, play: "pop", answered: false };
 function useStation(st) {
-  if (st.owner !== cur) return fly(`🔒 ${TEAM[st.owner].n}번 친구 자리예요. 친구에게 맡겨요!`);
-  if (st.done) return fly(`🔓 내 숫자는 ${st.digit}! 친구들에게 말로 알려 줘요`, "gold");
-  Q.st = st; askQ();
+  const s = V.st[st.i]; if (!s) return;
+  if (V.opening) return fly("🔓 문이 열리고 있어요!");
+  if (s.o !== myPid) return fly(`🔒 ${shortName(s.o)} 자리예요. 친구에게 맡겨요!`);
+  if (s.done) return fly(`🔓 내 단서는 ${tokText(s.tok, lockType())}! 친구들에게 말로 알려 줘요`, "gold");
+  Q.st = st.i; askQ();
 }
 function askQ() {
-  const st = Q.st, pop = grade <= 2, q = run.eng.next(x => run.filter(x) && (!pop || x.kind !== "blank"));
+  const i = Q.st, s = V.st[i], R = ROOMS[V.room], f = roomFilter(V.room), pop = grade <= 2;
+  const q = engine.next(x => f(x) && (!pop || x.kind !== "blank")) || engine.next(x => !pop || x.kind !== "blank");
   if (!q) return fly("문제가 없어요");
   const play = q.kind === "blank" ? "blank" : "pop", b = play === "pop" ? QF.build(q, wantK(), negOK()) : null;
   Object.assign(Q, { q, b, play, answered: false });
-  const head = `<div class="bhead"><span class="em" style="color:${st.sh.col}">${st.sh.k}</span><div><b>${st.sh.name} 자리 · ${TEAM[cur].n}번 ${EMOJI[TEAM[cur].ani]}</b><br><small>정답 ${st.got}/${NEED} · ${NEED}개 맞히면 숨은 숫자가 나와요</small></div></div>`;
+  const head = `<div class="bhead"><span class="em" style="color:${SHAPES[i].col}">${SHAPES[i].k}</span><div><b>${R.items[i]} 자리 · ${esc(nameOf(myPid))}</b><br><small>정답 ${s.got}/${NEED} · ${NEED}개 맞히면 숨은 ${E.LOCKS[R.lock].hint}${josa(E.LOCKS[R.lock].hint, "이", "가")} 나와요${q.by ? ` · ✏️ ${esc(q.by)} 친구가 냈어요` : ""}</small></div></div>`;
   let body;
   if (play === "pop") { const long = b.opts.some(o => q.c[o].length > 14) || b.opts.length <= 2;
-    body = `<div class="pq-text">${stemHTML(b.stem, b.neg)}</div><div class="pq-opts ${long ? "one" : ""}" id="pqOpts">${b.opts.map((o, i) => `<button class="pq-o" data-i="${i}"><span class="num">${i + 1}</span><span>${q.c[o]}</span></button>`).join("")}</div>`; }
+    body = `<div class="pq-text">${stemHTML(b.stem, b.neg)}</div><div class="pq-opts ${long ? "one" : ""}" id="pqOpts">${b.opts.map((o, k) => `<button class="pq-o" data-i="${k}"><span class="num">${k + 1}</span><span>${q.c[o]}</span></button>`).join("")}</div>`; }
   else { const main = (QF.answers(q)[0] || "").replace(/\s/g, "");
     body = `<div class="pq-text">${esc(q.q)}</div><div class="pq-boxes">${[...main].map(() => "□").join(" ")}</div><div class="pq-row"><input id="pqIn" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="답을 적어요"><button class="btn primary" id="pqGo">확인</button></div>`; }
   openPanel("quiz", `${head}${body}<div id="pqFb"></div><div class="bot" id="pqBot"><button class="btn" id="pqSkip">🤔 모르겠어요</button><button class="btn" id="pqX">닫기</button></div>`);
@@ -383,151 +541,217 @@ function askQ() {
   const inp = $("pqIn"); if (inp) { inp.onkeydown = e => { e.stopPropagation(); if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); answer(inp.value); } }; $("pqGo").onclick = () => answer(inp.value); if (!COARSE) setTimeout(() => inp.focus({ preventScroll: true }), 40); }
   $("pqSkip").onclick = () => answer(null, true); $("pqX").onclick = closePanel;
 }
+const runMe = { n: 0, ok: 0, coins: 0 };
 function answer(v, skip) {
   if (panel.mode !== "quiz" || Q.answered) return;
-  const q = Q.q, st = Q.st;
+  const q = Q.q, i = Q.st, s = V.st[i], R = ROOMS[V.room], hint = E.LOCKS[R.lock].hint;
   if (!skip && Q.play === "blank" && !String(v).trim()) return;
   Q.answered = true;
   let ok, chose, ans;
-  if (Q.play === "pop") { ok = !skip && Q.b.opts[v] === Q.b.ans; ans = q.c[Q.b.ans]; }
-  else { ok = !skip && QF.grade(q, v); chose = skip ? "" : String(v).trim().slice(0, 40); ans = QF.answers(q).join(" / "); }
-  run.eng.record(q, ok); run.n++; if (ok) run.ok++;
-  let msg, btns;
+  if (Q.play === "pop") { ok = !skip && Q.b.opts[v] === Q.b.ans; chose = skip ? "(모르겠어요)" : q.c[Q.b.opts[v]]; ans = q.c[Q.b.ans]; }
+  else { ok = !skip && QF.grade(q, v); chose = skip ? "(모르겠어요)" : String(v).trim().slice(0, 40); ans = QF.answers(q).join(" / "); }
+  const cd = engine.card(q.id), review = cd.box === 1 && cd.wrong > 0;
+  engine.record(q, ok); runMe.n++; if (ok) runMe.ok++;
+  if (PLAY) { if (ok) runMe.coins += W.answer(q, { review }); hostSend({ t: "ans", ok: ok ? 1 : 0, review: ok && review ? 1 : 0, r: V.room, st: i, it: [String(q.id), q.q, ansText(q), ok ? 1 : 0, String(chose || "").slice(0, 40), Q.play] }); }
+  let msg, btns, wire;
   if (ok) {
-    st.got++; burst(st.x, 1.6, st.z, st.sh.col, 18);
-    if (st.got >= NEED) {
-      st.done = true; burst(st.x, 1.8, st.z, "#ffe066", 50);
-      msg = `🔓 ${st.sh.k} ${st.sh.name} 자리의 숨은 숫자를 찾았어요!<br><span class="dig">${st.digit}</span><div class="ex">이 숫자는 <b>나(${TEAM[cur].n}번) 화면에만</b> 보여요. 친구들에게 말로 알려 줘요!</div>`;
+    const st = ST[i]; if (st) burst(st.x, 1.6, st.z, SHAPES[i].col, 18);
+    const fin = s.got + 1 >= NEED;
+    if (PREVIEW) pvSolve(i);
+    if (fin) {
+      if (st) burst(st.x, 1.8, st.z, "#ffe066", 50);
+      const t = tokOf(i);
+      msg = `🔓 ${SHAPES[i].k} ${R.items[i]} 자리의 숨은 ${hint}${josa(hint, "을", "를")} 찾았어요!<br><span class="dig" id="digBox">${tokHTML(t, R.lock)}</span><div class="ex">이 ${hint}${josa(hint, "은", "는")} <b>내 화면에만</b> 보여요. 친구들에게 말로 알려 줘요!</div>`;
       btns = `<span></span><button class="btn green" id="bNext">좋아요 ▶</button>`;
-      setTimeout(() => { $("bNext").onclick = () => { closePanel(); afterDigit(); }; $("bNext").focus(); }, 0);
+      wire = () => { $("bNext").onclick = () => { closePanel(); fly("🗣️ 친구들에게 내 단서를 알려 줘요!"); }; $("bNext").focus(); };
     } else {
-      msg = `✅ 정답! ${NEED - st.got}개만 더 맞히면 숫자가 나와요 (${st.got}/${NEED})`;
+      msg = `✅ 정답! ${NEED - s.got - 1}개만 더 맞히면 ${hint}${josa(hint, "이", "가")} 나와요 (${s.got + 1}/${NEED})${PLAY && runMe.coins ? "" : ""}`;
       btns = `<button class="btn" id="bX">닫기</button><button class="btn primary" id="bNext">다음 문제 ▶</button>`;
-      setTimeout(() => { $("bNext").onclick = askQ; $("bX").onclick = closePanel; $("bNext").focus(); }, 0);
+      wire = () => { $("bNext").onclick = askQ; $("bX").onclick = closePanel; $("bNext").focus(); };
     }
-    paintSigns();
   } else {
     msg = (skip ? "🤔 괜찮아요! 정답을 봐 두어요" : "❌ 아쉬워요!") + ` · 정답: <b>${esc(ans)}</b>` + (Q.play === "blank" && !skip ? ` (내 답: ${esc(chose)})` : "")
       + `<div class="ex">틀려도 잠기지 않아요. 이 문제는 ⭐ 복습 문제가 되어 다시 나와요.</div>`;
     btns = `<button class="btn" id="bX">닫기</button><button class="btn primary" id="bNext">다른 문제 ▶</button>`;
-    setTimeout(() => { $("bNext").onclick = askQ; $("bX").onclick = closePanel; $("bNext").focus(); }, 0);
+    wire = () => { $("bNext").onclick = askQ; $("bX").onclick = closePanel; $("bNext").focus(); };
   }
-  if (Q.play === "pop") [...$("pqOpts").children].forEach((bt, i) => { const o = Q.b.opts[i], tr = q.ok.includes(o); bt.disabled = true;
-    if (o === Q.b.ans) bt.classList.add("right"); else if (i === v) bt.classList.add("wrong");
+  if (Q.play === "pop") [...$("pqOpts").children].forEach((bt, k) => { const o = Q.b.opts[k], tr = q.ok.includes(o); bt.disabled = true;
+    if (o === Q.b.ans) bt.classList.add("right"); else if (k === v) bt.classList.add("wrong");
     bt.insertAdjacentHTML("beforeend", `<span class="mk ${tr ? "t" : "f"}">${tr ? "○" : "✕"}</span>`); });
   else { $("pqIn").disabled = true; $("pqGo").disabled = true; }
   $("pqFb").className = "fb " + (ok ? "ok" : "no"); $("pqFb").innerHTML = msg + (q.e ? `<div class="ex">💡 ${q.e}</div>` : "");
-  $("pqBot").innerHTML = btns;
+  $("pqBot").innerHTML = btns; wire();
   $("card").classList.remove("okfx", "shake"); void $("card").offsetWidth; $("card").classList.add(ok ? "okfx" : "shake");
   hud();
 }
-function afterDigit() {
-  if (!run.allSaid && ST.every(s => s.done)) { run.allSaid = true; setTimeout(() => fly("🧩 숫자 4개가 모두 나왔어요! 칠판 순서대로 문을 열어요", "gold"), 300); }
-  else fly("🗣️ 친구들에게 내 숫자를 알려 줘요!");
-}
 
-// ───────────────── 칠판 · 비밀번호 자물쇠 ─────────────────
+// ───────────────── 칠판 · 자물쇠 ─────────────────
 function openBoard() {
-  openPanel("board", `<h2>📋 칠판</h2><p class="muted" style="margin:0">문 비밀번호는 각 자리의 숨은 숫자를 <b>이 순서</b>로 누르는 거예요.</p>
-    <div class="order">${run.order.map((si, k) => `${k ? "<i>→</i>" : ""}<span style="color:${SHAPES[si].col}">${SHAPES[si].k}<small>${SHAPES[si].name}</small></span>`).join("")}</div>
-    <p class="muted">내가 아는 숫자: ${ST.filter(s => s.owner === cur && s.done).map(s => `<b>${s.sh.k} = ${s.digit}</b>`).join(", ") || "아직 없어요"} · 나머지는 친구들에게 물어봐요!</p>
+  const R = ROOMS[V.room];
+  if (R.final) { openPanel("board", `<h2>📋 칠판</h2><p>🗝️ 열쇠 5개를 모두 모았어요!<br><b>모둠 친구 모두</b>가 가운데 <b>노란 동그라미</b> 안에 서면 마지막 문이 열려요.</p><p class="muted">${PREVIEW ? "🧪 미리 보기: 👀 1~4번을 바꿔 가며 네 친구를 모두 동그라미로 데려가요." : "친구들을 불러 모아요!"}</p><div class="bot"><span></span><button class="btn primary" id="bdX">알았어요</button></div>`); $("bdX").onclick = closePanel; return; }
+  const hint = E.LOCKS[R.lock].hint, mine = V.st.map((s, i) => ({ s, i })).filter(x => x.s.o === myPid && x.s.done);
+  openPanel("board", `<h2>📋 칠판</h2><p class="muted" style="margin:0">문 비밀번호는 각 자리의 숨은 ${hint}${josa(hint, "을", "를")} <b>이 순서</b>로 넣는 거예요.</p>
+    <div class="order">${V.lock.order.map((si, k) => `${k ? "<i>→</i>" : ""}<span style="color:${SHAPES[si].col}">${SHAPES[si].k}<small>${R.items[si]}</small></span>`).join("")}</div>
+    <p class="muted">내가 아는 ${hint}: ${mine.map(x => `<b>${SHAPES[x.i].k} = ${tokHTML(x.s.tok, R.lock)}</b>`).join(", ") || "아직 없어요"} · 나머지는 친구들에게 물어봐요!</p>
     <div class="bot"><span></span><button class="btn primary" id="bdX">알았어요</button></div>`);
   $("bdX").onclick = closePanel;
 }
-let kp = "";
-function openKeypad() {
-  if (run.done) return;
-  kp = "";
-  openPanel("key", `<div class="center"><h2>🔢 문 비밀번호</h2><p class="muted" style="margin:0">칠판 순서대로 네 숫자를 눌러요</p></div>
+let kp = [], kpWait = false;
+function openLock() {
+  if (!V.lock || V.opening) return;
+  kp = []; kpWait = false;
+  const type = V.lock.type, hint = E.LOCKS[type].hint;
+  const padBtn = k => type === "color" ? `<button class="col" data-k="${esc(k)}" style="background:${E.COLORS[k]}">${esc(k)}</button>` : `<button data-k="${esc(k)}">${esc(k)}</button>`;
+  openPanel("key", `<div class="center"><h2>🔐 문 자물쇠</h2><p class="muted" style="margin:0">칠판 순서대로 네 ${hint}${josa(hint, "을", "를")} 눌러요</p></div>
     <div class="kp-show" id="kpShow"></div>
-    <div class="kp-grid">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-k="${n}">${n}</button>`).join("")}<button class="del" data-k="del">⌫</button><button data-k="0">0</button><button class="go" data-k="go">열기</button></div>
+    <div class="kp-grid ${V.lock.pad.length === 4 || V.lock.pad.length === 8 ? "four" : ""}">${V.lock.pad.map(padBtn).join("")}</div>
+    <div class="kp-act"><button class="del" data-k="del">⌫ 지우기</button><button class="go" data-k="go">🔓 열기</button></div>
     <div id="kpMsg"></div><div class="bot"><span class="muted">틀려도 몇 번이든 다시 할 수 있어요</span><button class="btn" id="kpX">닫기</button></div>`);
   paintKp(); $("kpX").onclick = closePanel;
-  document.querySelector(".kp-grid").onclick = e => { const b = e.target.closest("[data-k]"); if (b) press(b.dataset.k); };
+  $("card").onclick = e => { const b = e.target.closest("[data-k]"); if (b) press(b.dataset.k); };
 }
-function paintKp() { const s = $("kpShow"); if (s) s.innerHTML = [0, 1, 2, 3].map(i => `<span class="${kp[i] ? "f" : ""}">${kp[i] || ""}</span>`).join(""); }
+function paintKp() { const s = $("kpShow"); if (!s) return; const type = lockType();
+  s.innerHTML = [0, 1, 2, 3].map(i => kp[i] == null ? `<span></span>` : type === "color" ? `<span class="f c" style="background:${E.COLORS[kp[i]]};color:#fff">${esc(kp[i])}</span>` : `<span class="f">${esc(kp[i])}</span>`).join(""); }
 function press(k) {
-  if (panel.mode !== "key" || run.done) return;
+  if (panel.mode !== "key" || kpWait || !V.lock) return;
   const m = $("kpMsg"); m.className = ""; m.textContent = "";
-  if (k === "del") kp = kp.slice(0, -1);
+  if (k === "del") kp.pop();
   else if (k === "go") {
-    if (kp.length < 4) { m.textContent = "숫자 4개를 눌러요"; return; }
-    run.tries++;
-    if (kp === code()) return unlock();
-    m.className = "no"; m.textContent = "삐- 틀렸어요! 칠판 순서와 친구들 숫자를 다시 확인해요";
-    $("card").classList.remove("shake"); void $("card").offsetWidth; $("card").classList.add("shake"); kp = "";
-  } else if (kp.length < 4) kp += k;
+    if (kp.length < 4) { m.textContent = "4개를 모두 눌러요"; return; }
+    const v = kp.join(",");
+    if (PREVIEW) return lockResult(pvTry(v));
+    kpWait = true; m.textContent = "🔎 확인하는 중…"; hostSend({ t: "try", r: V.room, v });
+    setTimeout(() => { if (kpWait) { kpWait = false; const mm = $("kpMsg"); if (mm) mm.textContent = "📡 연결이 느려요. 다시 눌러 봐요"; } }, 6000);
+    return;
+  } else if (kp.length < 4) kp.push(k);
   paintKp();
 }
-function unlock() {
-  run.done = true; closePanel(); lockLed.material = glow("#51cf66", 2.4);
-  fly("🔓 철컥! 문이 열려요!", "gold"); burst(DOOR.x, 2, -6.5, "#ffe066", 80);
-  setTimeout(finish, 1800);
+function lockResult(ok) {
+  kpWait = false;
+  if (ok) { closePanel(); return; }
+  const m = $("kpMsg"); if (!m) return; m.className = "no"; m.textContent = "삐- 틀렸어요! 칠판 순서와 친구들 단서를 다시 확인해요";
+  $("card").classList.remove("shake"); void $("card").offsetWidth; $("card").classList.add("shake"); kp = []; paintKp();
 }
-function finish() {
-  openPanel("end", `<div class="center"><div class="big">🎉🔓</div><h2>과학실 탈출 성공!</h2><p>모둠 친구 네 명이 숫자를 모아 문을 열었어요.</p></div>
-    <div class="stat"><div>${mmss(run.time)}<small>걸린 시간</small></div><div>${run.ok}/${run.n}<small>맞힌 문제</small></div><div>${run.tries}번<small>비밀번호 시도</small></div></div>
-    <p class="muted">🧪 시험판이라 기록은 남지 않아요. 다음 단계에서는 방이 5개(과학실·도서관·사회과실·수학실·영어실)가 되고, TV가 연 방에 학생 4명이 각자 기기로 들어와요. 탈출하면 🗝️ 보물을 받아요.</p>
-    <div class="bot"><button class="btn" id="eHome">처음 화면</button><button class="btn primary" id="eAgain">🔁 다시 하기</button></div>`);
-  $("eAgain").onclick = () => { closePanel(); startRun(); }; $("eHome").onclick = () => { closePanel(); toLobby(); };
+function openDoorFx() { lockLed.material = glow("#51cf66", 2.4); fly(ROOMS[V.room].final ? "🎉 마지막 문이 열려요!" : "🔓 철컥! 문이 열려요! 곧 다음 방으로 가요", "gold"); burst(DOOR.x, 2, -6.5, "#ffe066", 80); if (panel.mode === "key" || panel.mode === "quiz") closePanel(); }
+function escaped(v) {
+  doorOpen = true;
+  setTimeout(() => {
+    const rec = PLAY ? Object.assign({ n: 0, clears: 0, best: 0 }, Store.load(NS + "escape", {})) : null;
+    let tNew = false, bonus = 0;
+    if (PLAY && !escSaved) { escSaved = true; rec.clears++; rec.best = rec.best ? Math.min(rec.best, v.done) : v.done; Store.save(NS + "escape", rec);
+      bonus = W.bonus("win", 50, "모둠 방탈출 성공"); runMe.coins += bonus || 0;
+      tNew = BAG ? BAG.add("escape:key", "🗝️", "탈출 열쇠 트로피", "escape") : false; hostSend(bundle()); }
+    openPanel("end", `<div class="center"><div class="big">🎉🗝️</div><h2>${esc(V.name)} 탈출 성공!</h2><p>방 5개를 지나 마지막 문까지 열었어요.</p>${v.rank ? `<p><b>${v.rank}번째</b>로 탈출했어요!</p>` : ""}
+      ${tNew ? `<p style="background:#fff6d6;border-radius:12px;padding:8px">🏆 새 보물 <b>🗝️ 탈출 열쇠 트로피</b>!<br><small>배움 마을 내 집 마당에 놓을 수 있어요</small></p>` : ""}</div>
+      <div class="stat"><div>${mmss(v.done)}<small>걸린 시간</small></div><div>${runMe.ok}/${runMe.n}<small>내가 맞힌 문제</small></div>${PLAY ? `<div>+${runMe.coins}<small>🪙 코인</small></div>` : ""}</div>
+      <p class="muted">${PREVIEW ? "🧪 미리 보기라 기록은 남지 않아요. 실제 수업에서는 탈출하면 🗝️ 보물과 코인을 받아요." : "TV를 보세요! 다른 모둠을 응원해요. 틀린 문제는 내 복습 노트에 들어갔어요."}</p>
+      <div class="bot">${PREVIEW ? `<button class="btn" id="eHome">처음 화면</button><button class="btn primary" id="eAgain">🔁 다시 하기</button>` : `<span></span><button class="btn primary" id="eOk">좋아요</button>`}</div>`);
+    if (PREVIEW) { $("eAgain").onclick = () => { closePanel(); pvStart(0); }; $("eHome").onclick = () => { closePanel(); toLobby(); }; } else $("eOk").onclick = closePanel;
+  }, 1800);
 }
+let doorOpen = false, escSaved = false;
+
+// ───────────────── 🧪 미리 보기: 이 기기 안의 작은 '방장' ─────────────────
+const PV = { T: null, info: {}, time: 0, src: "base", r0: 0, finalAt: 0 };
+const PV_ANI = ["펭귄", "여우", "토끼", "판다"];
+function pvStart(r0) {
+  PV.r0 = r0; PV.time = 0; doorOpen = false; runMe.n = runMe.ok = 0;
+  useSet(SETS.find(s => s.id === PV.src) || null);
+  const T = PV.T = E.newTeam(1, "미리 보기 모둠", "#2f6fdf"); T.members = ["p1", "p2", "p3", "p4"];
+  PV.info = {}; T.members.forEach((p, i) => { PV.info[p] = { name: `${i + 1}번 친구`, ani: PV_ANI[i], on: true }; });
+  T.keys = Math.min(5, r0); E.startRoom(T, r0, () => true); myPid = "p1"; builtRoom = -1; V = null;
+  document.body.classList.remove("lobby"); pvPush(); openHelp(true);
+}
+function pvPush() { if (PV.T) applyView(Object.assign(E.view(PV.T, myPid), { info: PV.info, left: LIMIT - PV.time })); }
+function pvSolve(i) { const T = PV.T, r = E.solve(T, myPid, T.room, i); if (r === "done" && T.st.every(s => s.done)) setTimeout(() => fly(`🧩 단서 4개가 모두 나왔어요! 칠판 순서대로 자물쇠를 열어요`, "gold"), 400); pvPush(); }
+function pvTry(v) {
+  const T = PV.T, ok = E.tryCode(T, T.room, v); if (!ok) return false;
+  T.openAt = 1; pvPush();
+  setTimeout(() => { if (PV.T !== T) return; T.keys++; E.startRoom(T, T.room + 1, () => true); pvPush(); }, 3500);
+  return true;
+}
+function pvFinal() {
+  const T = PV.T; if (!T || T.done || !ROOMS[T.room].final) return;
+  if (T.members.every(p => { const a = avs.get(p); return a && E.inFinal(a.x, a.z); })) { T.done = Math.max(1, Math.round(PV.time)); T.openAt = 1; pvPush(); }
+}
+const LIMIT = 20 * 60;
 
 // ───────────────── 화면 ─────────────────
 function hud() {
-  if (!run) return;
-  const left = LIMIT - run.time, mine = ST[cur], found = ST.filter(s => s.done).length;
-  $("stats").innerHTML = `<span class="pill ${left <= 0 ? "late" : ""}">⏱ ${mmss(left)}</span><span class="pill">🧩 ${found}/4 자리</span><span class="pill mine">${EMOJI[TEAM[cur].ani]} 내 숫자 ${mine.sh.k} ${mine.done ? mine.digit : "?"}</span>`;
+  if (!V) return;
+  const R = ROOMS[V.room], mine = V.st.map((s, i) => ({ s, i })).filter(x => x.s.o === myPid);
+  $("stats").innerHTML = `<span class="pill ${left <= 0 ? "late" : ""}">⏱ ${mmss(left)}</span><span class="pill">${R.em} ${R.name}</span><span class="pill keys">🗝️ ${V.keys}/5</span>`
+    + (R.final ? "" : `<span class="pill mine">내 단서 ${mine.map(x => `${SHAPES[x.i].k} ${x.s.done ? esc(tokText(x.s.tok, R.lock)) : "?"}`).join(" · ") || "없음"}</span>`);
   $("bCam").textContent = cam === "top" ? "🎥 위에서 보기" : "🎥 뒤에서 보기";
-  $("tag").textContent = "🧪 선생님 미리 보기 · 오른쪽 아래 👀로 모둠 친구 화면 바꾸기 · 결과판·코인에는 안 들어가요";
+  $("bOut").textContent = PREVIEW ? "🚪 처음으로" : "📒 포트폴리오";
+  $("tag").textContent = PREVIEW ? "🧪 선생님 미리 보기 · 오른쪽 아래 👀로 모둠 친구 화면 바꾸기 · 결과판·코인에는 안 들어가요" : `🔐 ${code}번 방탈출 · ${V.name} · 푼 문제는 선생님 결과판에 쌓여요`;
 }
-function fly(html, cls = "") { const d = document.createElement("div"); d.className = "fly " + cls; d.innerHTML = html; $("flyer").appendChild(d); setTimeout(() => d.remove(), 2300); }
+function fly(html, cls = "") { const d = document.createElement("div"); d.className = "fly " + cls; d.innerHTML = html; $("flyer").appendChild(d); setTimeout(() => d.remove(), 2700); }
 const panel = { mode: null };
-function openPanel(mode, html) { panel.mode = mode; $("card").innerHTML = html; $("card").className = "card"; $("panel").className = "on"; joy.x = joy.y = 0; ME().tx = null; keys.clear(); }
-function closePanel() { panel.mode = null; $("panel").className = ""; $("card").innerHTML = ""; hud(); }
+function openPanel(mode, html) { panel.mode = mode; $("card").innerHTML = html; $("card").className = "card"; $("card").onclick = null; $("panel").className = "on"; joy.x = joy.y = 0; const a = ME(); if (a) a.tx = null; keys.clear(); }
+function closePanel() { panel.mode = null; Q.st = null; $("panel").className = ""; $("card").innerHTML = ""; hud(); }
 function openHelp(first) {
-  openPanel("help", `<h2>🔐 과학실에 갇혔어요!</h2><ul class="help">
-    <li>👥 모둠 친구 <b>4명</b>마다 <b>자기 자리</b>가 있어요: ${SHAPES.map((s, i) => `<b style="color:${s.col}">${s.k}</b> ${s.name}(${i + 1}번)`).join(" · ")}</li>
-    <li>⭐ <b>내 자리</b>에 가서 문제를 <b>${NEED}개</b> 맞히면 <b>숨은 숫자</b>가 나와요. 그 숫자는 <b>나만</b> 보여요!</li>
-    <li>🗣️ 친구들에게 내 숫자를 <b>말로 알려 줘요</b></li>
-    <li>📋 <b>칠판</b>에 적힌 순서대로 🔢 <b>문 옆 자물쇠</b>에 네 숫자를 누르면 탈출!</li>
+  openPanel("help", `<h2>🔐 모둠 방탈출</h2><ul class="help">
+    <li>🏫 방 5개 ${ROOMS.slice(0, 5).map(r => r.em).join("")} 를 지나 🚪 <b>마지막 문</b>까지 열면 탈출!</li>
+    <li>⭐ 방마다 <b>내 자리</b>(▲●■★ 중 노랗게 빛나는 곳)가 있어요. 문제를 <b>${NEED}개</b> 맞히면 <b>숨은 단서</b>(숫자·글자·방향·색깔·알파벳)가 <b>내 화면에만</b> 나와요</li>
+    <li>🗣️ 친구들에게 내 단서를 <b>말로 알려 줘요</b> · 📋 <b>칠판</b> 순서대로 🔐 <b>문 옆 자물쇠</b>에 넣으면 다음 방!</li>
+    <li>🗝️ 마지막 방에서는 <b>모둠 모두</b>가 가운데 동그라미에 서야 문이 열려요</li>
     <li>❌ 틀려도 잠기지 않아요. 틀린 문제는 ⭐ 복습 문제가 되어 다시 나와요</li>
     <li>🕹️ 걷기: 왼쪽 아래 동그라미 · 방향키·WASD · <b>땅을 누르면</b> 그곳으로 · 가까이 가면 파란 단추</li></ul>
-    <p class="muted" style="background:#fff9db;border-radius:12px;padding:8px 10px">🧪 선생님 미리 보기: 오른쪽 아래 <b>👀 1번~4번</b>을 눌러 네 친구의 화면을 번갈아 봐요. 실제 수업에서는 학생 4명이 각자 기기로 해요.</p>
+    ${PREVIEW ? `<p class="muted" style="background:#fff9db;border-radius:12px;padding:8px 10px">🧪 선생님 미리 보기: 오른쪽 아래 <b>👀 1번~4번</b>으로 네 친구의 화면을 번갈아 봐요. 실제 수업에서는 학생마다 자기 기기로 해요.</p>` : ""}
     <div class="bot"><span></span><button class="btn primary" id="hX">${first ? "탈출 시작!" : "알았어요"}</button></div>`);
   $("hX").onclick = closePanel;
 }
-function toLobby() { run = null; document.body.classList.add("lobby"); paintLobby(); }
+function toLobby() { PV.T = null; V = null; document.body.classList.add("lobby"); paintLobby(); }
 function paintLobby() {
+  if (PLAY) return paintWait();
   $("lobby").innerHTML = `<div class="lob">
-    <h1>🔐 모둠 방탈출 <small>시험판</small></h1><p style="margin:4px 0 0;color:#cfe3ea">4명이 한 모둠! 각자 찾은 숫자를 말로 모아 문을 열어요.</p>
-    <h2>🧪 1번 방: 과학실</h2>
-    <ol><li>친구마다 <b>자기 자리</b>(▲ 현미경 · ● 비커 · ■ 지구본 · ★ 화분)가 있어요</li>
-      <li>자기 자리 문제를 <b>${NEED}개</b> 맞히면 <b>숨은 숫자</b>가 그 친구 화면에만 나와요</li>
-      <li>친구들에게 <b>말로 알려 주고</b>, 칠판 순서대로 비밀번호를 눌러 탈출!</li>
-      <li>틀려도 잠기지 않아요 · 틀린 문제는 ⭐ 복습 문제로 다시 나와요</li></ol>
-    <h2>📚 문제</h2><div class="chips"><button class="chip ${src === "base" ? "on" : ""}" data-src="base">🔬 과학 기본 문제 (${nSci}개)</button>${SETS.map(s => `<button class="chip ${src === s.id ? "on" : ""}" data-src="${esc(s.id)}">📚 ${esc(s.title)} (${s.qs.filter(validQ).length}개)</button>`).join("")}</div>
+    <h1>🔐 모둠 방탈출 <small>선생님 미리 보기</small></h1><p style="margin:4px 0 0;color:#cfe3ea">4명이 한 모둠! 각자 찾은 단서를 말로 모아 방 5개를 탈출해요.</p>
+    <div class="track">${ROOMS.map(r => `<span class="ok" title="${r.name}">${r.em}</span>`).join("→")}</div>
+    <ol><li>방마다 친구들의 <b>자기 자리</b>(▲ ● ■ ★)가 있어요</li>
+      <li>자기 자리 문제를 <b>${NEED}개</b> 맞히면 <b>숨은 단서</b>가 그 친구 화면에만 나와요 (🧪숫자 · 📚글자 · 🗺️방향 · 🔢색깔 · 🔤알파벳)</li>
+      <li>친구들에게 <b>말로 알려 주고</b>, 칠판 순서대로 자물쇠를 열어 다음 방으로!</li>
+      <li>마지막 방은 모둠 모두가 가운데 동그라미에 서야 열려요 · 틀려도 잠기지 않아요</li></ol>
+    <h2>📚 문제</h2><div class="chips"><button class="chip ${PV.src === "base" ? "on" : ""}" data-src="base">📘 기본 문제 (방마다 그 과목)</button>${SETS.map(s => `<button class="chip ${PV.src === s.id ? "on" : ""}" data-src="${esc(s.id)}">📚 ${esc(s.title)} (${s.qs.filter(validQ).length}개)</button>`).join("")}</div>
     <h2>🎒 학년 <small style="font-weight:700;color:#cfe3ea">(보기 수가 달라져요)</small></h2><div class="chips">${[1, 2, 3, 4, 5, 6].map(g => `<button class="chip ${g === grade ? "on" : ""}" data-g="${g}">${g}학년</button>`).join("")}</div>
-    <button class="btn primary go" id="goBtn">🚪 과학실 들어가기</button>
-    <div class="note">🧪 <b>선생님 혼자 미리 보기</b>예요. 들어가서 오른쪽 아래 👀 1~4번으로 모둠 친구 네 명의 화면을 번갈아 볼 수 있어요. 결과판·학생 코인에는 들어가지 않아요.<br>⏱ 제한 시간 15분(시험판은 넘겨도 계속할 수 있어요). 다 보면 이 창을 닫아요.</div></div>`;
-  $("lobby").onclick = e => { const c = e.target.closest("[data-src]"), g = e.target.closest("[data-g]");
-    if (c) { src = c.dataset.src; paintLobby(); } else if (g) { grade = +g.dataset.g; paintLobby(); } else if (e.target.closest("#goBtn")) startRun(); };
+    <h2>🚪 어느 방부터 볼까요?</h2><div class="chips">${ROOMS.map((r, i) => `<button class="chip ${PV.r0 === i ? "on" : ""}" data-r0="${i}">${r.em} ${r.name}</button>`).join("")}</div>
+    <button class="btn primary go" id="goBtn">🚪 들어가기</button>
+    <div class="note">🧪 <b>선생님 혼자 미리 보기</b>예요. 들어가서 오른쪽 아래 👀 1~4번으로 모둠 친구 네 명의 화면을 번갈아 볼 수 있어요. 결과판·학생 코인에는 들어가지 않아요.<br>실제 수업은 선생님 본부의 <b>🔐 방탈출</b>에서 방을 열고, 학생은 자기 기기로 들어와요.</div></div>`;
+  $("lobby").onclick = e => { const c = e.target.closest("[data-src]"), g = e.target.closest("[data-g]"), r = e.target.closest("[data-r0]");
+    if (c) { PV.src = c.dataset.src; paintLobby(); } else if (g) { grade = +g.dataset.g; paintLobby(); } else if (r) { PV.r0 = +r.dataset.r0; paintLobby(); } else if (e.target.closest("#goBtn")) pvStart(PV.r0); };
+}
+// 학생: 기다리기 · 끝 화면
+const SB = () => window.StudentBar ? StudentBar.html({ game: "escape", me: `${EMOJI[PLAYER.ani] || PLAYER.emoji || "🙂"} ${PLAYER.nick}` }) : "";
+let waitMsg = "";
+function paintWait() {
+  const team = V ? `<p>우리 모둠: <b>${esc(V.name)}</b></p><div class="tmates">${V.members.map(pid => `<span class="${pid === myPid ? "me" : ""}">${esc(shortName(pid))}</span>`).join("")}</div>` : "";
+  let body;
+  if (ended) { const e = ended, mineT = e.teams && V ? e.teams.find(t => t.tid === V.tid) : null;
+    body = `<div class="box"><div class="big">${mineT && mineT.done ? "🎉" : "⏰"}</div><h1>방탈출 끝!</h1>
+      ${mineT ? (mineT.done ? `<p><b>${esc(mineT.name)}</b> 탈출 성공! ⏱ ${mmss(mineT.done)}${mineT.rank ? ` · ${mineT.rank}번째` : ""}</p>` : `<p><b>${esc(mineT.name)}</b>${josa(mineT.name, "은", "는")} ${ROOMS[Math.min(5, mineT.room)].em} ${ROOMS[Math.min(5, mineT.room)].name}까지 왔어요 · 🗝️ ${mineT.keys}/5<br>다음엔 끝까지 가 봐요!</p>`) : ""}
+      <div class="track">${ROOMS.map((r, i) => `<span class="${mineT && (mineT.done || i < mineT.keys) ? "ok" : ""}">${r.em}</span>`).join("")}</div>
+      <p>✅ 내가 맞힌 문제 ${runMe.ok}/${runMe.n} · 🪙 +${runMe.coins}</p>
+      <p class="muted" style="color:#cfe3ea">틀린 문제는 내 복습 노트에 들어갔어요. TV를 보세요 — 선생님이 한 번 더 하면 바로 시작해요.</p></div>`; }
+  else body = `<div class="box"><div class="big">🔐</div><h1>들어왔어요!</h1><p><b>TV를 보세요.</b> 선생님이 모둠을 나누고 <b>시작</b>을 누르면 방이 열려요.</p>${team}
+      <p class="muted" style="color:#cfe3ea">💡 방마다 내 자리 문제를 맞히면 숨은 단서가 내 화면에만 나와요. 친구들에게 말로 알려 줘요!</p>${waitMsg ? `<p>${esc(waitMsg)}</p>` : ""}</div>`;
+  $("lobby").innerHTML = `<div class="lob">${SB()}${body}</div>`;
 }
 
 // ───────────────── 조작 (던전·마을과 같음) ─────────────────
 const keys = new Set(), joy = { x: 0, y: 0, id: null };
-let actFn = null, cam = Store.load("escape:cam", "top") === "back" ? "back" : "top";
+let actFn = null, cam = Store.load("escape:cam", "top") === "back" ? "back" : "top", camSnap = true;
 addEventListener("keydown", e => {
-  if (e.target.tagName === "INPUT" || !run) return;
-  if (panel.mode) { if (panel.mode === "key" && /^[0-9]$/.test(e.key)) press(e.key); else if (panel.mode === "key" && e.key === "Backspace") press("del"); else if (panel.mode === "key" && e.key === "Enter") press("go"); else if (e.key === "Escape" && panel.mode !== "end") closePanel(); return; }
-  const k = e.key.toLowerCase(); if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"].includes(k)) { keys.add(k); ME().tx = null; e.preventDefault(); }
+  if (e.target.tagName === "INPUT" || !V || document.body.classList.contains("lobby")) return;
+  if (panel.mode) { if (panel.mode === "key" && e.key === "Backspace") press("del"); else if (panel.mode === "key" && e.key === "Enter") press("go"); else if (panel.mode === "key" && V.lock && V.lock.pad.includes(e.key.toUpperCase())) press(e.key.toUpperCase()); else if (e.key === "Escape" && panel.mode !== "end") closePanel(); return; }
+  const k = e.key.toLowerCase(); if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"].includes(k)) { keys.add(k); const a = ME(); if (a) a.tx = null; e.preventDefault(); }
   if (k === "e" || k === " " || k === "enter") { e.preventDefault(); if (actFn) actFn(); }
-  if (["1", "2", "3", "4"].includes(k)) setRole(+k - 1);
+  if (PREVIEW && ["1", "2", "3", "4"].includes(k) && V) setRole(V.members[+k - 1]);
 });
 addEventListener("keyup", e => keys.delete(e.key.toLowerCase()));
 addEventListener("blur", () => keys.clear());
 { const J = $("joy"), knob = J.firstElementChild;
   const moveJ = e => { const r = J.getBoundingClientRect(), R = r.width / 2; let dx = e.clientX - r.left - R, dy = e.clientY - r.top - R; const d = Math.hypot(dx, dy), m = R - 16; if (d > m) { dx *= m / d; dy *= m / d; }
-    knob.style.transform = `translate(${dx}px, ${dy}px)`; joy.x = dx / m; joy.y = dy / m; ME().tx = null; };
+    knob.style.transform = `translate(${dx}px, ${dy}px)`; joy.x = dx / m; joy.y = dy / m; const a = ME(); if (a) a.tx = null; };
   J.addEventListener("pointerdown", e => { if (panel.mode) return; joy.id = e.pointerId; J.setPointerCapture(e.pointerId); moveJ(e); e.preventDefault(); });
   J.addEventListener("pointermove", e => { if (e.pointerId === joy.id) moveJ(e); });
   const up = e => { if (e.pointerId === joy.id) { joy.id = null; joy.x = joy.y = 0; knob.style.transform = ""; } };
@@ -536,20 +760,22 @@ const ring = new THREE.Mesh(new THREE.RingGeometry(0.35, 0.55, 32).rotateX(-Math
 let ringT = 0;
 { const cv = renderer.domElement, ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.1), hit = new THREE.Vector3(); let down = null;
   cv.addEventListener("pointerdown", e => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
-  cv.addEventListener("pointerup", e => { if (!down || panel.mode || !run) return; const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), dt = performance.now() - down.t; down = null; if (moved > 12 || dt > 450) return;
+  cv.addEventListener("pointerup", e => { const a = ME(); if (!down || panel.mode || !a) return; const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), dt = performance.now() - down.t; down = null; if (moved > 12 || dt > 450) return;
     ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1), camera);
-    if (ray.ray.intersectPlane(plane, hit) && inside(hit.x, hit.z)) { ME().tx = clamp(hit.x, -8.4, 8.4); ME().tz = clamp(hit.z, -6.3, 6.5); ring.position.set(hit.x, 0.14, hit.z); ringT = 0.6; } }); }
+    if (ray.ray.intersectPlane(plane, hit) && inside(hit.x, hit.z)) { a.tx = clamp(hit.x, -8.4, 8.4); a.tz = clamp(hit.z, -6.3, 6.5); ring.position.set(hit.x, 0.14, hit.z); ringT = 0.6; } }); }
 $("act").onclick = () => { if (actFn) actFn(); };
-$("bCam").onclick = () => { cam = cam === "top" ? "back" : "top"; Store.save("escape:cam", cam); camYaw = cam === "back" ? ME().h : Math.PI; hud(); };
+$("bCam").onclick = () => { cam = cam === "top" ? "back" : "top"; Store.save("escape:cam", cam); const a = ME(); camYaw = cam === "back" && a ? a.h : Math.PI; hud(); };
 $("bHelp").onclick = () => { if (!panel.mode) openHelp(false); };
-$("bOut").onclick = () => { if (panel.mode) return; openPanel("out", `<div class="center"><div class="big">🚪</div><h2>처음 화면으로 갈까요?</h2><p class="muted">지금 판은 끝나요.</p></div><div class="bot"><button class="btn" id="oNo">계속하기</button><button class="btn primary" id="oYes">처음 화면</button></div>`);
+$("bOut").onclick = () => { if (panel.mode) return;
+  if (PLAY) { openPanel("out", `<div class="center"><div class="big">📒</div><h2>내 포트폴리오로 갈까요?</h2><p class="muted">지금 나가면 모둠 친구들이 내 자리를 대신 맡아요. 같은 방 번호로 다시 들어올 수 있어요.</p></div><div class="bot"><button class="btn" id="oNo">계속하기</button><button class="btn primary" id="oYes" data-sb-home>나가기</button></div>`); $("oNo").onclick = closePanel; return; }
+  openPanel("out", `<div class="center"><div class="big">🚪</div><h2>처음 화면으로 갈까요?</h2><p class="muted">지금 판은 끝나요.</p></div><div class="bot"><button class="btn" id="oNo">계속하기</button><button class="btn primary" id="oYes">처음 화면</button></div>`);
   $("oNo").onclick = closePanel; $("oYes").onclick = () => { closePanel(); toLobby(); }; };
 
 // ───────────────── 움직임 ─────────────────
 function moveBy(o, dx, dz) { const nx = o.x + dx; if (!blocked(nx, o.z)) o.x = nx; const nz = o.z + dz; if (!blocked(o.x, nz)) o.z = nz; }
 let camYaw = cam === "back" ? 0 : Math.PI;
 function stepMe(dt) {
-  const me = ME(); let fwd = 0, side = 0;
+  const me = ME(); if (!me) return; let fwd = 0, side = 0;
   if (!panel.mode) { fwd = -joy.y + (keys.has("arrowup") || keys.has("w") ? 1 : 0) - (keys.has("arrowdown") || keys.has("s") ? 1 : 0); side = joy.x + (keys.has("arrowright") || keys.has("d") ? 1 : 0) - (keys.has("arrowleft") || keys.has("a") ? 1 : 0); }
   let mag = Math.min(1, Math.hypot(fwd, side)), mx = 0, mz = 0;
   if (mag > 0.12) { const f = { x: Math.sin(camYaw), z: Math.cos(camYaw) }, r = { x: -Math.cos(camYaw), z: Math.sin(camYaw) }, n = Math.hypot(fwd, side); mx = (f.x * fwd + r.x * side) / n; mz = (f.z * fwd + r.z * side) / n; }
@@ -561,13 +787,22 @@ function stepMe(dt) {
   if (me.sp > 0.01) { const hx = mag > 0 ? mx : Math.sin(me.h), hz = mag > 0 ? mz : Math.cos(me.h); moveBy(me, hx * me.sp * dt, hz * me.sp * dt); }
   if (me.tx != null && Math.hypot(me.x - ox, me.z - oz) < me.sp * dt * 0.15 && me.sp > 2) me.tx = null;
 }
+function stepOthers(dt) {   // 다른 친구: 받은 자리로 부드럽게 (미리 보기는 멈춰 서 있음)
+  for (const [pid, a] of avs) { if (pid === myPid) continue;
+    if (a.nx != null) { const dx = a.nx - a.x, dz = a.nz - a.z, d = Math.hypot(dx, dz); if (d > 6) { a.x = a.nx; a.z = a.nz; } else { const k = 1 - Math.exp(-dt * 8); a.x += dx * k; a.z += dz * k; }
+      a.sp = lerp(a.sp, Math.min(5, d * 6), 1 - Math.exp(-dt * 8)); if (a.nh != null) a.h = lerpAng(a.h, a.nh, 1 - Math.exp(-dt * 10)); }
+    else a.sp = lerp(a.sp, 0, 1 - Math.exp(-dt * 10)); }
+}
 function checkNear() {
-  const me = ME(); let best = null, bd = 1e9; const cand = (d, label, fn, cls) => { if (d < bd) { bd = d; best = { label, fn, cls }; } };
-  ST.forEach(st => { const d = Math.hypot(st.x - me.x, st.z - me.z); if (d < 2.3) { const mine = st.owner === cur;
-    cand(d, mine ? (st.done ? `🔓 내 숫자 ${st.sh.k} = ${st.digit}` : `${st.sh.k} ${st.sh.name} 문제 풀기`) : `🔒 ${TEAM[st.owner].n}번 친구 자리`, () => useStation(st), mine ? (st.done ? "gold" : "") : "gray"); } });
+  const me = ME(); if (!me || !V) { actFn = null; $("act").className = "hud"; return; }
+  let best = null, bd = 1e9; const cand = (d, label, fn, cls) => { if (d < bd) { bd = d; best = { label, fn, cls }; } };
+  const R = ROOMS[V.room];
+  ST.forEach(st => { const s = V.st[st.i]; if (!s) return; const d = Math.hypot(st.x - me.x, st.z - me.z); if (d < 2.3) { const mine = s.o === myPid;
+    cand(d, mine ? (s.done ? `🔓 내 단서 ${SHAPES[st.i].k} = ${tokText(s.tok, R.lock)}` : `${SHAPES[st.i].k} ${R.items[st.i]} 문제 풀기`) : `🔒 ${shortName(s.o)} 자리`, () => useStation(st), mine ? (s.done ? "gold" : "") : "gray"); } });
   { const d = Math.hypot(BOARD.x - me.x, BOARD.z - me.z); if (d < 2.6) cand(d, "📋 칠판 보기", openBoard, ""); }
-  { const d = Math.hypot(DOOR.x + 0.6 - me.x, DOOR.z - me.z); if (d < 2.4 && !run.done) cand(d, "🔢 비밀번호 누르기", openKeypad, "gold"); }
-  actFn = best && !panel.mode && !run.done ? best.fn : null;
+  if (!R.final) { const d = Math.hypot(DOOR.x + 0.6 - me.x, DOOR.z - me.z); if (d < 2.4 && !V.opening) cand(d, "🔐 자물쇠 열기", openLock, "gold"); }
+  else if (!V.done) { const inn = E.inFinal(me.x, me.z), d = Math.hypot(me.x - E.FINAL.x, me.z - E.FINAL.z); if (d < E.FINAL.r + 2) { const nIn = V.members.filter(p => { const a = avs.get(p); return a && E.inFinal(a.x, a.z); }).length, need = V.members.filter(p => !people[p] || people[p].on !== false).length; cand(d, inn ? `🗝️ 동그라미 안! ${nIn}/${need}명` : "🗝️ 동그라미 안으로!", () => fly(inn ? "친구들이 다 올 때까지 기다려요!" : "가운데 노란 동그라미로 걸어가요"), inn ? "gold" : ""); } }
+  actFn = best && !panel.mode && !V.done ? best.fn : null;
   $("act").className = "hud " + (actFn ? "on " : "") + (best ? best.cls : "");
   if (best) $("act").textContent = best.label + (COARSE ? "" : "  (E)");
 }
@@ -585,33 +820,96 @@ function stepParts(dt) { for (let i = 0; i < parts.N; i++) { const v = parts.v[i
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); composer.setSize(w, h); bloom.resolution.set(w / 2, h / 2); camera.aspect = w / h; camera.fov = w < h ? 66 : 50; camera.updateProjectionMatrix(); }
 addEventListener("resize", resize); resize();
 const camPos = new THREE.Vector3(0, 16, 14), camLook = new THREE.Vector3(), tmpV = new THREE.Vector3(), tmpL = new THREE.Vector3();
-let last = performance.now(), T = 0, nearT = 0, hudT = 0;
+let last = performance.now(), T = 0, nearT = 0, hudT = 0, posT = 0, lastPos = "";
 function frame(now) { requestAnimationFrame(frame); const dt = Math.min(0.05, (now - last) / 1000); last = now; tick(dt); }
 function tick(dt) {
   T += dt;
-  if (!run) return;
-  if (!run.done) { run.time += dt; if (!run.lateSaid && run.time >= LIMIT) { run.lateSaid = true; fly("⏰ 15분이 지났어요! (시험판이라 계속할 수 있어요)"); } }
-  stepMe(dt);
-  TEAM.forEach((t, i) => { const a = t.av; if (i !== cur) a.sp = lerp(a.sp, 0, 1 - Math.exp(-dt * 10)); animMate(a, dt, clamp(a.sp / 5, 0, 1), T); });
-  const me = ME(); meRing.position.set(me.x, 0.13, me.z); meRing.material.opacity = 0.6 + Math.sin(T * 4) * 0.3;
-  ST.forEach(st => { const mine = st.owner === cur && !st.done; st.halo.material.opacity = mine ? 0.22 + Math.sin(T * 3) * 0.12 : 0; if (mine) st.g.rotation.y = Math.sin(T * 1.5) * 0.12; else st.g.rotation.y = 0; });
-  if (run.done) { door.rotation.y = lerp(door.rotation.y, 1.7, 1 - Math.exp(-dt * 2.5)); exitLight.material.opacity = Math.min(1, exitLight.material.opacity + dt); if (Math.random() < dt * 25) burst(DOOR.x + rnd(-0.7, 0.7), rnd(0.3, 2.5), -6.6, "#fff3bf", 1); }
+  if (!V || builtRoom < 0 || document.body.classList.contains("lobby")) return;
+  if (PREVIEW && PV.T && !PV.T.done) { PV.time += dt; left = LIMIT - PV.time; if ((PV.finalAt -= dt) <= 0) { PV.finalAt = 0.3; pvFinal(); } }
+  else if (PLAY && left > 0 && !V.done) left = Math.max(0, left - dt);
+  stepMe(dt); stepOthers(dt);
+  for (const a of avs.values()) animMate(a, dt, clamp(a.sp / 5, 0, 1), T);
+  const me = ME(); if (!me) return;
+  meRing.position.set(me.x, 0.13, me.z); meRing.material.opacity = 0.6 + Math.sin(T * 4) * 0.3;
+  ST.forEach(st => { const s = V.st[st.i], mine = s && s.o === myPid && !s.done; st.halo.material.opacity = mine ? 0.22 + Math.sin(T * 3) * 0.12 : 0; st.g.rotation.y = mine ? Math.sin(T * 1.5) * 0.12 : 0; });
+  if (finalRing) { const n = V.members.filter(p => { const a = avs.get(p); return a && E.inFinal(a.x, a.z); }).length; finalRing.material.color.set(V.done ? "#51cf66" : n ? "#ffd43b" : "#fab005"); finalRing.material.opacity = 0.55 + Math.sin(T * 3) * 0.3; }
+  if (V.opening) { door.rotation.y = lerp(door.rotation.y, 1.7, 1 - Math.exp(-dt * 2.5)); exitLight.material.opacity = Math.min(1, exitLight.material.opacity + dt); if (Math.random() < dt * 25) burst(DOOR.x + rnd(-0.7, 0.7), rnd(0.3, 2.5), -6.6, "#fff3bf", 1); }
   stepParts(dt);
   if (ringT > 0) { ringT -= dt; ring.material.opacity = Math.max(0, ringT / 0.6) * 0.9; ring.scale.setScalar(1 + (0.6 - ringT) * 1.2); } else ring.material.opacity = 0;
   if ((nearT -= dt) <= 0) { nearT = 0.12; checkNear(); }
   if ((hudT -= dt) <= 0) { hudT = 0.5; if (!panel.mode) hud(); }
+  if (PLAY && (posT -= dt) <= 0) { const p = [me.x.toFixed(2), me.z.toFixed(2), me.h.toFixed(2)].join(","); posT = p === lastPos ? 1.5 : 0.2; if (p !== lastPos || posT === 1.5) { lastPos = p; hostSend({ t: "pos", x: +me.x.toFixed(2), z: +me.z.toFixed(2), h: +me.h.toFixed(2) }); } }
   let want, look;
   if (cam === "back") { if (me.sp > 0.5) camYaw = lerpAng(camYaw, me.h, 1 - Math.exp(-dt * 1.8)); const f = { x: Math.sin(camYaw), z: Math.cos(camYaw) };
     let dist = 6; for (let s = 0.5; s <= 6; s += 0.25) if (!inside(me.x - f.x * s, me.z - f.z * s)) { dist = Math.max(1.6, s - 0.6); break; }
     want = tmpV.set(me.x - f.x * dist, 3.4 + (6 - dist) * 0.45, me.z - f.z * dist); look = tmpL.set(me.x + f.x * 3, 1.3, me.z + f.z * 3); }
   else { camYaw = Math.PI; const tall = innerWidth < innerHeight, fx = tall ? 0.85 : 0.55; want = tmpV.set(me.x * fx, tall ? 17 : 15, me.z * 0.55 + (tall ? 9.5 : 10)); look = tmpL.set(me.x * fx, 0.5, me.z * 0.55 - (tall ? 1.6 : 1)); }
-  const k = 1 - Math.exp(-dt * 6); camPos.lerp(want, k); camLook.lerp(look, k); camera.position.copy(camPos); camera.lookAt(camLook);
+  const k = camSnap ? 1 : 1 - Math.exp(-dt * 6); camSnap = false; camPos.lerp(want, k); camLook.lerp(look, k); camera.position.copy(camPos); camera.lookAt(camLook);
   composer.render();
 }
-paintBoard(); paintLobby();
-$("loading").style.display = "none";
+
+// ───────────────── 선생님 TV와 연결 (학생) ─────────────────
+const net = { peer: null, conn: null, alive: false, tries: 0 };
+const hostSend = d => { if (PLAY && net.conn && net.conn.open) try { net.conn.send(d); } catch (e) {} };
+if (PLAY && window.StudentBar) {
+  StudentBar.setBusy(() => V && !V.done && !ended && !document.body.classList.contains("lobby") ? "방탈출 중이에요. 나가면 모둠 친구들이 내 자리를 맡아요. 나갈까요?" : null);
+  StudentBar.setLeave(() => { net.alive = false; sessionStorage.removeItem("esc:room"); hostSend({ t: "bye" }); setTimeout(() => { try { net.peer && net.peer.destroy(); } catch (e) {} }, 40); });
+}
+addEventListener("pagehide", () => { if (PLAY && net.alive) hostSend({ t: "bye" }); });   // 창을 닫으면 TV가 바로 알게
+if (PLAY) setInterval(() => { if (net.alive) hostSend({ t: "ping" }); }, 8000);           // 화면이 켜져 있으면 '여기 있어요' (화면을 끄면 TV가 자리 비움으로 봐요)
+async function connect() {
+  let Peer; try { Peer = (await import("https://cdn.jsdelivr.net/npm/peerjs@1.5.4/+esm")).Peer; } catch (e) { return fail("연결 도구를 불러오지 못했어요 (인터넷 확인)"); }
+  try { if (net.peer) net.peer.destroy(); } catch (e) {}
+  net.alive = false; const peer = net.peer = new Peer({ debug: 0 });
+  const timer = setTimeout(() => { if (!net.alive) retry("연결 시간이 너무 오래 걸려요"); }, 12000);
+  peer.on("open", () => {
+    const c = net.conn = peer.connect(PREFIX + code, { reliable: true });
+    c.on("open", () => c.send({ t: "hello", name: PLAYER.nick, pid: PLAYER.id, grade: PLAYER.grade, emoji: PLAYER.emoji, ani: PLAYER.ani, look: {} }));
+    c.on("data", d => { if (d && d.t === "myqok") return window.Game.MyQ.done(PLAYER.ns, d); if (d && d.t === "welcome") clearTimeout(timer); gotHost(d); });
+    c.on("close", () => { if (net.alive) retry("연결이 끊겼어요"); });
+  });
+  peer.on("error", e => { clearTimeout(timer); if (net.alive || (sessionStorage.getItem("esc:room") === code && net.tries < 12)) return retry("연결이 끊겼어요");
+    fail(e.type === "peer-unavailable" ? `${code}번 방을 찾지 못했어요. 번호를 확인해 주세요` : "연결하지 못했어요 (인터넷·학교 방화벽 확인)"); });
+}
+function fail(msg) { net.alive = false; $("loading").style.display = "flex"; $("loading").innerHTML = `<div>⚠️ ${esc(msg)}<br><br><a href="${HUB_URL}">📒 내 포트폴리오로 가서 방 번호 다시 적기</a></div>`; }
+function retry(msg) {
+  net.alive = false; if (++net.tries > 15) { sessionStorage.removeItem("esc:room"); return fail(msg + " · 방 번호를 다시 적어 주세요"); }
+  fly(`📡 ${msg} · 다시 연결하는 중…`); setTimeout(connect, 2000);
+}
+function gotHost(d) {
+  if (!d || typeof d !== "object") return;
+  if (d.t === "renum") { if (window.RacerProfile.applyRenum) window.RacerProfile.applyRenum(PLAYER, d); return; }
+  if (d.t === "welcome") {
+    if (d.game !== "escape") { const U = { town: "village.html?room=", raid: "raid.html?room=" }; location.replace((U[d.game] || "racer.html?room=") + code); return; }
+    net.alive = true; net.tries = 0; sessionStorage.setItem("esc:room", code); $("loading").style.display = "none";
+    if (d.grade) grade = +d.grade; if (d.rules) RULE = d.rules; useSet(d.set);
+    hostSend(bundle()); window.Game.MyQ.send(PLAYER.ns, hostSend);
+    if (d.rn && runMe.rn !== d.rn) { const sv = JSON.parse(sessionStorage.getItem("esc:me") || "null"); runMe.rn = d.rn; if (sv && sv.rn === d.rn) Object.assign(runMe, sv); else { runMe.n = runMe.ok = runMe.coins = 0; } escSaved = !!(sv && sv.rn === d.rn && sv.saved); }
+    ended = d.phase === "end" ? d.end || {} : null;
+    if (d.team) { applyView(d.team); if (d.phase === "play") document.body.classList.remove("lobby"); else { document.body.classList.add("lobby"); paintWait(); } }
+    else { V = null; document.body.classList.add("lobby"); paintWait(); }
+  }
+  else if (d.t === "cfg") { if (d.grade) grade = +d.grade; if (d.rules) RULE = d.rules; useSet(d.set); }
+  else if (d.t === "team") { applyView(d); if (d.phase === "play" && !ended) { if (document.body.classList.contains("lobby")) { document.body.classList.remove("lobby"); camSnap = true; if (!Store.load(NS + "escape:helped", false)) { Store.save(NS + "escape:helped", true); openHelp(true); } } } else paintWait(); }
+  else if (d.t === "start") { ended = null; runMe.n = runMe.ok = runMe.coins = 0; runMe.rn = d.rn; escSaved = false; doorOpen = false; placeAll(); camSnap = true; saveMe(); fly("🔐 방탈출 시작!", "gold"); }
+  else if (d.t === "pos") { (d.p || []).forEach(([pid, x, z, h]) => { if (pid === myPid) return; const a = avs.get(pid); if (a) { a.nx = x; a.nz = z; a.nh = h; } }); }
+  else if (d.t === "clock") { left = +d.left || 0; }
+  else if (d.t === "say") { fly(esc(d.msg || ""), d.gold ? "gold" : ""); }
+  else if (d.t === "tryres") { lockResult(!!d.ok); }
+  else if (d.t === "end") { ended = d; closePanel(); document.body.classList.add("lobby"); paintWait(); hostSend(bundle()); }
+  else if (d.t === "lobby") { ended = null; V = null; closePanel(); document.body.classList.add("lobby"); paintWait(); }
+  else if (d.t === "dup") { net.alive = false; sessionStorage.removeItem("esc:room"); fail("같은 별명이 다른 화면에서 들어와서 이 화면은 나왔어요"); try { net.peer.destroy(); } catch (e) {} }
+  else if (d.t === "full") { fail(`방이 꽉 찼어요 (최대 ${d.max || 30}명)`); }
+  else if (d.t === "bye") { net.alive = false; sessionStorage.removeItem("esc:room"); fail("선생님이 방탈출 방을 닫았어요"); try { net.peer.destroy(); } catch (e) {} }
+  saveMe();
+}
+function saveMe() { if (PLAY && runMe.rn) try { sessionStorage.setItem("esc:me", JSON.stringify(Object.assign({}, runMe, { saved: escSaved }))); } catch (e) {} }
+
+if (PLAY) { paintWait(); connect(); } else paintLobby();
+$("loading").style.display = PLAY ? "flex" : "none";
+if (PLAY) $("loading").innerHTML = `📡 ${code}번 방에 들어가는 중…`;
 requestAnimationFrame(frame);
-window.__esc = { get run() { return run; }, ST, TEAM, setRole, useStation, answer, Q, openKeypad, press, code: () => run && code(), tick, startRun, get grade() { return grade; } };
+window.__esc = { get V() { return V; }, get myPid() { return myPid; }, avs, people, PV, setRole, useStation: i => useStation(ST[i]), answer, Q, openLock, press, openBoard, tick, pvStart, gotHost, get ST() { return ST; }, get left() { return left; }, runMe };
 </script>
 </body>
 </html>

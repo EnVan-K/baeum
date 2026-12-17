@@ -30,8 +30,9 @@
     "racer:finish": 5, "racer:first": 1, "racer:perfect": 3,
     "town:goal": 1, "town:star": 10,
     "dungeon:boss": 3, "dungeon:chest": 8,
+    "escape:win": 3,
   };
-  const GAME = { racer: ["🏁", "정답 레이싱"], raid: ["🐉", "보스 레이드"], town: ["🏡", "배움 마을"], dungeon: ["⚔️", "지식 던전"], gift: ["🎁", "선물"], portfolio: ["📒", "포트폴리오"] };
+  const GAME = { racer: ["🏁", "정답 레이싱"], raid: ["🐉", "보스 레이드"], town: ["🏡", "배움 마을"], dungeon: ["⚔️", "지식 던전"], escape: ["🔐", "모둠 방탈출"], gift: ["🎁", "선물"], portfolio: ["📒", "포트폴리오"] };
 
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };

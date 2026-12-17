@@ -146,7 +146,7 @@
     const t = String(set || "").replace(/<[^>]*>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").trim();
     return t && t !== "📘 기본 문제" ? t : "기타";
   };
-  const gameOf = r => r.solo ? "solo" : r.raid ? "raid" : r.town ? "town" : r.dungeon ? "dungeon" : "race";
+  const gameOf = r => r.solo ? "solo" : r.raid ? "raid" : r.escape ? "escape" : r.town ? "town" : r.dungeon ? "dungeon" : "race";
   function summarizeDay(R, full) {
     const S = { day: R.day, t: new Date(R.day).getTime() || Date.now(), games: {}, wins: 0, kids: {}, qs: {} };
     (R.races || []).forEach(r => {
@@ -186,7 +186,7 @@
   // 💾 학급 백업 (선생님 컴퓨터): 보관함·지난 기록·오늘 결과·문제 세트·설정을 파일 하나로 · 불러오면 합침
   //   자동 백업(크롬·엣지): 한 번 파일을 골라 두면 기록이 바뀔 때마다 그 파일에 다시 씀 (IndexedDB에 파일 손잡이 보관)
   const Backup = (() => {
-    const KEYS = ["class:vault", "class:history", "class:results", "class:cfg", "edu:sets", "raid:cfg", "town:cfg", "town:homes"];
+    const KEYS = ["class:vault", "class:history", "class:results", "class:cfg", "edu:sets", "raid:cfg", "escape:cfg", "town:cfg", "town:homes"];
     const AT = "class:backupAt", AUTO = "class:autoBackup";
     const raw = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
     function make() { const data = {}; KEYS.forEach(k => { const v = raw(k); if (v != null) try { data[k] = JSON.parse(v); } catch (e) {} }); return { kind: "class-backup", v: 1, saved: Date.now(), data }; }
@@ -223,7 +223,7 @@
         localStorage.setItem("edu:sets", JSON.stringify(S)); }
       const today = new Date().toDateString(), R = D["class:results"], L = Store.load("class:results", null);
       if (R && R.day === today && (!L || L.day !== today || !(L.races || []).length)) Store.save("class:results", R);
-      ["class:cfg", "raid:cfg", "town:cfg", "town:homes"].forEach(k => { if (D[k] != null && raw(k) == null) Store.save(k, D[k]); });
+      ["class:cfg", "raid:cfg", "escape:cfg", "town:cfg", "town:homes"].forEach(k => { if (D[k] != null && raw(k) == null) Store.save(k, D[k]); });
       return n;
     }
     // ── 자동 백업 파일 ──

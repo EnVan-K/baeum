@@ -12,6 +12,7 @@
     ["home", "index.html", "🏫", "본부"],
     ["class", "class.html", "🏁", "레이싱"],
     ["raid", "raid-tv.html", "🐉", "레이드"],
+    ["escape", "escape-tv.html", "🔐", "방탈출"],
     ["town", "../play/village.html", "🏡", "마을"],
     ["sets", "sets.html", "📚", "문제 세트"],
     ["report", "report.html", "📈", "결과판"],
@@ -47,7 +48,7 @@ body.tv .tnav,body.tv .tnote,body.fight .tnav,body.fight .tnote{display:none}`;
     if (BK) { BK.on(paintBk); if (BK.state === "off") BK.init(); }
     paintBk();
   }
-  const ROOM = { class: ["race", "class:code"], raid: ["raid", "raid:code"] }[HERE];
+  const ROOM = { class: ["race", "class:code"], raid: ["raid", "raid:code"], escape: ["escape", "escape:code"] }[HERE];
   const roomOpen = () => { if (!ROOM) return false; try { const r = JSON.parse(localStorage.getItem("edu:rooms") || "{}")[ROOM[0]]; return !!(r && r.code && r.code === sessionStorage.getItem(ROOM[1])); } catch (e) { return false; } };
   document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("a[href]"); if (!a || a.target || a.hasAttribute("download") || a.getAttribute("href").startsWith("#") || !roomOpen()) return;
     e.preventDefault(); window.open(a.href, "_blank"); }, true);
