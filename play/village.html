@@ -458,7 +458,7 @@ const EMOS = ["👋", "😄", "👍", "🎉"];
 const ROOFS = ["#e8574f", "#4f8de8", "#3fb86a", "#f2a541", "#8e6cf0", "#ff7fb0"], WALLS = ["#fff3dc", "#ffe1e1", "#e3f3ff", "#e9f8e2", "#f3e8ff"];
 const SLOTS = [[-2.05, 1.45], [2.05, 1.45], [-2.25, -0.4], [2.25, -0.4], [-1.15, 2.3], [1.15, 2.3], [-2.1, -2.2], [2.1, -2.2]];   // 앞마당부터 채움
 const ITEMS = { tree: ["🌳", "나무", 30], flower: ["🌸", "꽃밭", 15], bush: ["🌿", "덤불", 10], bench: ["🪑", "벤치", 25], lamp: ["💡", "가로등", 40], shroom: ["🍄", "버섯", 20], pumpkin: ["🎃", "호박", 15], well: ["⛲", "작은 분수", 60], pet: ["🐶", "강아지", 80] };
-const HOUSE_COST = [0, 0, 120, 300], FENCE_COST = 40, PAINT_COST = 10;
+const HOUSE_LEARN = [0, 0, 10, 30], FENCE_COST = 40, PAINT_COST = 10;   // 집은 익힌 문제 수로 커져요(코인 X)
 const plotAng = i => i * 12 * D2R;
 const plotPos = i => ({ x: Math.cos(plotAng(i)) * PLOT_R, z: Math.sin(plotAng(i)) * PLOT_R });
 const plotRot = i => Math.atan2(-Math.cos(plotAng(i)), -Math.sin(plotAng(i)));   // 집 앞이 광장 쪽
@@ -512,6 +512,17 @@ function fenceInto(b) {
 }
 const plots = Array.from({ length: PLOTS }, (_, i) => ({ i, g: null, data: null, col: [] }));
 let MY_PLOT = PREVIEW ? 8 : -1;
+// 🏡 익힌 문제(모든 활동·세트의 기억 상자)가 10개면 큰 집, 30개면 2층 집 — 한 번 커진 집은 작아지지 않아요
+const learned = () => PLAYER ? window.Game.learnedCount(NS) : 0;
+const houseFor = n => n >= HOUSE_LEARN[3] ? 3 : n >= HOUSE_LEARN[2] ? 2 : 1;
+function growHouse(loud) {
+  if (!PLAYER) return false; const lv = houseFor(learned()); if (lv <= town.house) return false;
+  town.house = lv; saveTown();
+  if (MY_PLOT >= 0 && plots[MY_PLOT].data) { plots[MY_PLOT].data.house = lv; buildPlot(MY_PLOT); hostSend({ t: "look", look: myLook() }); }
+  if (loud) setTimeout(() => { fly(lv === 3 ? "🏰 문제를 익혀서 2층 집이 되었어요!" : "🏡 문제를 익혀서 집이 커졌어요!", "gold"); myEmote("🎉"); }, 900);
+  return true;
+}
+growHouse(false);
 function buildPlot(i) {
   const P = plots[i], d = P.data, p = plotPos(i);
   if (P.g) { scene.remove(P.g); P.g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.isSprite) { o.material.map.dispose(); o.material.dispose(); } }); }
@@ -540,6 +551,39 @@ const NPCS = [["수학", "부엉이", "수학 부엉이 선생님", "#4f8de8"], 
     const g = makeVillager({ ani, shirt, name: `${EMOJI[ani]} ${name}`, pill: "#8a5a33" }); g.position.set(x, 0.24, z); g.rotation.y = Math.atan2(Math.cos(a), Math.sin(a));
     const mark = new THREE.Sprite(new THREE.SpriteMaterial({ map: emoTex("❗"), depthWrite: false, transparent: true, fog: false })); mark.scale.set(0.9, 0.9, 1); mark.position.y = 4.1; mark.renderOrder = 6; mark.visible = !TV; g.add(mark);
     colliders.push({ x, z, r: 0.6 }); return { subj, ani, name, g, x, z, rest: g.rotation.y, mark }; });
+// ───────────────── 🌳 우리 반 배움 나무 (분수 둘레 · 과목마다 · 반 전체가 맞힌 만큼 자람) ─────────────────
+const GROW = {}, TREE_C = { 수학: "#4f8de8", 과학: "#3fb86a", 사회: "#f2a541", 국어: "#e8574f", 영어: "#8e6cf0" };
+const TREES = NPCS.map((n, k) => { const a = (k * 72 - 54) * D2R, x = Math.cos(a) * 5.1, z = Math.sin(a) * 5.1, g = new THREE.Group();
+  g.position.set(x, 0.24, z); scene.add(g); colliders.push({ x, z, r: 1.15 }); return { subj: n.subj, k, color: TREE_C[n.subj] || "#3fb86a", g, lv: -1, x, z }; });
+function drawTree(t, lv) {
+  if (t.lv === lv) return; t.lv = lv;
+  t.g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.isSprite) { o.material.map.dispose(); o.material.dispose(); } }); t.g.clear();
+  const b = new Batch(); let top;
+  b.add(T3(CYL(1.05, 1.15, 0.34, 24), 0, 0.17, 0), STONE2).add(T3(CYL(0.92, 0.92, 0.06, 24), 0, 0.35, 0), mat("#7a5232", 0.95));
+  if (lv === 0) { b.add(T3(CYL(0.03, 0.04, 0.34, 6), 0, 0.53, 0), LEAF[2]); [-1, 1].forEach(s => b.add(T3(SPH(0.12, 8, 6), s * 0.12, 0.7, 0, 0, 0, s * 0.5, 1.3, 0.45, 0.8), LEAF[2])); top = 0.9; }
+  else {
+    const h = [0, 0.7, 1.15, 1.6, 1.95, 2.2, 2.4][lv], r = [0, 0.06, 0.1, 0.14, 0.18, 0.2, 0.22][lv], s = [0, 0.42, 0.7, 0.95, 1.15, 1.3, 1.42][lv], cy = 0.38 + h + s * 0.55;
+    b.add(T3(CYL(r * 0.7, r, h, 10), 0, 0.38 + h / 2, 0), TRUNK).add(T3(BLOBS[t.k % 3], 0, cy, 0, 0, 0, 0, s, s * 0.9, s), LEAF[t.k % LEAF.length]);
+    if (lv >= 3) [[0.62, -0.25, 0.25], [-0.55, -0.2, -0.3], [0.1, -0.3, -0.62]].forEach(([dx, dy, dz], i) => b.add(T3(BLOBS[(t.k + i + 1) % 3], dx * s, cy + dy * s, dz * s, 0, 0, 0, s * 0.62, s * 0.55, s * 0.62), LEAF[(t.k + i + 1) % LEAF.length]));
+    const dots = (n, rad, m, ph) => { for (let i = 0; i < n; i++) { const a = i / n * TAU + ph, y = cy + (i % 2 ? 0.28 : -0.25) * s; b.add(T3(SPH(rad, 10, 8), Math.cos(a) * s * 0.93, y, Math.sin(a) * s * 0.93), m); } };
+    if (lv >= 4) dots(7, 0.11, mat("#ffc2dc", 0.6), 0.3);   // 꽃
+    if (lv >= 5) dots(8, 0.15, lv >= 6 ? glow("#ffd34d", 1.2) : mat(t.color, 0.45), 0.75);   // 열매 (6단계는 황금 열매)
+    top = cy + s * 0.95;
+  }
+  b.build(t.g);
+  const p = pillSprite(`${lv === 0 ? "🌱" : lv >= 6 ? "✨" : "🌳"} ${t.subj} 나무 ${lv}단계`, t.color, TV ? 0.85 : 0.5); p.position.y = top + (TV ? 0.9 : 0.55); t.g.add(p);
+}
+function setGrow(m) {   // m: 과목 → 반 전체가 맞힌 수 (선생님 TV가 계산해서 보냄)
+  m = m && typeof m === "object" ? m : {};
+  TREES.forEach(t => { GROW[t.subj] = Math.max(0, Math.min(1e6, Math.round(+m[t.subj] || 0))); drawTree(t, window.Game.growLv(GROW[t.subj])); });
+}
+let growT = 0;
+function growCheck() {   // 선생님 TV: 답이 쌓이면 다시 세고, 단계가 오르면 모두에게 알림
+  if (!TV) return; const old = TREES.map(t => t.lv); setGrow(window.Game.classGrow());
+  const up = TREES.filter((t, i) => old[i] >= 0 && t.lv > old[i]);
+  if (up.length) { castAll({ t: "grow", g: Object.assign({}, GROW), up: up.map(t => t.subj) }); up.forEach(t => { feed(`🌳 우리 반 ${t.subj} 나무가 자랐어요! (${t.lv}단계)`, 9000); fly(`🌳 ${t.subj} 나무가 자랐어요!`, "gold"); }); }
+}
+setGrow(TV || PREVIEW ? window.Game.classGrow() : {});
 const PORTALS = [
   { k: "race", em: "🏁", title: "레이싱 경기장", a: PORTALS_A.race },
   { k: "cave", em: "🐉", title: "보스 동굴", a: PORTALS_A.cave },
@@ -700,7 +744,7 @@ function answer(v, skip) {
   if (Q.play === "pop") { ok = !skip && Q.b.opts[v] === Q.b.ans; chose = skip ? "(모르겠어요)" : q.c[Q.b.opts[v]]; ans = q.c[Q.b.ans]; }
   else { ok = !skip && QF.grade(q, v); chose = skip ? "(모르겠어요)" : String(v).trim().slice(0, 40); ans = QF.answers(q).join(" / "); }
   const review = isReview(q);
-  engine.record(q, ok);
+  engine.record(q, ok); if (ok) growHouse(true);
   hostSend({ t: "ans", ok: ok ? 1 : 0, review: ok && review ? 1 : 0, star: src.star ? 1 : 0, it: [String(q.id), q.q, ansText(q), ok ? 1 : 0, String(chose || "").slice(0, 40), Q.play] });
   let msg;
   if (ok) {
@@ -731,11 +775,11 @@ function answer(v, skip) {
 function openShop(msg = "") {
   if (MY_PLOT < 0) return;
   const c = coins(), d = plots[MY_PLOT].data, placed = d.items.map((k, s) => k ? [k, s] : null).filter(Boolean), full = placed.length >= 8;
-  const up = d.house < 3 ? `<button class="it" data-up="1" ${c < HOUSE_COST[d.house + 1] ? "disabled" : ""}><b>${d.house === 1 ? "🏠" : "🏡"}</b>${d.house === 1 ? "더 큰 집" : "2층 집"}<br><small>🪙 ${HOUSE_COST[d.house + 1]}</small></button>` : `<button class="it" disabled><b>🏰</b>최고 집<br><small>완성!</small></button>`;
+  const L = learned(), up = d.house < 3 ? `<button class="it" disabled title="문제를 익히면 저절로 커져요"><b>${d.house === 1 ? "🏡" : "🏰"}</b>${d.house === 1 ? "더 큰 집" : "2층 집"}<br><small>📦 익힌 문제 ${Math.min(L, HOUSE_LEARN[d.house + 1])}/${HOUSE_LEARN[d.house + 1]}</small></button>` : `<button class="it" disabled><b>🏰</b>최고 집<br><small>완성!</small></button>`;
   openPanel("shop", `<button class="btn" id="shX" style="float:right;padding:6px 12px">닫기 ✕</button><h2>🏠 내 집 꾸미기</h2>
     <div class="muted">🪙 <b>${c}</b> 코인 · 마을 선생님들의 문제를 맞히면 코인을 받아요 (레이싱·레이드에서 번 코인도 함께 써요)</div>
     ${msg ? `<div class="fb ok" style="margin-top:8px">${msg}</div>` : ""}
-    <div class="lab">🏗️ 집</div><div class="grid">${up}<button class="it ${d.fence ? "on" : ""}" data-fence="1" ${!d.fence && c < FENCE_COST ? "disabled" : ""}><b>🧱</b>울타리<br><small>${d.fence ? "있어요" : "🪙 " + FENCE_COST}</small></button></div>
+    <div class="lab">🏗️ 집 <small class="muted">— 문제를 익힐수록 저절로 커져요 (지금 📦 ${L}개)</small></div><div class="grid">${up}<button class="it ${d.fence ? "on" : ""}" data-fence="1" ${!d.fence && c < FENCE_COST ? "disabled" : ""}><b>🧱</b>울타리<br><small>${d.fence ? "있어요" : "🪙 " + FENCE_COST}</small></button></div>
     <div class="lab">🎨 지붕 색 <small class="muted">(🪙 ${PAINT_COST})</small></div><div class="chips">${ROOFS.map((r, i) => `<button class="sw ${d.roof === i ? "on" : ""}" data-roof="${i}" style="background:${r}" ${d.roof !== i && c < PAINT_COST ? "disabled" : ""}></button>`).join("")}</div>
     <div class="lab">🧱 벽 색 <small class="muted">(🪙 ${PAINT_COST})</small></div><div class="chips">${WALLS.map((r, i) => `<button class="sw ${d.wall === i ? "on" : ""}" data-wall="${i}" style="background:${r}" ${d.wall !== i && c < PAINT_COST ? "disabled" : ""}></button>`).join("")}</div>
     <div class="lab">🌷 마당 꾸미기 <small class="muted">${placed.length}/8칸</small></div><div class="grid">${Object.entries(ITEMS).map(([k, [e, n, p]]) => `<button class="it" data-buy="${k}" ${c < p || full ? "disabled" : ""}><b>${e}</b>${n}<br><small>🪙 ${p}</small></button>`).join("")}</div>
@@ -744,8 +788,7 @@ function openShop(msg = "") {
   $("shX").onclick = closePanel;
   $("card").onclick = e => {
     const t = e.target.closest("button"); if (!t || t.disabled || t.id === "shX") return; let note = "";
-    if (t.dataset.up) { const cost = HOUSE_COST[d.house + 1]; if (!spend(cost, "집 키우기")) return; d.house++; town.house = d.house; note = d.house === 3 ? "🏰 2층 집이 되었어요!" : "🏡 집이 커졌어요!"; }
-    else if (t.dataset.fence) { if (d.fence) { d.fence = false; note = "울타리를 치웠어요"; } else { if (!spend(FENCE_COST, "울타리")) return; d.fence = true; note = "🧱 울타리를 세웠어요!"; } town.fence = d.fence; }
+    if (t.dataset.fence) { if (d.fence) { d.fence = false; note = "울타리를 치웠어요"; } else { if (!spend(FENCE_COST, "울타리")) return; d.fence = true; note = "🧱 울타리를 세웠어요!"; } town.fence = d.fence; }
     else if (t.dataset.roof != null) { const i = +t.dataset.roof; if (i === d.roof || !spend(PAINT_COST, "지붕 칠하기")) return; d.roof = town.roof = i; note = "🎨 지붕을 칠했어요!"; }
     else if (t.dataset.wall != null) { const i = +t.dataset.wall; if (i === d.wall || !spend(PAINT_COST, "벽 칠하기")) return; d.wall = town.wall = i; note = "🎨 벽을 칠했어요!"; }
     else if (t.dataset.buy) { const k = t.dataset.buy, s = d.items.indexOf(null); if (s < 0 || !spend(ITEMS[k][2], ITEMS[k][1] + " 놓기")) return; d.items[s] = k; note = `${ITEMS[k][0]} ${josa(ITEMS[k][1], "을", "를")} 놓았어요!`; }
@@ -783,7 +826,8 @@ function openHelp() {
     <li>🕹️ <b>걷기</b>: 왼쪽 아래 동그라미를 끌거나 방향키·WASD · <b>땅을 누르면</b> 그곳으로 걸어가요</li>
     <li>💬 광장의 <b>마을 선생님</b>에게 가면 문제를 내 줘요. 맞히면 🪙 코인! <b>오늘의 목표 ${GOAL}문제</b>를 채우면 보너스</li>
     <li>⭐ 틀린 문제는 <b>복습 별</b>이 되어 마을에 숨어요. 찾아서 다시 맞히면 🪙 30</li>
-    <li>🏠 <b>내 집</b>(파란 이름표)에 가면 코인으로 집을 키우고 마당을 꾸며요. 친구들 화면과 선생님 TV에도 내 집이 보여요</li>
+    <li>🏠 <b>내 집</b>(파란 이름표)은 <b>문제를 익힐수록 저절로 커져요</b> (익힌 문제 10개 · 30개). 코인으로는 마당을 꾸며요. 친구들 화면과 선생님 TV에도 내 집이 보여요</li>
+    <li>🌳 분수 둘레의 <b>배움 나무</b>는 우리 반이 그 과목 문제를 맞힐수록 자라요. 레이싱·레이드·던전에서 맞힌 것도 함께 쌓여요</li>
     <li>⚔️ <b>지식 던전</b>(섬 북쪽 보라색 문)은 언제든 혼자 탐험 · 🏁 레이싱 경기장 · 🐉 보스 동굴은 선생님이 방을 열면 빛이 나요</li>
     <li>🎥 오른쪽 위 버튼으로 <b>위에서 보기 ↔ 뒤에서 보기</b> · 👋 😄 👍 🎉 로 친구에게 인사</li></ul>
     <div class="bot"><span class="muted">${PREVIEW ? "🧪 미리 보기 · 친구들은 컴퓨터가 움직여요" : "실제 이름 대신 별명만 보여요"}</span><button class="btn primary" id="hX">시작하기</button></div>`);
@@ -946,7 +990,7 @@ function gotHost(d) {
     MY_PLOT = d.you.plot; plots.forEach(p => { if (p.data && p.data.pid === PLAYER.id && p.i !== MY_PLOT) { p.data = null; buildPlot(p.i); } });
     plots[MY_PLOT].data = Object.assign({ pid: PLAYER.id, name: PLAYER.nick, emoji: EMOJI[PLAYER.ani] || "🙂" }, myLook()); buildPlot(MY_PLOT);
     (d.online || []).forEach(addOther);
-    Object.assign(doors, d.doors || {}); showDoors();
+    Object.assign(doors, d.doors || {}); showDoors(); if (d.grow) setGrow(d.grow);
     if (!net.placed) { net.placed = true; const f = plotFront(MY_PLOT, 4.6); me.x = f.x; me.z = f.z; me.h = Math.atan2(-Math.cos(plotAng(MY_PLOT)), -Math.sin(plotAng(MY_PLOT))); camPos.set(me.x, 20, me.z + 14); }   // 처음엔 내 집 앞에서 시작
     if (panel.mode === "join") closePanel();
     hostSend(bundle()); hud();
@@ -959,6 +1003,7 @@ function gotHost(d) {
   else if (d.t === "emo") { const o = others.get(d.idx); if (o && EMOS.includes(d.e)) emote(o.g, d.e); }
   else if (d.t === "door") { Object.assign(doors, d.d || {}); showDoors(); if (d.d && (d.d.race || d.d.raid)) fly(d.d.race && !d.was?.race ? "🏁 레이싱 문이 열렸어요!" : "🐉 보스 동굴이 열렸어요!", "gold"); checkNear(); }
   else if (d.t === "cfg") { useRoom(d); hud(); }
+  else if (d.t === "grow") { setGrow(d.g); (Array.isArray(d.up) ? d.up : []).slice(0, 5).forEach((s, i) => { if (TREE_C[s]) setTimeout(() => fly(`🌳 우리 반 ${s} 나무가 자랐어요!`, "gold"), 600 + i * 1200); }); }
   else if (d.t === "dup") { leaving = true; sessionStorage.removeItem("town:room"); try { net.peer.destroy(); } catch (e) {} closedPanel("같은 별명이 다른 화면에서 들어와서 이 화면은 나왔어요"); }
   else if (d.t === "full") { leaving = true; joinPanel(`방이 꽉 찼어요 (최대 ${d.max || MAXK}명)`); }
   else if (d.t === "bye") { leaving = true; net.alive = false; sessionStorage.removeItem("town:room"); try { net.peer.destroy(); } catch (e) {} [...others.keys()].forEach(removeOther); closedPanel("선생님이 마을 방을 닫았어요"); }
@@ -1000,7 +1045,7 @@ function syncDoors() {
   if (d.raid && !was.raid) feed("🐉 보스 동굴이 열렸어요! 학생들이 동굴로 걸어가면 들어가요");
   tvPaint();
 }
-if (TV) { addEventListener("storage", e => { if (e.key === "edu:rooms") syncDoors(); }); setInterval(syncDoors, 3000); }
+if (TV) { addEventListener("storage", e => { if (e.key === "edu:rooms") syncDoors(); if (e.key === "class:results" || e.key === "edu:sets") { clearTimeout(growT); growT = setTimeout(() => { growCheck(); tvPaint(); }, 1500); } }); setInterval(syncDoors, 3000); }
 async function openRoom(tries = 0) {
   if (!tries && window.Game.Backup && window.Game.Backup.state === "off") window.Game.Backup.init();   // 📁 자동 백업이 켜져 있으면 이 TV 화면에서도 이어서 저장
   window.KeepAwake && KeepAwake.on();
@@ -1064,7 +1109,7 @@ function onData(conn, d) {
     const f = plotFront(plot, 4.6), x = Number.isFinite(+d.x) ? +d.x : f.x, z = Number.isFinite(+d.z) ? +d.z : f.z;
     const kk = { id: conn.peer, pid, idx, name, emoji, ani, grade: +d.grade || 0, conn, x, z, h: +d.h || 0, m: 0, dirty: true };
     conns.set(conn.peer, kk);
-    send(conn, { t: "welcome", game: "town", code: room.code, you: { idx, plot }, homes: Object.keys(homes).map(homeOf), online: onlineList().filter(o => o.pid !== pid), doors, grade: cfg.grade, set: setPayload() });
+    send(conn, { t: "welcome", game: "town", code: room.code, you: { idx, plot }, homes: Object.keys(homes).map(homeOf), online: onlineList().filter(o => o.pid !== pid), doors, grade: cfg.grade, set: setPayload(), grow: Object.assign({}, GROW) });
     const o = addOther({ idx, pid, name, emoji, ani, plot, x, z, h: kk.h });
     castAll({ t: "join", idx, pid, name, emoji, ani, plot, x, z, h: kk.h, home: homeOf(pid) }, conn.peer);
     if (o && !k) { emote(o.g, "👋"); feed(`👋 ${emoji} ${name} 들어왔어요`); }
@@ -1117,6 +1162,7 @@ function gotAns(k, d) {
   if (!ok) { qq.wrong++; const c = String(it[4] || "").slice(0, 40); if (c) { const w = qq.w = qq.w || {}; w[c] = (w[c] || 0) + 1; } }
   Store.save("class:results", R);
   const o = others.get(k.idx);
+  if (ok) growCheck();
   if (ok && !k.dg) { if (o) o.g.userData.hop = 1; feed(d.star ? `⭐ ${k.emoji} ${k.name} 복습 별을 되찾았어요!` : d.review ? `💚 ${k.emoji} ${k.name} 복습 성공!` : `🎉 ${k.emoji} ${k.name} 정답!`, 5000); }
   tvPaint();
 }
@@ -1125,6 +1171,7 @@ function feed(txt, ms = 7000) {
   while (f.children.length > 6) f.firstChild.remove();
   setTimeout(() => { d.style.opacity = 0; setTimeout(() => d.remove(), 700); }, ms);
 }
+const growHTML = () => `<div class="lab">🌳 우리 반 배움 나무 <small class="muted">(모든 활동에서 맞힌 문제)</small></div><div class="kids">${TREES.map(t => `<span class="kid">${t.subj} ${t.lv}단계${t.lv < 6 ? ` <small class="muted">${window.Game.GROW_TH[t.lv] - GROW[t.subj]}개 더</small>` : " ✨"}</span>`).join("")}</div>`;
 let lastPaint = "";
 function tvPaint() {
   if (!TV || !READY) return;
@@ -1137,6 +1184,7 @@ function tvPaint() {
       <div class="lab">🎒 학년 <small class="muted">(보기 수·'옳지 않은 것' 문제)</small></div><div class="chips" id="cGrade">${grades.map(g => `<button class="chip ${+cfg.grade === g ? "on" : ""}" data-v="${g}">${g}학년</button>`).join("")}</div>
       <p style="margin-top:14px"><button class="btn primary" id="open" style="font-size:1.1rem;padding:12px 22px" ${room.phase === "connecting" ? "disabled" : ""}>${room.phase === "connecting" ? "📡 여는 중…" : "🚪 마을 방 열기"}</button></p>
       ${room.err ? `<div class="err">⚠️ ${esc(room.err)}</div>` : ""}
+      ${growHTML()}
       <div class="muted">🏠 이 반 집 ${Object.keys(homes).length}채가 마을에 있어요 (이 컴퓨터에 저장) · <a href="?preview" target="_blank">👀 혼자 미리 보기</a> · <a href="dungeon.html?preview" target="_blank">⚔️ 던전 미리 보기</a></div>`;
   } else if (room.mini) {
     html = `<div style="display:flex;gap:12px;align-items:center"><div><div class="muted">마을 방 번호</div><div class="code" style="font-size:2.2rem">${room.code}</div></div><button class="btn" id="mini">▸ 크게</button></div>`;
@@ -1144,7 +1192,8 @@ function tvPaint() {
     html = `<div style="display:flex;justify-content:space-between;align-items:flex-start"><div><div class="muted">🏡 마을 방 번호</div><div class="code">${room.code}</div></div><button class="btn" id="mini" style="padding:6px 10px">▾ 작게</button></div>
       <div class="qrrow"><div class="qr" id="qr"></div><div class="muted">학생은 <b>QR을 찍거나</b>, 자기 <b>📒 포트폴리오</b>에 <b>방 번호</b>를 적어요 → 별명으로 들어와요 (실명 X)<br><br>${setName()} · ${cfg.grade}학년</div></div>
       <div class="lab">👥 마을에 있는 친구 ${on.length}/${MAXK}명</div>
-      ${on.length ? `<div class="kids">${on.map(k => `<span class="kid">${k.dg ? "⚔️" : k.emoji} ${esc(k.name)}</span>`).join("")}</div>` : `<p class="muted">학생이 들어오면 자기 집 앞에 나타나요.</p>`}`;
+      ${on.length ? `<div class="kids">${on.map(k => `<span class="kid">${k.dg ? "⚔️" : k.emoji} ${esc(k.name)}</span>`).join("")}</div>` : `<p class="muted">학생이 들어오면 자기 집 앞에 나타나요.</p>`}
+      ${growHTML()}`;
   }
   if (html !== lastPaint) {
     lastPaint = html; box.innerHTML = html; box.classList.toggle("mini", room.phase === "open" && room.mini);
@@ -1221,7 +1270,7 @@ if (TV) { tvPaint(); if (sessionStorage.getItem("town:code")) openRoom(); }   //
 else if (PREVIEW) { if (!town.helped) openHelp(); }
 else { if (code) connect(); else joinPanel(); }
 refreshStars();
-window.__town = { addOther, removeOther, tick: (sec = 1) => { for (let i = 0; i < sec * 30; i++) tick(1 / 30); }, SHOPCAM, me, bots, others, conns, homes, NPCS, stars, plots, town, get engine() { return engine; }, openQuiz, openShop, answer, Q, refreshStars, addCoins: n => { W.gift(n, "시험"); hud(); }, get W() { return W; }, PORTALS, panel, closePanel, renderer, doors, room, net, openRoom, closeRoom, syncDoors, tvState, gotAns, get MY_PLOT() { return MY_PLOT; } };
+window.__town = { TREES, setGrow, growCheck, GROW, growHouse, learned, addOther, removeOther, tick: (sec = 1) => { for (let i = 0; i < sec * 30; i++) tick(1 / 30); }, SHOPCAM, me, bots, others, conns, homes, NPCS, stars, plots, town, get engine() { return engine; }, openQuiz, openShop, answer, Q, refreshStars, addCoins: n => { W.gift(n, "시험"); hud(); }, get W() { return W; }, PORTALS, panel, closePanel, renderer, doors, room, net, openRoom, closeRoom, syncDoors, tvState, gotAns, get MY_PLOT() { return MY_PLOT; } };
 </script>
 </body>
 </html>

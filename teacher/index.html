@@ -112,6 +112,7 @@
     else { const qs = G.topWrong(S.qs, 3), hp = G.helpKids(S.kids);
       $("today").innerHTML = `<div class="tl"><span>👥 참여</span><span>${ks.length}명 · 문제 ${ks.reduce((a, k) => a + k.n, 0).toLocaleString()}개</span></div>
         <div class="tl"><span>❗ 많이 틀린 문제</span><span>${qs.length ? qs.map(q => `${esc(q.q)} <span class="hot">${Math.round(q.wrong / q.n * 100)}% 틀림</span>`).join("<br>") + `<br><a href="report.html?p=1&make=1">📚 이 문제들로 복습 세트 만들기 →</a>` : "없어요 👏"}</span></div>
+        <div class="tl"><span>🌳 배움 나무</span><span>${(g => G.GROW_S.map(s => `${s} ${G.growLv(g[s])}단계`).join(" · "))(G.classGrow())} <small class="muted">· 🏡 마을 광장에서 자라요</small></span></div>
         <div class="tl"><span>🙋 도움이 필요한 학생</span><span>${hp.length ? hp.slice(0, 5).map(k => esc(k.name)).join(", ") + (hp.length > 5 ? ` 외 ${hp.length - 5}명` : "") : "없어요 👏"}</span></div>
         <p style="margin:8px 0 0"><a href="report.html?p=1">결과판에서 자세히 보기 →</a></p>`; }
     const BK = G.Backup, st = BK ? BK.stats() : { sets: 0, nicks: 0 }, last = BK ? BK.lastAt() : 0, d = Math.floor((Date.now() - last) / 864e5);

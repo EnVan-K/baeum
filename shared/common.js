@@ -266,5 +266,28 @@
   // 📋 결과판·본부가 함께 쓰는 기준: 도움이 필요한 학생(5문제 이상 풀고 정답률 60% 아래) · 많이 틀린 문제(3번 이상 푼 것 먼저)
   const helpKids = kids => Object.entries(kids).map(([pid, k]) => Object.assign({}, k, { pid })).filter(k => k.n >= 5 && k.right / k.n < 0.6).sort((a, b) => a.right / a.n - b.right / b.n);
   const topWrong = (qs, max) => { const all = Object.values(qs).filter(q => q.n > 0 && q.wrong > 0), many = all.filter(q => q.n >= 3); return (many.length ? many : all).sort((a, b) => b.wrong / b.n - a.wrong / a.n || b.wrong - a.wrong).slice(0, max); };
-  window.Game = { helpKids, topWrong, Store, QuizEngine, showQuiz, toast, renderBoxes, shuffle, el, classResults, archiveDay, summarizeDay, qGroup, Backup };
+  // 🌳 우리 반 배움 나무: 반 전체가 과목별로 맞힌 문제 수 (지난 기록 + 오늘 · 레이싱·레이드·마을·던전 모두)
+  //   선생님 세트 문제는 세트의 과목으로 셈 · 단계 = GROW_TH를 몇 개 넘었나 (0 새싹 ~ 6 황금 열매)
+  const GROW_S = ["수학", "과학", "사회", "국어", "영어"], GROW_TH = [10, 40, 100, 200, 400, 700];
+  const growLv = n => GROW_TH.filter(t => n >= t).length;
+  let growHist = null;   // 지난 기록 몫은 1분 동안 다시 씀 (답할 때마다 큰 기록을 다시 읽지 않게)
+  function classGrow() {
+    const nm = t => String(t || "").replace(/^[^\p{L}\p{N}]+/u, "").trim(), bySet = {};
+    (Store.load("edu:sets", []) || []).forEach(s => { if (s && s.title) bySet[nm(s.title)] = s.subject; });
+    const subj = g => GROW_S.includes(g) ? g : GROW_S.includes(bySet[nm(g)]) ? bySet[nm(g)] : null;
+    const add = (o, D) => Object.values(D.kids || {}).forEach(k => Object.entries(k.sb || {}).forEach(([g, b]) => { const s = subj(g); if (s) o[s] = (o[s] || 0) + (+b[1] || 0); }));
+    const R = classResults();   // 날이 바뀌었으면 어제 것을 지난 기록으로 옮김
+    if (!growHist || Date.now() - growHist.at > 60000) { const o = {}; (Store.load("class:history", []) || []).forEach(d => add(o, d)); growHist = { at: Date.now(), v: o }; }
+    const out = Object.assign({}, growHist.v);
+    if (R && Array.isArray(R.races) && R.races.length) add(out, summarizeDay(R));
+    return Object.fromEntries(GROW_S.map(s => [s, out[s] || 0]));
+  }
+  // 이 별명이 '익힌 문제' 수: 기억 상자(기본 문제 + 선생님 세트마다 따로) 모두에서 한 번 이상 맞혀 올라간 문제
+  function learnedCount(ns) {
+    let n = 0; if (!ns) return 0;
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!k || !k.startsWith(ns) || !k.endsWith(":srs")) continue;
+      const v = Store.load(k, null); if (v && v.cards) Object.values(v.cards).forEach(c => { if (c && c.box >= 2) n++; }); }
+    return n;
+  }
+  window.Game = { GROW_S, GROW_TH, growLv, classGrow, learnedCount, helpKids, topWrong, Store, QuizEngine, showQuiz, toast, renderBoxes, shuffle, el, classResults, archiveDay, summarizeDay, qGroup, Backup };
 })();
