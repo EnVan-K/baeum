@@ -95,7 +95,7 @@ function save(now) {
 }
 function renderList() {
   $("slist").innerHTML = sets.length ? sets.map(s => { const k = kindsOf(s);
-    return `<button class="sitem ${s.id === cur ? "on" : ""}" data-id="${s.id}"><b>${esc(s.title || "(제목 없음)")}${s.from ? `<span class="tag">받은 세트</span>` : ""}</b><small>${esc(s.subject)} · 고르기 ${k.pick} · 빈칸 ${k.blank}</small></button>`; }).join("")
+    return `<button class="sitem ${s.id === cur ? "on" : ""}" data-id="${s.id}"><b>${esc(s.title || "(제목 없음)")}${s.from ? `<span class="tag">받은 세트</span>` : ""}${s.review ? `<span class="tag">🔁 복습</span>` : ""}</b><small>${esc(s.subject)} · 고르기 ${k.pick} · 빈칸 ${k.blank}</small></button>`; }).join("")
     : `<p class="muted">아직 세트가 없어요.</p>`;
 }
 const sumHTML = s => { const k = kindsOf(s), bad = s.qs.filter(q => check(q) && !isEmpty(q)).length;

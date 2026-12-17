@@ -33,6 +33,11 @@
   .gm { white-space: nowrap; font-size: .82rem; }
   .star { display: flex; flex-wrap: wrap; gap: 6px; }
   .star span { background: var(--pick); border: 1px solid #ffd23f; border-radius: 99px; padding: 4px 10px; font-weight: 800; font-size: .86rem; }
+  .mkb { margin-top: auto; align-self: flex-start; } .top3 .panel .mkb { margin-top: 10px; }
+  .mk #mkT { width: min(360px, 100%); font: inherit; padding: 8px 10px; border-radius: 10px; border: 2px solid var(--line); background: var(--panel); color: var(--ink); }
+  .mkl { max-height: 46vh; overflow: auto; border: 1px solid var(--line); border-radius: 12px; margin: 10px 0; }
+  .mkr { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-top: 1px solid var(--line); cursor: pointer; font-size: .92rem; line-height: 1.4; } .mkr:first-child { border-top: 0; }
+  .mkr input { margin-top: 3px; width: 18px; height: 18px; flex: none; } .mkr small { display: block; color: var(--muted); } .mkr.off { opacity: .55; cursor: default; }
   .detail { background: var(--panel); border: 2px solid #ffd23f; border-radius: 16px; padding: 14px 16px; margin-bottom: 12px; } .detail .two > div { min-width: 0; }
   .empty { text-align: center; padding: 40px 10px; color: var(--muted); }
   .x { float: right; }
@@ -103,6 +108,57 @@ const bars = (obj, minN) => Object.entries(obj).filter(([, [n]]) => n >= (minN |
 // 펼친 칸은 다시 그려도(기간 바꾸기·정렬·새 결과) 그대로
 const openF = new Set();
 const fold = (id, title, sub, body) => `<details class="fold" data-fold="${id}" ${openF.has(id) ? "open" : ""}><summary>${title} <small>${sub}</small></summary><div class="in">${body}</div></details>`;
+// ───── 📚 틀린 문제로 복습 세트 만들기 ─────
+//  기록에는 문제 글·정답·학생이 고른 오답만 남음 → 문제은행·선생님 세트에서 같은 문제를 찾아 원래 모양 그대로 가져오고,
+//  못 찾으면(세트를 지웠을 때) 정답 + 학생들이 많이 고른 오답으로 보기를 다시 만듦
+const SUBJ = ["수학", "과학", "사회", "국어", "영어", "기타"];
+let mk = new URLSearchParams(location.search).has("make") ? { on: true } : null;
+const qKey = q => q.q + "‖" + q.a;
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const ansOf = q => QF.kind(q) === "blank" ? QF.answers(q)[0] || "" : q.c.filter((x, i) => x && q.ok.includes(i)).join(" / ");
+function qIndex() {
+  const idx = new Map(), add = q => { if (!q || !q.q) return; const a = idx.get(q.q) || []; a.push(q); idx.set(q.q, a); };
+  (Store.load("edu:sets", []) || []).forEach(s => (s.qs || []).forEach(q => add(QF.norm(q))));
+  [...(window.QUESTION_BANK || []), ...(window.BLANK_BANK || [])].forEach(q => add(QF.norm(q)));
+  return idx;
+}
+function rebuild(w, idx) {   // → { q, how: "orig" | "new" } 또는 null(다시 만들 수 없음)
+  const c = idx.get(w.q) || [], hit = c.find(q => ansOf(q) === w.a) || c[0];
+  if (hit && !QF.check(hit)) return { q: Object.assign(QF.pack(hit), { id: uid() }), how: "orig" };
+  if (!w.a || w.a.includes(" / ")) return null;
+  const wr = Object.entries(w.w || {}).sort((a, b) => b[1] - a[1]).map(([t]) => String(t).trim()).filter(t => t && t !== w.a && !/^\(/.test(t) && t.length <= QF.LIM.c).slice(0, 3);
+  const o = wr.length && w.a.length <= QF.LIM.c && !/\(\s*\)/.test(w.q) ? QF.norm({ q: w.q, c: [w.a, ...wr], ok: [0], legacy: true }) : QF.norm({ q: w.q, ans: w.a });
+  return QF.check(o) ? null : { q: Object.assign(QF.pack(o), { id: uid() }), how: QF.kind(o) === "blank" ? "blank" : "new" };
+}
+function mkHTML(qs, days) {
+  if (mk.done) return `<div class="detail mk"><button class="btn x" id="mkX">✕ 닫기</button><h2>✅ 「${esc(mk.done.title)}」 세트를 만들었어요 <small class="muted">${mk.done.n}문제</small></h2>
+    <p class="hint" style="margin:0 0 8px">어디에서 쓸까요? 누르면 그 활동에 이 세트가 골라진 채로 열려요.</p>
+    <div class="bar2"><button class="btn primary" data-use="race">🏁 레이싱</button><button class="btn primary" data-use="raid">🐉 레이드</button><button class="btn primary" data-use="town">🏡 마을</button><a class="btn" href="sets.html">✏️ 문제 고치기</a></div></div>`;
+  const idx = qIndex(), list = qs.slice(0, 30).map(w => ({ w, k: qKey(w), r: rebuild(w, idx) }));
+  if (!mk.pick) mk.pick = new Set(list.filter(x => x.r).slice(0, 15).map(x => x.k));
+  mk.list = list;
+  const n = list.filter(x => x.r && mk.pick.has(x.k)).length;
+  if (mk.title == null) mk.title = `복습 ${days.length > 1 ? dlabel(days[0].t) + "~" + dlabel(days[days.length - 1].t) : dlabel(days[0].t)}`;
+  return `<div class="detail mk"><button class="btn x" id="mkX">✕ 닫기</button><h2>📚 틀린 문제로 복습 세트 만들기</h2>
+    <p class="hint" style="margin:0 0 8px">오답률이 높은 문제부터 15개를 골라 두었어요. 빼거나 더할 수 있어요.</p>
+    <label class="lab" for="mkT">세트 이름</label><input id="mkT" maxlength="30" value="${esc(mk.title)}">
+    <div class="mkl">${list.map(x => `<label class="mkr ${x.r ? "" : "off"}"><input type="checkbox" data-mk="${esc(x.k)}" ${x.r && mk.pick.has(x.k) ? "checked" : ""} ${x.r ? "" : "disabled"}>
+      <span><b>${esc(x.w.q)}</b> <span class="hot">${pct(x.w.wrong, x.w.n)}%</span><small>정답 ${esc(x.w.a)}${!x.r ? " · ⚠️ 원래 문제를 찾을 수 없어 넣을 수 없어요" : x.r.how === "new" ? " · 보기는 학생들이 고른 답으로 다시 만들어요" : x.r.how === "blank" ? " · 빈칸 채우기 문제로 다시 만들어요" : ""}</small></span></label>`).join("")}</div>
+    <div class="bar2"><button class="btn primary" id="mkGo" ${n ? "" : "disabled"}>📚 ${n}문제로 만들기</button><span class="hint">한 판에 15문제가 나와요. 적으면 되풀이돼요.</span></div></div>`;
+}
+function mkSave() {
+  const pick = mk.list.filter(x => x.r && mk.pick.has(x.k)); if (!pick.length) return;
+  const cnt = {}; pick.forEach(x => { if (SUBJ.includes(x.w.grp)) cnt[x.w.grp] = (cnt[x.w.grp] || 0) + 1; });
+  const subject = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0]?.[0] || "기타";
+  const title = (String(mk.title || "").trim() || "복습").slice(0, 30), set = { id: uid(), title, subject, updated: Date.now(), review: true, qs: pick.map(x => x.r.q) };
+  const sets = Store.load("edu:sets", []) || []; sets.unshift(set);
+  try { localStorage.setItem("edu:sets", JSON.stringify(sets)); } catch (e) { alert("저장 공간이 모자라요. 보관함·백업 화면에서 정리한 뒤 다시 해 주세요."); return; }
+  mk.done = { id: set.id, title, n: set.qs.length }; render();
+}
+function mkUse(k) {
+  const [key, url] = { race: ["class:cfg", "class.html"], raid: ["raid:cfg", "raid-tv.html"], town: ["town:cfg", "../play/village.html"] }[k];
+  const c = Store.load(key, {}) || {}; c.set = mk.done.id; Store.save(key, c); location.href = url;
+}
 let ALL = [], M = null;
 function render() {
   ALL = allDays(); const days = pick(ALL); M = merge(days);
@@ -128,9 +184,10 @@ function render() {
   $("view").innerHTML = `
     <div class="top3">
       <div class="panel"><h2>👥 참여</h2><div class="big">${ks.length}<small>명</small></div><div class="sub">문제 ${totN.toLocaleString()}개 · 정답률 ${pct(totR, totN)}%<br>${M.days > 1 ? `${M.days}일 수업 · ${dlabel(days[0].t)} ~ ${dlabel(days[days.length - 1].t)}` : dlabel(days[0].t)}</div></div>
-      <div class="panel"><h2>❗ 많이 틀린 문제</h2>${hard.map(q => `<div class="qrow">${esc(q.q)} <span class="hot">${pct(q.wrong, q.n)}%</span><small>정답 ${esc(q.a)} · ${q.n}번 중 ${q.wrong}번 틀림</small></div>`).join("") || `<p class="muted" style="margin:0">틀린 문제가 없어요 👏</p>`}</div>
+      <div class="panel"><h2>❗ 많이 틀린 문제</h2>${hard.map(q => `<div class="qrow">${esc(q.q)} <span class="hot">${pct(q.wrong, q.n)}%</span><small>정답 ${esc(q.a)} · ${q.n}번 중 ${q.wrong}번 틀림</small></div>`).join("") || `<p class="muted" style="margin:0">틀린 문제가 없어요 👏</p>`}${qs.length ? `<button class="btn mkb" id="mkOpen">📚 복습 세트 만들기</button>` : ""}</div>
       <div class="panel"><h2>🙋 도움이 필요한 학생</h2>${help.slice(0, 5).map(k => `<button class="who" data-who="${esc(k.pid)}"><span>${esc(k.name)}</span><span class="hot">${pct(k.right, k.n)}%</span></button>`).join("") || `<p class="muted" style="margin:0">모두 잘하고 있어요 👏</p>`}<div class="sub" style="margin-top:auto">${help.length > 5 ? `외 ${help.length - 5}명 · ` : ""}${help.length ? "이름을 누르면 틀린 문제가 나와요" : "정답률 60% 아래인 학생이 없어요"}</div></div>
     </div>
+    ${mk && mk.on && qs.length ? mkHTML(qs, days) : ""}
     ${k0 ? kidDetail(k0) : ""}
     ${fold("kids", "🙋 학생 모두 보기", `${ks.length}명`, `<p class="hint" style="margin:0 0 8px">줄을 누르면 그 학생이 틀린 문제가, 머리글을 누르면 정렬이 돼요.</p>
       <div class="scroll"><table><tr><th data-sort="name">별명</th><th data-sort="days" class="num">참여한 날</th><th class="hide-s">게임</th><th data-sort="n" class="num">맞힘/문제</th><th data-sort="pct" class="num">정답률 ${sortK === "pct" ? "▼" : sortK === "low" ? "▲" : ""}</th><th class="hide-s">약한 과목</th><th>최근 7일</th></tr>
@@ -165,6 +222,12 @@ function bind() {
   document.querySelectorAll("tr.kid").forEach(r => r.onclick = () => { sel = sel === r.dataset.k ? null : r.dataset.k; render(); const d = sel && document.querySelector(".detail"); if (d) d.scrollIntoView({ block: "start", behavior: "smooth" }); });
   document.querySelectorAll("th[data-sort]").forEach(h => h.onclick = () => { const k = h.dataset.sort; sortK = k === "pct" && sortK === "pct" ? "low" : k; Store.save("report:sort", sortK); render(); });
   const c = $("closeK"); if (c) c.onclick = () => { sel = null; render(); };
+  const mo = $("mkOpen"); if (mo) mo.onclick = () => { mk = { on: true }; render(); const d = document.querySelector(".mk"); if (d) d.scrollIntoView({ block: "start", behavior: "smooth" }); };
+  const mx = $("mkX"); if (mx) mx.onclick = () => { mk = null; render(); };
+  const mt = $("mkT"); if (mt) mt.oninput = () => { mk.title = mt.value; };
+  document.querySelectorAll("[data-mk]").forEach(b => b.onchange = () => { b.checked ? mk.pick.add(b.dataset.mk) : mk.pick.delete(b.dataset.mk); const n = mk.list.filter(x => x.r && mk.pick.has(x.k)).length, g = $("mkGo"); g.disabled = !n; g.textContent = `📚 ${n}문제로 만들기`; });
+  const mg = $("mkGo"); if (mg) mg.onclick = mkSave;
+  document.querySelectorAll("[data-use]").forEach(b => b.onclick = () => mkUse(b.dataset.use));
   const x = $("xlsx"); if (x) x.onclick = saveXlsx;
   const h = $("clrH"); if (h) h.onclick = () => { if (!confirm("지난날 기록(오늘 것 빼고)을 모두 지울까요? 되돌릴 수 없어요.\n먼저 「📥 엑셀로 저장」을 해 두면 좋아요.")) return; Store.clear("class:history"); render(); };
 }
