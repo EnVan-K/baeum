@@ -390,6 +390,7 @@ const GRADE = {
   5: { sp: 1, cps: 7, assist: 0, ai: 1 }, 6: { sp: 1.06, cps: 8, assist: 0, ai: 1 } };
 let myGrade = GRADE[PLAYER.grade] ? PLAYER.grade : 5, raceGrade = myGrade;
 const G = () => GRADE[raceGrade] || GRADE[5];
+Game.QuizEngine.gradeOf = () => raceGrade;
 function applyGradeUI() { document.body.classList.remove("gf-big", "gf-mid"); if (G().font) document.body.classList.add(G().font); }
 // 문제 읽어주기 (브라우저 음성, 한국어 목소리가 있을 때)
 const Speech = {
@@ -1653,7 +1654,7 @@ function drawMini() {
 }
 function hud() {
   const order = racers.slice().sort((a, b) => progress(b) - progress(a));
-  $("rank").innerHTML = `${order.indexOf(me) + 1}<small>/${racers.length}위</small>`;
+  $("rank").innerHTML = hideRank() ? `🏁<small> LAP</small>` : `${order.indexOf(me) + 1}<small>/${racers.length}위</small>`;
   $("lap").textContent = `LAP ${Math.min(LAPS, Math.max(1, me.lap + 1))}/${LAPS}`;
   renderItem();
   $("time").textContent = fmt(raceTime); $("score").textContent = log.filter(l => l.ok).length; $("hcoin").textContent = raceCoins;
@@ -1744,6 +1745,22 @@ function startCountdown() {
   Sound.init(); resetRace(); state = "count"; countT = 3.2; lastCount = ""; ensureDaily(); misDoneRace = []; raceStreakNow = 0; raceOff = false; raceStartXP = prof.xp;
   if (mp.solo) mpMyState("race");
 }
+// 🙈 선생님이 '순위 숨기기'를 고른 수업 방: 등수 대신 '지난번의 나'와 비교
+const hideRank = () => !!(mp.on && mp.cls && mp.rules && mp.rules.rank === "hide");
+function meVsPast(right, n, time) {   // 하루에 한 줄씩: 그날 가장 좋은 정답률·기록
+  if (!n) return "";   // 문제를 하나도 안 푼 판(바로 끝남)은 비교하지 않음
+  const key = NS + "racer:days", D = Store.load(key, {}), today = new Date().toDateString();
+  const past = Object.keys(D).filter(d => d !== today).sort((a, b) => new Date(b) - new Date(a))[0], p = past ? D[past] : null;
+  const t = D[today] || { right: 0, n: 0, time: 0, races: 0 }, pct = n ? right / n : 0;
+  if (!t.n || pct > t.right / t.n) { t.right = right; t.n = n; }
+  if (!t.time || (time && time < t.time)) t.time = time; t.races = (t.races || 0) + 1; D[today] = t;
+  const keep = Object.keys(D).sort((a, b) => new Date(b) - new Date(a)).slice(0, 30); Store.save(key, Object.fromEntries(keep.map(k => [k, D[k]])));
+  if (!p || !p.n) return `<div class="panel" style="margin:10px 0">📅 <b>오늘의 나</b> · 정답 ${right}/${n}${time ? ` · 기록 ${fmt(time)}` : ""}<br><span class="muted">다음에 달리면 오늘의 나와 비교해 줄게요</span></div>`;
+  const dp = Math.round((pct - p.right / p.n) * 100), dt = p.time && time ? p.time - time : 0, md = new Date(past);
+  return `<div class="panel" style="margin:10px 0">📅 <b>지난번(${md.getMonth() + 1}월 ${md.getDate()}일)의 나</b>와 비교<br>
+    정답률 ${Math.round(p.right / p.n * 100)}% → <b>${Math.round(pct * 100)}%</b> ${dp > 0 ? `<span style="color:var(--good)">▲ ${dp}%p 올랐어요!</span>` : dp < 0 ? `<span class="muted">▼ ${-dp}%p · 다음엔 더 잘할 수 있어요</span>` : "· 그대로예요"}<br>
+    ${p.time && time ? `기록 ${fmt(p.time)} → <b>${fmt(time)}</b>` : ""} ${dt > 0.05 ? `<span style="color:var(--good)">▲ ${dt.toFixed(1)}초 빨라졌어요!</span>` : ""}</div>`;
+}
 function finish() {
   state = "finish"; crowd.hype = 1; Sound.finish(); Speech.stop(); closePop(); closePause();
   if (mp.on) { mp.rank = 1 + racers.filter(r => r !== me && r.done).length; mpMyState("result"); }
@@ -1785,12 +1802,13 @@ function finish() {
       misHTML(misDoneRace) +
       (lv1 > lv0 ? `<div class="lvup">🎉 ${L.i} ${L.n} 면허를 땄어요!<br><span style="font-weight:600">새로 열림: ${unlocksAt(lv1).join(" · ")}</span></div>` : "") +
       (newT.length ? `<div class="lvup" style="background:#fff6d6;border-color:#ffd23f">🏆 새 보물 ${newT.map(([e, n]) => e + " " + n).join(" · ")}<br><span style="font-weight:600">🏡 배움 마을 내 집 마당에 놓을 수 있어요</span></div>` : "");
-    $("endBox").innerHTML = `${SBH()}<h1>${["🥇", "🥈", "🥉"][rank - 1] || "🏅"} ${rank}위 완주!</h1>
-      <p>기록 ${fmt(me.finishTime)} · 정답 <b>${right}/${log.length}</b>${right === log.length ? " · 🌟 퍼펙트!" : ""}</p>
+    const pastHTML = meVsPast(right, log.length, me.cut ? 0 : me.finishTime);
+    $("endBox").innerHTML = `${SBH()}<h1>${hideRank() ? "🏁 완주!" : `${["🥇", "🥈", "🥉"][rank - 1] || "🏅"} ${rank}위 완주!`}</h1>
+      <p>기록 ${fmt(me.finishTime)} · 정답 <b>${right}/${log.length}</b>${log.length && right === log.length ? " · 🌟 퍼펙트!" : ""}</p>
       ${rewardHTML}
       <p class="muted" style="margin:0">🎁 아이템 ${itemStats.got}개 얻고 ${itemStats.used}개 사용 · ⭐ 복습 스타 ${itemStats.star}번 · 🛡️ 방패로 막은 오답 ${itemStats.blocked}번</p>
       ${me.cut ? `<p class="muted" style="margin:6px 0 0">⏹ 선생님이 레이스를 끝냈어요. 여기까지 푼 문제로 기록했어요.</p>` : ""}
-      ${mp.on ? `<div class="panel" style="margin:10px 0" id="mpStand">${standHTML()}</div>` : `<div class="panel" style="margin:10px 0">${order.map((r, i) => `<div>${i + 1}. ${r.name} — ${fmt(r.finishTime)}</div>`).join("")}</div>`}
+      ${pastHTML}${hideRank() ? "" : mp.on ? `<div class="panel" style="margin:10px 0" id="mpStand">${standHTML()}</div>` : `<div class="panel" style="margin:10px 0">${order.map((r, i) => `<div>${i + 1}. ${r.name} — ${fmt(r.finishTime)}</div>`).join("")}</div>`}
       <h3 style="margin:14px 0 4px">📒 복습 노트 ${wrong.length ? `(${wrong.length}문제 — 다음 레이스에 먼저 나와요)` : ""}</h3>
       ${wrong.length ? wrong.map(w => `<div class="wrongItem"><b>${stemHTML(w.stem, / 옳지 않은 것은\?$/.test(w.stem))}</b><br>${w.q.kind === "blank" ? "내 답" : "내 선택"}: ${w.chose} → <span style="color:var(--good);font-weight:700">정답: ${w.ans}</span>${w.q.e ? `<div class="muted">💡 ${w.q.e}</div>` : ""}</div>`).join("") : `<p class="muted">틀린 문제가 없어요! 👏</p>`}
       ${mp.on ? `<div class="row" style="margin-top:14px;flex-wrap:wrap"><button class="btn primary big grow" id="again">👫 방으로 돌아가기</button><button class="btn big" id="mpOut">🚪 방 나가기</button></div>`
@@ -2127,7 +2145,8 @@ function clientData(d, code, timer) {
   else if (d.t === "s") applyState(d);
   else if (d.t === "snap") applySnap(d);
   else if (d.t === "end") classEnd(d.rn);
-  else if (d.t === "dup") { mp.bye = true; leaveMP("같은 별명이 다른 화면에서 들어와서 이 화면은 방에서 나왔어요"); }   // 같은 별명이 다른 기기·창에서 들어옴 → 다시 들어가지 않음(서로 밀어내기 반복 막기)
+  else if (d.t === "next") window.Game.Plan.follow(d, () => { mp.bye = true; mp.on = false; sessionStorage.removeItem("demo-racer:clsRoom"); try { mp.peer.destroy(); } catch (e) {} });
+  else if (d.t === "dup" || d.t === "kick") { mp.bye = true; leaveMP(d.t === "kick" ? "선생님이 이 방에서 내보냈어요. 선생님께 여쭤 보세요" : "같은 별명이 다른 화면에서 들어와서 이 화면은 방에서 나왔어요"); }   // 같은 별명이 다른 기기·창에서 들어옴 → 다시 들어가지 않음(서로 밀어내기 반복 막기)
   else if (d.t === "bye") { mp.bye = true; if (state === "intro") leaveMP(mp.solo ? "선생님이 연습 방을 닫았어요" : "선생님이 수업 방을 닫았어요"); }   // 달리는 중이면 이번 판은 끝까지
 }
 // 방장(선생님)과 트랙·문제가 다르면 그것으로 바꿔서 다시 들어감 → true
@@ -2370,7 +2389,7 @@ function loop(now) {
 resetRace(); step(0); showStart();
 { const j = sessionStorage.getItem("demo-racer:mpJoin") || (ROOM_Q.length === 4 ? ROOM_Q : "") || sessionStorage.getItem("demo-racer:clsRoom") || ""; if (j) { sessionStorage.removeItem("demo-racer:mpJoin"); openMP(); mpJoin(j); } }
 requestAnimationFrame(loop);
-window.__racer = { makeKart, applySnap, classEnd, bundle, PLAYER, NS, GRADE, get raceGrade() { return raceGrade; }, Speech, readNeed, SET, baseEngine, mp, remotes, mpHostStart, openMP, leaveMP, engine, ensureDaily, allBadges, openBadges, useItem, get itemStats() { return itemStats; }, prof, look: () => look, applyLook, TRACK_ID, levelOf, me, racers, gates, step, state: () => state, keys, get log() { return log; }, P, RT, ROAD_W, N, wrap, startCountdown, Sound, renderer, scene, camera, get quality() { return quality; }, LAKE, STAND, draw, composer, bloom, hemi, sun, get usePost() { return usePost; }, set usePost(v) { usePost = v; }, pop, openPop, popHint, gates, SEG, get ctrlMode() { return ctrlMode; }, set ctrlMode(v) { ctrlMode = v; }, openPause, handleBack, get paused() { return paused; }, qGate, PREVIEW, GAP, paintAccess, answerPop, closePop, get PLAY() { return PLAY; }, get RULE() { return RULE; }, set myPlay(v) { myPlay = v; }, wantK, negOK, BASE_BANK, SK, speedFx, rblur, get speedK() { return speedK; } };
+window.__racer = { meVsPast, hideRank, makeKart, applySnap, classEnd, bundle, PLAYER, NS, GRADE, get raceGrade() { return raceGrade; }, Speech, readNeed, SET, baseEngine, mp, remotes, mpHostStart, openMP, leaveMP, engine, ensureDaily, allBadges, openBadges, useItem, get itemStats() { return itemStats; }, prof, look: () => look, applyLook, TRACK_ID, levelOf, me, racers, gates, step, state: () => state, keys, get log() { return log; }, P, RT, ROAD_W, N, wrap, startCountdown, Sound, renderer, scene, camera, get quality() { return quality; }, LAKE, STAND, draw, composer, bloom, hemi, sun, get usePost() { return usePost; }, set usePost(v) { usePost = v; }, pop, openPop, popHint, gates, SEG, get ctrlMode() { return ctrlMode; }, set ctrlMode(v) { ctrlMode = v; }, openPause, handleBack, get paused() { return paused; }, qGate, PREVIEW, GAP, paintAccess, answerPop, closePop, get PLAY() { return PLAY; }, get RULE() { return RULE; }, set myPlay(v) { myPlay = v; }, wantK, negOK, BASE_BANK, SK, speedFx, rblur, get speedK() { return speedK; } };
 </script>
 </body>
 </html>

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>연결 점검</title>
+<link rel="stylesheet" href="../shared/common.css">
+<style>
+  body { display: grid; place-items: center; min-height: 100vh; margin: 0; }
+  .card { background: var(--panel); border-radius: 22px; padding: 28px 24px; max-width: 420px; width: calc(100% - 32px); text-align: center; box-shadow: 0 8px 30px rgba(0,0,0,.12); }
+  .em { font-size: 4rem; line-height: 1.1; } h1 { font-size: 1.4rem; margin: 10px 0 6px; } p { margin: 6px 0; }
+</style>
+</head>
+<body>
+<div class="card"><div class="em" id="em">⏳</div><h1 id="h">선생님 컴퓨터를 찾는 중…</h1><p class="muted" id="p">잠깐만 기다려 주세요</p></div>
+<script src="../shared/common.js"></script>
+<script>
+(async () => {
+  const $ = id => document.getElementById(id), show = (e, h, p) => { $("em").textContent = e; $("h").textContent = h; $("p").textContent = p; };
+  const code = (new URLSearchParams(location.search).get("c") || "").replace(/\D/g, "").slice(0, 4);
+  if (code.length !== 4) return show("❔", "점검 번호가 없어요", "선생님 화면의 QR을 다시 찍어 주세요");
+  const kind = /iPad|Tablet|Android(?!.*Mobile)/i.test(navigator.userAgent) ? "태블릿" : /Mobi|iPhone|Android/i.test(navigator.userAgent) ? "휴대폰" : "컴퓨터";
+  let Peer; try { Peer = (await import("https://cdn.jsdelivr.net/npm/peerjs@1.5.4/+esm")).Peer; } catch (e) { return show("❌", "연결 도구를 불러오지 못했어요", "인터넷 연결을 확인해 주세요"); }
+  const peer = new Peer({ debug: 0 });
+  const giveUp = setTimeout(() => show("❌", "선생님 컴퓨터와 이어지지 않았어요", "학교 와이파이가 막고 있을 수 있어요. 선생님 화면을 봐 주세요"), 20000);
+  peer.on("error", e => { clearTimeout(giveUp); show("❌", e.type === "peer-unavailable" ? "점검 번호를 찾지 못했어요" : "연결 도우미 서버에 닿지 않아요", e.type === "peer-unavailable" ? "선생님 화면이 열려 있는지 확인해 주세요" : "학교 방화벽이 막고 있을 수 있어요"); });
+  peer.on("open", () => {
+    const conn = peer.connect("jdracer-kr-chk-" + code, { reliable: true });
+    conn.on("open", () => conn.send({ t: "hi", kind, at: performance.now() }));
+    conn.on("data", m => {
+      if (m && m.t === "ping") conn.send({ t: "rtt", ms: performance.now() - m.at });
+      if (m && m.t === "done") { clearTimeout(giveUp); show("✅", "선생님 컴퓨터와 이어졌어요!", m.path === "relay" ? "중계 서버를 거쳐 이어졌어요 · 이 창은 닫아도 돼요" : "이 창은 닫아도 돼요"); }
+    });
+  });
+})();
+</script>
+</body>
+</html>

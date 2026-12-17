@@ -242,7 +242,7 @@ const days = new Set([...LOG.filter(r => r[2] > 0 && r[1] !== "gift" && r[1] !==
 const nPlayed = Object.values(played).filter(Boolean).length;
 const ACH = [   // [id, 아이콘, 이름, 설명, 지금, 목표, 보상 코인]
   ["first", "🌱", "첫 코인", "아무 게임에서나 처음 정답", Math.min(earned, 1), 1, 20],
-  ["explorer", "🧭", "네 게임 탐험가", "레이싱·레이드·마을·던전 모두 해 보기", nPlayed, 4, 100],
+  ["explorer", "🧭", "네 게임 탐험가", "레이싱·레이드·마을·던전·방탈출 중 4가지 해 보기", nPlayed, 4, 100],
   ["coin500", "💰", "코인 500", "지금까지 번 코인 500", earned, 500, 50],
   ["coin3000", "💎", "코인 3000", "지금까지 번 코인 3000", earned, 3000, 150],
   ["overcame", "🔁", "실수 극복", "틀렸던 문제를 다시 맞혀 📦3 이상으로 10개", overcame, 10, 80],
@@ -253,6 +253,8 @@ const ACH = [   // [id, 아이콘, 이름, 설명, 지금, 목표, 보상 코인
   ["house3", "🏰", "2층 집", "문제 30개를 익혀 마을에 2층 집 짓기", town ? (town.house || 1) : 0, 3, 60],
   ["dclear", "👑", "던전 정복", "지식 던전 보스 물리치기", dClears.length, 1, 60],
   ["raid3", "🐉", "레이드 3일", "서로 다른 날 보스 레이드 3번", raidDays, 3, 80],
+  ["escape1", "🗝️", "첫 탈출", "모둠 방탈출에서 친구들과 탈출하기", escRec.clears || 0, 1, 60],
+  ["escape5", "🔐", "탈출 달인", "모둠 방탈출 5번 탈출하기", escRec.clears || 0, 5, 100],
 ];
 const ok = a => a[4] >= a[5], claimed = Store.load(NS + "ach", {}) || {};
 const nAch = ACH.filter(ok).length, nReady = ACH.filter(a => ok(a) && !claimed[a[0]]).length;

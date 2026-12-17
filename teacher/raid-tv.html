@@ -646,6 +646,7 @@ const clean = t => String(t ?? "").replace(/</g, "＜").replace(/>/g, "＞").tri
 const MAX = 30, PREFIX = "jdracer-kr-";
 const ccfg = Store.load("class:cfg", {});
 const cfg = Object.assign({ set: ccfg.set || "none", grade: ccfg.grade || 3, play: "pop", k: "auto", neg: "auto", min: 5 }, Store.load("raid:cfg", {}));
+window.Game.Plan.take("raid", cfg);   // 🗓️ 오늘 수업 순서에서 고른 문제 세트
 const saveCfg = () => Store.save("raid:cfg", cfg);
 const validQ = q => !QF.check(QF.norm(q));
 const SETS = Store.load("edu:sets", []).filter(s => Array.isArray(s.qs) && s.qs.filter(validQ).length >= 3);
@@ -699,11 +700,20 @@ function drop(id) {
 const stMsg = () => ({ t: "st", hp: Math.ceil(boss.hp), max: boss.hpMax, left: Math.ceil(game.left), team: Math.round(team.hp), ph: boss.phase, ko: game.ko > 0 ? Math.ceil(game.ko) : 0,
   ch: charge && !charge.clearAt ? { n: charge.n, goal: charge.goal, left: Math.max(0, Math.ceil(charge.dur - charge.t)) } : null });
 const welcome = () => Object.assign(stMsg(), { t: "welcome", game: "raid", cls: true, code: room.code, rn: game.rn, grade: cfg.grade, set: setPayload(), rules: rules(), phase: game.phase, dur: game.dur });
+// 🚫 학생 내보내기 — 이 방이 열려 있는 동안 다시 못 들어옴 (「다시 받기」로 풀기)
+const kicked = new Map();   // pid → 별명
+function kickPid(pid) {
+  for (const o of [...conns.values()]) if (o.pid === pid) { kicked.set(pid, o.name || "친구"); send(o.conn, { t: "kick" }); const oc = o.conn; setTimeout(() => { try { oc.close(); } catch (e) {} }, 300); drop(o.id); }
+  if (!kicked.has(pid)) kicked.set(pid, "친구"); paint();
+}
+const kickList = () => { const m = new Map(); for (const o of conns.values()) if (o.pid && !m.has(o.pid)) m.set(o.pid, { pid: o.pid, name: o.name || "친구" }); return [...m.values()]; };
+if (true) Game.Kick.mount({ show: () => room.phase === "open", list: kickList, kicked: () => [...kicked].map(([pid, name]) => ({ pid, name })), kick: kickPid, unkick: pid => kicked.delete(pid) });
 function onData(conn, d) {
   if (!d || typeof d !== "object") return;
   const k = conns.get(conn.peer);
   if (d.t === "myq") { if (k) send(conn, window.Game.MyQ.take(d, k)); return; }
   if (d.t === "hello") {
+    if (kicked.has(String(d.pid || ""))) { send(conn, { t: "kick" }); setTimeout(() => { try { conn.close(); } catch (e) {} }, 300); return; }   // 🚫 선생님이 내보낸 학생
     const pid = String(d.pid || conn.peer).slice(0, 40);
     for (const o of conns.values()) if (o.pid === pid && o.id !== conn.peer) { send(o.conn, { t: "dup" }); const oc = o.conn; setTimeout(() => { try { oc.close(); } catch (e) {} }, 300); conns.delete(o.id); }   // 같은 별명이 다시 들어옴(새로 고침·다른 기기) → 예전 연결은 끝냄
     if (!slots.some(s => s.pid === pid) && slots.length >= MAX) { send(conn, { t: "full", max: MAX }); setTimeout(() => conn.close(), 500); return; }
@@ -879,9 +889,9 @@ function showSummary() {
     <h2 style="font-size:1.1rem;margin:6px 0">❗ 많이 틀린 문제 — 함께 다시 짚어 봐요</h2>
     ${qs.length ? `<table><tr><th>문제</th><th>정답</th><th>많이 고른 틀린 답</th><th class="num">틀림/푼 수</th></tr>${qs.map(q => `<tr><td>${esc(q.q)}</td><td><b>${esc(q.a)}</b></td><td class="muted">${esc(topW(q))}</td><td class="num"><span class="${q.wrong / q.n >= 0.4 ? "hot" : ""}">${q.wrong}/${q.n}</span></td></tr>`).join("")}</table>` : `<p class="muted">틀린 문제가 없어요! 👏</p>`}
     <p class="muted">개인 순위는 보여 주지 않아요. 학생별 기록은 <b>📈 결과판</b>에 별명으로 저장됐어요. 틀린 문제는 학생마다 복습 노트에 들어가 다음 게임에 다시 나와요.</p>
-    <div class="row"><button class="btn primary big" id="again">🔁 한 번 더 (같은 방)</button><a class="btn" href="report.html?p=1" target="_blank">📈 결과판 보기</a></div>`;
+    <div class="row">${window.Game.Plan.btn("raid")}<button class="btn ${window.Game.Plan.nextOf("raid") ? "" : "primary "}big" id="again">🔁 한 번 더 (같은 방)</button><a class="btn" href="report.html?p=1" target="_blank">📈 결과판 보기</a></div>`;
   $("summary").classList.add("on");
-  $("again").onclick = againRaid;
+  $("again").onclick = againRaid; window.Game.Plan.bind("raid", () => room.code, castAll, () => room.peer && room.peer.destroy());
 }
 
 // ───────────────── 돌리기 ─────────────────
@@ -894,14 +904,15 @@ reset(); paint();
 let simAt = performance.now();
 function sim(now) { let dt = Math.min(3, (now - simAt) / 1000); simAt = now; if (window.__pause) return;
   while (dt > 0) { const d = Math.min(0.05, dt); gameStep(d); update(d); dt -= d; } }
-renderer.setAnimationLoop(() => { sim(performance.now()); composer.render(); });
+const AQ = Game.AutoQuality({ renderer, composer, bloom, scene, resize }); let aqT = performance.now();
+renderer.setAnimationLoop(() => { const t = performance.now(); AQ.tick((t - aqT) / 1000); aqT = t; sim(t); composer.render(); });
 setInterval(() => { const n = performance.now(); if (n - simAt > 400) sim(n); }, 500);
 addEventListener("beforeunload", () => { if (room.peer) try { room.peer.destroy(); } catch (e) {} });
 if (sessionStorage.getItem("raid:code")) openRoom();   // 새로 고침 → 같은 방 번호로 다시 열기
 // 시험용: 가짜 학생 넣기 · 정답 보내기
 let fakeN = 0;
 function fake(n = 1) { for (let i = 0; i < n; i++) { const id = "fake" + (++fakeN), kk = { id, pid: "pf" + fakeN, name: `${["용감한", "신나는", "반짝이는", "씩씩한", "날쌘"][fakeN % 5]} ${["수달", "토끼", "펭귄", "여우", "판다", "곰"][fakeN % 6]} ${fakeN}`, emoji: "🙂", grade: 3, conn: null }; conns.set(id, kk); addSlot(kk); } paint(); }
-window.__raid = { step(sec, dt = 1 / 60) { for (let t = 0; t < sec; t += dt) { gameStep(dt); update(dt); } composer.render(); }, fake, startRaid, gotAns: (id, d) => gotAns(conns.get(id), d), conns, slots, game, boss, team, cfg, room, flee, stopRaid, againRaid, startCharge, get charge() { return charge; }, get kids() { return kids; }, camera };
+window.__raid = { AQ, step(sec, dt = 1 / 60) { for (let t = 0; t < sec; t += dt) { gameStep(dt); update(dt); } composer.render(); }, fake, startRaid, gotAns: (id, d) => gotAns(conns.get(id), d), conns, slots, game, boss, team, cfg, room, flee, stopRaid, againRaid, startCharge, get charge() { return charge; }, get kids() { return kids; }, camera };
 </script>
 </body>
 </html>

@@ -17,6 +17,7 @@
     ["sets", "sets.html", "📚", "문제 세트"],
     ["report", "report.html", "📈", "결과판"],
     ["vault", "vault.html", "🗄️", "보관함·백업"],
+    ["check", "check.html", "📡", "연결 점검"],
     ["help", "help.html", "❔", "쓰는 법"],
   ];
   const css = `.tnav{display:flex;gap:4px;align-items:center;overflow-x:auto;scrollbar-width:thin;margin:0 0 10px;padding:6px;background:var(--panel,#fff);border:1px solid var(--line,#dde3ee);border-radius:14px;-webkit-overflow-scrolling:touch}

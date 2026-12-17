@@ -74,7 +74,8 @@ const ST = { lobby: "대기", race: "달리는 중", result: "결과 보는 중"
 
 // ───── 저장 ─────
 // class:cfg 수업 설정 · class:vault 학급 보관함(별명별 기록 묶음) · class:results 오늘 결과
-const cfg = Object.assign({ set: "none", grade: 3, track: "meadow", mode: "all", play: "lane", k: "auto", neg: "auto", gap: 10 }, Store.load("class:cfg", {}));
+const cfg = Object.assign({ set: "none", grade: 3, track: "meadow", mode: "all", play: "lane", k: "auto", neg: "auto", gap: 10, rank: "show" }, Store.load("class:cfg", {}));
+window.Game.Plan.take("race", cfg);   // 🗓️ 오늘 수업 순서에서 고른 문제 세트
 const GAPS = [8, 10, 15, 20];   // 문제 간격(초)
 const saveCfg = () => Store.save("class:cfg", cfg);
 let vault = Store.load("class:vault", {});
@@ -93,7 +94,7 @@ const PLAYS = { lane: ["🛣️", "차선 고르기", "길 위 2~3개 차선 중
 const kindCount = () => { const s = SETS.find(x => x.id === cfg.set), qs = s ? s.qs.filter(validQ).map(QF.norm) : [...window.QUESTION_BANK, ...(window.BLANK_BANK || [])].map(QF.norm);
   const b = qs.filter(q => QF.kind(q) === "blank").length; return { pick: qs.length - b, blank: b, stmt: qs.filter(q => QF.kind(q) === "stmt").length }; };
 const playOK = p => { const n = kindCount(); return p === "blank" ? n.blank >= 1 : n.pick >= 1; };
-const rules = () => ({ play: playOK(cfg.play) ? cfg.play : playOK("lane") ? "lane" : "blank", k: cfg.k, neg: cfg.neg, gap: +cfg.gap || 10 });
+const rules = () => ({ play: playOK(cfg.play) ? cfg.play : playOK("lane") ? "lane" : "blank", k: cfg.k, neg: cfg.neg, gap: +cfg.gap || 10, rank: cfg.rank === "hide" ? "hide" : "show" });
 const SOLO = () => cfg.mode === "solo";   // 🏃 각자 연습: 학생마다 컴퓨터 카트와 원할 때 달리고, 결과만 모음
 if (cfg.set !== "none" && !SETS.some(s => s.id === cfg.set)) cfg.set = "none";
 const setPayload = () => { const s = SETS.find(x => x.id === cfg.set); return s ? { id: s.id, title: s.title, subject: s.subject, updated: s.updated, qs: s.qs.filter(validQ).map(q => QF.pack(Object.assign(QF.norm(q), { id: q.id }))) } : null; };
@@ -150,11 +151,20 @@ function drop(id) {
   kids.delete(id); lobbyCast();
 }
 const welcome = k => ({ t: "welcome", cls: true, solo: SOLO(), max: MAX, grade: cfg.grade, track: cfg.track, code: room.code, you: k.id, set: setPayload(), rules: rules() });
+// 🚫 학생 내보내기 — 이 방이 열려 있는 동안 다시 못 들어옴 (「다시 받기」로 풀기)
+const kicked = new Map();   // pid → 별명
+function kickPid(pid) {
+  for (const o of [...kids.values()]) if (o.pid === pid) { kicked.set(pid, o.name || "친구"); send(o.conn, { t: "kick" }); const oc = o.conn; setTimeout(() => { try { oc.close(); } catch (e) {} }, 300); drop(o.id); }
+  if (!kicked.has(pid)) kicked.set(pid, "친구"); render();
+}
+const kickList = () => { const m = new Map(); for (const o of kids.values()) if (o.pid && !m.has(o.pid)) m.set(o.pid, { pid: o.pid, name: o.name || "친구" }); return [...m.values()]; };
+if (true) Game.Kick.mount({ show: () => room.phase === "open", list: kickList, kicked: () => [...kicked].map(([pid, name]) => ({ pid, name })), kick: kickPid, unkick: pid => kicked.delete(pid) });
 function onData(conn, d) {
   if (!d || typeof d !== "object") return;
   const k = kids.get(conn.peer);
   if (d.t === "myq") { if (k) send(conn, window.Game.MyQ.take(d, k)); return; }
   if (d.t === "hello") {
+    if (kicked.has(String(d.pid || ""))) { send(conn, { t: "kick" }); setTimeout(() => { try { conn.close(); } catch (e) {} }, 300); return; }   // 🚫 선생님이 내보낸 학생
     for (const o of kids.values()) if (d.pid && o.pid === d.pid && o.id !== conn.peer) { send(o.conn, { t: "dup" }); const oc = o.conn; setTimeout(() => { try { oc.close(); } catch (e) {} }, 300); kids.delete(o.id); }   // 같은 별명이 다시 들어옴(새로 고침·다른 기기) → 예전 연결은 끝냄(서로 밀어내기 반복 막기)
     if (kids.size >= MAX) { send(conn, { t: "full", max: MAX }); setTimeout(() => conn.close(), 500); return; }
     let name = clean(d.name || "친구").slice(0, 14);
@@ -282,6 +292,8 @@ function setupHTML() {
     <div class="lab">🔄 '옳지 않은 것은?' 문제</div>
     <div class="chips" id="cNeg">${[["auto", "3학년부터 자동"], ["on", "켜기"], ["off", "끄기"]].map(([v, n]) => `<button class="chip ${cfg.neg === v ? "on" : ""}" data-v="${v}" ${locked ? "disabled" : ""}>${n}</button>`).join("")}</div>
     <div class="hint">${kindCount().stmt ? `설명형 문항 ${kindCount().stmt}개에서만 나와요 (?로 끝나지 않는 문제)` : "이 문제에는 설명형 문항이 없어서 나오지 않아요"}</div>` : ""}
+    <div class="lab">🏆 순위 <small class="muted">(숨기면 TV·학생 화면에 등수 대신 '지난번의 나'와 비교)</small></div>
+    <div class="chips" id="cRank">${[["show", "🏆 보이기"], ["hide", "🙈 숨기기"]].map(([v, n]) => `<button class="chip ${(cfg.rank || "show") === v ? "on" : ""}" data-v="${v}" ${locked ? "disabled" : ""}>${n}</button>`).join("")}</div>
     <div class="lab">⏱️ 문제 간격 <small class="muted">(다음 문제까지 최소 시간)</small></div>
     <div class="chips" id="cGap">${GAPS.map(v => `<button class="chip ${+cfg.gap === v ? "on" : ""}" data-v="${v}" ${locked ? "disabled" : ""}>${v}초</button>`).join("")}</div>
     <div class="hint">${rules().play === "lane" ? `문제 카드가 보이고 문에 닿기까지 최소 ${cfg.gap}초 (모자라면 카트가 천천히 달려요)` : `문제 창이 닫히고 다음 문제 창이 뜨기까지 최소 ${cfg.gap}초 (그동안 카트가 천천히 달려요)`}</div>
@@ -319,15 +331,17 @@ function soloHTML() {
 function boardHTML() {
   const rows = race.list.map(p => { const k = kids.get(p.id), s = k && k.s, r = race.res.get(p.id), info = race.info[p.id];
     return { id: p.id, info, s, r, lost: !k, done: !!(r || (s && s.done)), ft: r ? r.ft : s ? s.ft : 0, cut: r && r.cut, pr: r && !r.cut ? 1 : prog(s), ok: r ? r.right : s ? s.ok || 0 : 0, qn: r ? r.n : s ? s.qn || 0 : 0 }; });
-  rows.sort((a, b) => (b.done && !b.cut) - (a.done && !a.cut) || (a.done && !a.cut ? a.ft - b.ft : b.pr - a.pr));
+  const hide = cfg.rank === "hide";   // 🙈 순위 숨기기: 별명 순서로, 메달·순번 없이
+  if (hide) rows.sort((a, b) => String(a.info.name).localeCompare(String(b.info.name), "ko"));
+  else rows.sort((a, b) => (b.done && !b.cut) - (a.done && !a.cut) || (a.done && !a.cut ? a.ft - b.ft : b.pr - a.pr));
   const fin = rows.filter(r => r.done).length;
   return `<div class="big1">${race.ended ? "⏹ 레이스 끝!" : race.allDone ? "🎉 모두 완주!" : "🏁 달리는 중"} · 완주 ${fin}/${rows.length}명${race.group ? ` · ${race.group}모둠` : ""}</div>
-    <div class="board">${rows.map((r, i) => `<div class="brow ${r.done && !r.cut ? "done" : ""} ${r.lost ? "lost" : ""}"><span class="rk">${["🥇", "🥈", "🥉"][i] || i + 1}</span><span>${r.info.emoji} ${esc(r.info.name)}</span>
+    <div class="board">${rows.map((r, i) => `<div class="brow ${r.done && !r.cut ? "done" : ""} ${r.lost ? "lost" : ""}"><span class="rk">${hide ? (r.done && !r.cut ? "🏁" : "🏃") : ["🥇", "🥈", "🥉"][i] || i + 1}</span><span>${r.info.emoji} ${esc(r.info.name)}</span>
       <span class="tr"><i style="width:${Math.round(r.pr * 100)}%"></i></span>
       <span>${r.lost ? "<small>연결 끊김</small>" : r.cut ? "<small>⏹ 멈춤</small>" : r.done ? `🏁 ${fmt(r.ft)}` : r.s ? `LAP ${Math.min(LAPS, Math.max(1, Math.floor((r.s.pg || 0) / N)))}/${LAPS}` : "<small>출발 준비</small>"}</span>
       <span class="sc">✅ ${r.ok}/${r.qn}</span></div>`).join("")}</div>
     <div class="bar2" style="justify-content:center;margin-top:14px">${race.ended || race.allDone
-      ? `<button class="btn primary big" id="lobby">↩ 다음 판 준비</button><button class="btn big" id="toRes">📊 오늘 결과 보기</button>`
+      ? `${window.Game.Plan.btn("race")}<button class="btn ${window.Game.Plan.nextOf("race") ? "" : "primary "}big" id="lobby">↩ 다음 판 준비</button><button class="btn big" id="toRes">📊 오늘 결과 보기</button>`
       : `<button class="btn big" id="end">⏹ 레이스 끝내기</button>`}</div>`;
 }
 function runHTML() {
@@ -342,7 +356,7 @@ function resHTML() {
   return `<div class="bar2"><b>오늘 함께 ${results.races.length - nSolo - nRaid - nEsc - nTown - nDg}판${nSolo ? ` · 각자 연습 ${nSolo}번` : ""}${nRaid ? ` · 🐉 보스 레이드 ${nRaid}번` : ""}${nEsc ? ` · 🔐 모둠 방탈출 ${nEsc}번` : ""}${nTown ? ` · 🏡 배움 마을 ${nTown}번` : ""}${nDg ? ` · ⚔️ 지식 던전 ${nDg}번` : ""}</b><span style="margin-left:auto"></span>
       <button class="btn" id="csvKids" ${ks.length ? "" : "disabled"}>📥 학생별 엑셀(CSV)</button><button class="btn" id="csvQs" ${qs.length ? "" : "disabled"}>📥 문제별 엑셀(CSV)</button><button class="btn" id="clrRes">🧹 오늘 결과 지우기</button><a class="btn" href="report.html" style="text-decoration:none">📈 결과판</a></div>
     ${last ? `<div class="panel" style="margin-bottom:12px"><h2>🏁 마지막 판 (${last.rn}번째 · ${TRACKS[last.track] ? TRACKS[last.track].join(" ") : ""} · ${last.set})</h2>
-      <div class="kids">${last.rows.map((r, i) => `<div class="kid"><span class="em">${r.cut ? "⏹" : ["🥇", "🥈", "🥉"][i] || i + 1 + "."}</span>${esc(r.name)}<small>${r.cut ? "" : fmt(r.ft) + " · "}✅ ${r.right}/${r.n}</small></div>`).join("") || `<p class="muted">결과가 아직 없어요.</p>`}</div></div>` : ""}
+      <div class="kids">${last.rows.map((r, i) => `<div class="kid"><span class="em">${r.cut ? "⏹" : cfg.rank === "hide" ? "🏁" : ["🥇", "🥈", "🥉"][i] || i + 1 + "."}</span>${esc(r.name)}<small>${r.cut ? "" : fmt(r.ft) + " · "}✅ ${r.right}/${r.n}</small></div>`).join("") || `<p class="muted">결과가 아직 없어요.</p>`}</div></div>` : ""}
     <div class="two">
       <div class="panel"><h2>🙋 학생별 (정답률 순)</h2>${ks.length ? `<div class="scroll"><table><tr><th>별명</th><th class="num" title="보스 레이드·배움 마을·지식 던전 포함">판</th><th class="num">맞힘/문제</th><th class="num">정답률</th><th class="num">최고 기록</th></tr>
         ${ks.map(k => `<tr><td>${esc(k.name)}${k.grade ? ` <small class="muted">${k.grade}학년</small>` : ""}</td><td class="num">${k.races}</td><td class="num">${k.right}/${k.n}</td><td class="num"><span class="pct ${pct(k.right, k.n) < 60 ? "hot" : ""}">${pct(k.right, k.n)}%</span></td><td class="num">${k.best ? fmt(k.best) : "-"}</td></tr>`).join("")}</table></div>` : `<p class="muted">아직 완주한 학생이 없어요.</p>`}</div>
@@ -370,9 +384,9 @@ function render() {
 function bind() {
   const on = (id, f) => { const e = $(id); if (e) e.onclick = f; };
   on("open", () => openRoom()); on("close", closeRoom); on("end", () => { if (confirm("아직 달리는 학생도 지금까지 푼 문제로 끝내요. 끝낼까요?")) endRace(); });
-  on("lobby", backToLobby); on("toRes", () => { tab = "res"; render(); });
+  on("lobby", backToLobby); window.Game.Plan.bind("race", () => room.code, castAll, () => room.peer && room.peer.destroy()); on("toRes", () => { tab = "res"; render(); });
   const sel = $("cSet"); if (sel) sel.onchange = () => setCfg("set", sel.value);
-  [["cGrade", "grade", Number], ["cGap", "gap", Number], ["cTrack", "track", String], ["cMode", "mode", String], ["cPlay", "play", String], ["cK", "k", String], ["cNeg", "neg", String]].forEach(([id, k, T]) => { const e = $(id); if (e) e.onclick = ev => { const b = ev.target.closest("[data-v]"); if (b && !b.disabled) setCfg(k, T(b.dataset.v)); }; });
+  [["cGrade", "grade", Number], ["cRank", "rank", String], ["cGap", "gap", Number], ["cTrack", "track", String], ["cMode", "mode", String], ["cPlay", "play", String], ["cK", "k", String], ["cNeg", "neg", String]].forEach(([id, k, T]) => { const e = $(id); if (e) e.onclick = ev => { const b = ev.target.closest("[data-v]"); if (b && !b.disabled) setCfg(k, T(b.dataset.v)); }; });
   const mo = $("more"); if (mo) mo.ontoggle = () => { moreOpen = mo.open; };
   const ke = $("kids"); if (ke) ke.onclick = e => { const el = e.target.closest(".kid"); if (!el || cfg.mode !== "two" || (race && !race.ended)) return; const k = kids.get(el.dataset.id); if (k) { k.g = k.g === 1 ? 2 : 1; lobbyCast(); render(); } };
   document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => startRace(+b.dataset.go));

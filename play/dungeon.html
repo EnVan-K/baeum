@@ -153,6 +153,7 @@ function storeSet(d) {   // 선생님이 보낸 세트를 이 기기에도 저�
 const ansText = q => q.kind === "blank" ? QF.answers(q)[0] || "" : q.c.filter((x, i) => x && q.ok.includes(i)).join(" / ");
 const toBank = s => s.qs.filter(validQ).map(q => cleanQ(Object.assign(QF.norm(q), { id: "t:" + q.id, s: clean(s.subject) || "기타" })));
 const baseEngine = new QuizEngine(NS.slice(0, -1), BASE_BANK);
+Game.QuizEngine.gradeOf = () => grade;
 const wantK = () => [2, 2, 2, 3, 3, 4, 5][grade] || 4, negOK = () => grade >= 3;
 const stemHTML = (t, neg) => neg ? t.replace(/옳지 않은 것은\?$/, '<span class="negw">옳지 않은</span> 것은?') : t;
 
@@ -167,7 +168,7 @@ const THEMES = {
 let DUNGEONS = [];
 function buildDungeons(sets) {   // 과목 던전 5개 + 선생님 세트 던전
   DUNGEONS = [...sets.map(s => ({ key: "set:" + s.id, th: Object.assign({}, THEMES.set, { name: s.title.slice(0, 16) + " 던전" }), set: s, n: s.qs.filter(validQ).length, teacher: true })),
-    ...["수학", "과학", "사회", "국어", "영어"].map(s => ({ key: s, th: THEMES[s], subj: s, n: BASE_BANK.filter(q => q.s === s).length }))];
+    ...["수학", "과학", "사회", "국어", "영어"].map(s => ({ key: s, th: THEMES[s], subj: s, n: BASE_BANK.filter(q => q.s === s && (!q.g || q.g.includes(String(grade)))).length }))];   // 지금 학년에 맞는 문제 수
 }
 buildDungeons(SETS);
 // 🏆 보물 가방: 던전마다 보스 트로피 (예전에 정복한 던전도 조용히 넣어 줌)
@@ -492,16 +493,16 @@ function askQ() {
     body = `<div class="pq-text">${stemHTML(b.stem, b.neg)}</div><div class="pq-opts ${long ? "one" : ""}" id="pqOpts">${b.opts.map((o, i) => `<button class="pq-o" data-i="${i}"><span class="num">${i + 1}</span><span>${q.c[o]}</span></button>`).join("")}</div>`; }
   else { const main = (QF.answers(q)[0] || "").replace(/\s/g, "");
     body = `<div class="pq-text">${esc(q.q)}</div><div class="pq-boxes">${[...main].map(() => "□").join(" ")}</div><div class="pq-row"><input id="pqIn" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="답을 적어요"><button class="btn primary" id="pqGo">⚔️ 공격</button></div>`; }
-  openPanel("battle", `${head}${body}<div id="pqFb"></div><div class="bot" id="pqBot"><button class="btn" id="pqSkip">🤔 모르겠어요</button><button class="btn" id="pqRun">🏃 도망가기</button></div>`);
+  openPanel("battle", `${head}${body}<div id="pqFb"></div><div class="bot" id="pqBot"><button class="btn" id="pqSay" title="문제 읽어 주기" aria-label="문제 읽어 주기">🔊</button><button class="btn" id="pqSkip">🤔 모르겠어요</button><button class="btn" id="pqRun">🏃 도망가기</button></div>`);
   const o = $("pqOpts"); if (o) o.onclick = e => { const bt = e.target.closest(".pq-o"); if (bt && !bt.disabled) answer(+bt.dataset.i); };
   const inp = $("pqIn"); if (inp) { inp.onkeydown = e => { e.stopPropagation(); if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); answer(inp.value); } }; $("pqGo").onclick = () => answer(inp.value); if (!COARSE) setTimeout(() => inp.focus({ preventScroll: true }), 40); }
-  $("pqSkip").onclick = () => answer(null, true); $("pqRun").onclick = () => endBattle(false);
+  $("pqSkip").onclick = () => answer(null, true); $("pqSay").onclick = () => Game.Say.q(B, grade <= 2); if (grade <= 2) Game.Say.q(B, true); $("pqRun").onclick = () => endBattle(false);
 }
 function answer(v, skip) {
   if (panel.mode !== "battle" || B.answered) return;
   const q = B.q, m = B.m;
   if (!skip && B.play === "blank" && !String(v).trim()) return;
-  B.answered = true;
+  B.answered = true; Game.Say.stop();
   let ok, chose, ans;
   if (B.play === "pop") { ok = !skip && B.b.opts[v] === B.b.ans; chose = skip ? "" : q.c[B.b.opts[v]]; ans = q.c[B.b.ans]; }
   else { ok = !skip && QF.grade(q, v); chose = skip ? "" : String(v).trim().slice(0, 40); ans = QF.answers(q).join(" / "); }
@@ -586,7 +587,7 @@ function fly(html, cls = "") { const d = document.createElement("div"); d.classN
 function hurtFlash() { const h = $("hurt"); h.classList.add("on"); setTimeout(() => h.classList.remove("on"), 80); }
 const panel = { mode: null };
 function openPanel(mode, html) { panel.mode = mode; $("card").innerHTML = html; $("card").className = "card"; $("panel").className = "on"; joy.x = joy.y = 0; me.tx = null; keys.clear(); }
-function closePanel() { panel.mode = null; $("panel").className = ""; $("card").innerHTML = ""; hud(); }
+function closePanel() { Game.Say.stop(); panel.mode = null; $("panel").className = ""; $("card").innerHTML = ""; hud(); }
 function openHelp() {
   openPanel("help", `<h2>⚔️ 지식 던전에 온 걸 환영해요!</h2><ul class="help">
     <li>🕹️ <b>걷기</b>: 왼쪽 아래 동그라미 · 방향키·WASD · <b>땅을 누르면</b> 그곳으로</li>
@@ -739,7 +740,8 @@ function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h
 addEventListener("resize", resize); resize();
 const camPos = new THREE.Vector3(0, 16, 10), camLook = new THREE.Vector3(), tmpV = new THREE.Vector3(), tmpL = new THREE.Vector3();
 let last = performance.now(), T = 0, nearT = 0, miniT = 0;
-function frame(now) { requestAnimationFrame(frame); const dt = Math.min(0.05, (now - last) / 1000); last = now; tick(dt); }
+const AQ = Game.AutoQuality({ renderer, composer, bloom, scene, resize });
+function frame(now) { requestAnimationFrame(frame); AQ.tick((now - last) / 1000); const dt = Math.min(0.05, (now - last) / 1000); last = now; tick(dt); }
 function tick(dt) {
   T += dt;
   if (!run) { camera.position.set(Math.sin(T * 0.1) * 30, 22, Math.cos(T * 0.1) * 30); camera.lookAt(0, 0, 0); composer.render(); return; }
@@ -825,7 +827,8 @@ function gotHost(d) {
   }
   else if (d.t === "door") showDoors(d.d || {}, d.was || {});
   else if (d.t === "cfg") { if (d.grade) grade = +d.grade; buildDungeons(d.set && Array.isArray(d.set.qs) ? [storeSet(d.set)] : []); if (!run) paintLobby(); }
-  else if (d.t === "dup") closed("같은 별명이 다른 화면에서 들어와서 이 화면은 나왔어요");
+  else if (d.t === "next") window.Game.Plan.follow(d, () => { leaving = true; net.alive = false; sessionStorage.removeItem("dgn:room"); try { hostSend(bundle()); } catch (e) {} try { net.peer.destroy(); } catch (e) {} });
+  else if (d.t === "dup" || d.t === "kick") closed((d.t === "kick" ? "선생님이 이 방에서 내보냈어요. 선생님께 여쭤 보세요" : "같은 별명이 다른 화면에서 들어와서 이 화면은 나왔어요"));
   else if (d.t === "full") fail("방이 꽉 찼어요");
   else if (d.t === "bye") closed("선생님이 마을 방을 닫았어요");
 }
@@ -841,7 +844,7 @@ addEventListener("pagehide", () => { if (PLAY && !leaving) hostSend({ t: "bye" }
 setInterval(() => { if (PLAY && net.alive && run) hostSend(bundle()); }, 60000);   // 1분마다 학급 보관함에 기록 맡기기
 if (PREVIEW) { $("loading").remove(); paintLobby(); } else connect();
 requestAnimationFrame(frame);
-window.__dgn = { tick: (sec = 1) => { for (let i = 0; i < sec * 30; i++) tick(1 / 30); }, get run() { return run; }, me, get monsters() { return monsters; }, get chests() { return chests; }, get stairs() { return stairs; }, get grid() { return grid; }, get rooms() { return rooms; },
+window.__dgn = { AQ, tick: (sec = 1) => { for (let i = 0; i < sec * 30; i++) tick(1 / 30); }, get run() { return run; }, me, get monsters() { return monsters; }, get chests() { return chests; }, get stairs() { return stairs; }, get grid() { return grid; }, get rooms() { return rooms; },
   D, get DUNGEONS() { return DUNGEONS; }, startRun, battle, answer, B, panel, endBattle, nextFloor, openChest, toLobby, closePanel, renderer, cx2x, cy2z, walkable };
 </script>
 </body>

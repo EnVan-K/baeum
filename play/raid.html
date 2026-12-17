@@ -122,6 +122,7 @@ function storeSet(d) {   // 선생님이 보낸 세트를 이 기기에도 저�
   if (!PREVIEW) Store.save("edu:sets", all); return s;
 }
 let engine = new QuizEngine(NS.slice(0, -1), BASE_BANK), SETKEY = "none", RULE = { play: "pop", k: "auto", neg: "auto" }, grade = PLAYER.grade || 3;
+Game.QuizEngine.gradeOf = () => grade;
 function useRoom(d) {
   if (d.rules) RULE = d.rules; if (d.grade) grade = +d.grade;
   document.body.classList.toggle("gf-big", grade <= 2);
@@ -335,7 +336,8 @@ function gotHost(d) {
   else if (d.t === "end") { if (d.win && !PREVIEW && window.Wallet.bag && window.Wallet.bag(NS).add("raid:win", "🐉", "보스 레이드 승리 트로피", "raid")) setTimeout(() => window.Wallet.trophyToast("🐉", "보스 레이드 승리 트로피"), 800);   // 🏆 보물 가방
     S.phase = "end"; S.end = d; S.ch = null; S.hp = d.win ? 0 : Math.round(S.max * (+d.pct || 0) / 100); clearTimeout(Q.nextT); Speech.stop(); S.view = "end"; S.ko = 0; render(); topHud(); hostSend(bundle()); }
   else if (d.t === "lobby") { S.phase = "setup"; S.view = "wait"; S.ch = null; render(); topHud(); }
-  else if (d.t === "dup") { alive = false; sessionStorage.removeItem("raid:room"); clearTimeout(Q.nextT); S.err = "같은 별명이 다른 화면에서 들어와서 이 화면은 나왔어요"; S.view = "closed"; render(); topHud(); try { peer.destroy(); } catch (e) {} }
+  else if (d.t === "next") window.Game.Plan.follow(d, () => { alive = false; clearTimeout(Q.nextT); sessionStorage.removeItem("raid:room"); try { peer.destroy(); } catch (e) {} });
+  else if (d.t === "dup" || d.t === "kick") { alive = false; sessionStorage.removeItem("raid:room"); clearTimeout(Q.nextT); S.err = (d.t === "kick" ? "선생님이 이 방에서 내보냈어요. 선생님께 여쭤 보세요" : "같은 별명이 다른 화면에서 들어와서 이 화면은 나왔어요"); S.view = "closed"; render(); topHud(); try { peer.destroy(); } catch (e) {} }
   else if (d.t === "full") { fail(`방이 꽉 찼어요 (최대 ${d.max || 30}명)`); }
   else if (d.t === "bye") { alive = false; sessionStorage.removeItem("raid:room"); clearTimeout(Q.nextT); S.err = "선생님이 레이드 방을 닫았어요"; S.view = "closed"; S.phase = "setup"; render(); topHud(); try { peer.destroy(); } catch (e) {} }
 }

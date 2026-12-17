@@ -27,6 +27,7 @@
       const w = (q.w || []).map(T); o.c = [T(q.a), w[0] || "", w[1] || "", w[2] || "", w[3] || ""]; o.ok = T(q.a) ? [0] : []; o.legacy = true;
     }
     if (q.s) o.s = q.s;
+    if (q.g) o.g = String(q.g);   // 기본 문제은행의 맞는 학년(예: "34")
     if (q.by) o.by = T(q.by).slice(0, 24);   // ✏️ 문제를 낸 학생 별명
     return o;
   }

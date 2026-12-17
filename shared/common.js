@@ -29,7 +29,10 @@
     card(id) { return this.cards[id] || { box: 0, due: 0, right: 0, wrong: 0 }; }
     next(filter) {
       this.turn++;
-      let pool = this.bank.filter(q => q.id !== this.lastId && (!filter || filter(q)));
+      // 🎒 학년 맞춤: 기본 문제에 g("12"·"34"·"56"처럼 맞는 학년)가 있으면 지금 학년 것만 — 모자라면 학년을 빼고 다시
+      const gr = String(QuizEngine.gradeOf ? QuizEngine.gradeOf() || "" : ""), gOK = q => !gr || !q.g || String(q.g).includes(gr);
+      let pool = this.bank.filter(q => q.id !== this.lastId && (!filter || filter(q)) && gOK(q));
+      if (!pool.length) pool = this.bank.filter(q => q.id !== this.lastId && (!filter || filter(q)));
       if (!pool.length) pool = this.bank.filter(q => q.id !== this.lastId);
       const rnd = a => a[Math.floor(Math.random() * a.length)];
       const due = pool.filter(q => this.card(q.id).box > 0 && this.card(q.id).due <= this.turn);
@@ -326,5 +329,93 @@
       return { t: "myqok", got, st };
     }
   };
-  window.Game = { MyQ, GROW_S, GROW_TH, growLv, classGrow, learnedCount, helpKids, topWrong, Store, QuizEngine, showQuiz, toast, renderBoxes, shuffle, el, classResults, archiveDay, summarizeDay, qGroup, Backup };
+  // 🐢 느린 기기면 화질을 저절로 낮춤 (약 2초 평균이 30fps 아래면 한 단계씩, 두 단계까지) — 마을·던전·방탈출·레이드 TV
+  //   1단계: 빛 번짐 끄고 해상도 조금 · 2단계: 그림자 끄고 해상도 더 (레이싱은 자기 방식 그대로)
+  function AutoQuality(o) {
+    let acc = 0, n = 0, lv = 2, pr = o.renderer.getPixelRatio();
+    function lower() {
+      lv--;
+      if (lv === 1) { if (o.bloom) o.bloom.enabled = false; pr = Math.max(1, pr * 0.8); }
+      else { pr = Math.min(pr, 0.85); o.scene.traverse(x => { if (x.isLight && x.castShadow) x.castShadow = false; }); }
+      o.renderer.setPixelRatio(pr); if (o.composer && o.composer.setPixelRatio) o.composer.setPixelRatio(pr); if (o.resize) o.resize();
+    }
+    return { tick(raw) { if (lv <= 0 || !(raw > 0) || raw >= 0.25 || document.visibilityState !== "visible") return; acc += raw; if (++n >= 120) { if (acc / n > 1 / 30) lower(); acc = n = 0; } },
+      lower, get level() { return lv; } };
+  }
+  // 🔊 문제 읽어 주기 (마을·던전·방탈출 — 레이싱·레이드는 자기 것) · Say.q({ q, b, play })
+  const Say = {
+    ok: "speechSynthesis" in window, voice: null,
+    init() { if (!this.ok || this.inited) return; this.inited = true; const pick = () => { this.voice = speechSynthesis.getVoices().find(v => /^ko/i.test(v.lang)) || null; }; pick(); speechSynthesis.onvoiceschanged = pick; },
+    say(text, slow) { if (!this.ok || !text) return; this.init(); speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = "ko-KR"; if (this.voice) u.voice = this.voice; u.rate = slow ? 0.9 : 1; speechSynthesis.speak(u); },
+    text(Q) { const q = Q && Q.q; if (!q) return ""; const t = s => String(s || "").replace(/<[^>]*>/g, "").replace(/\(\s*\)/g, " 빈칸 ");
+      return Q.play === "pop" && Q.b ? `${t(Q.b.stem)} ` + Q.b.opts.map((o, i) => `${i + 1}번, ${t(q.c[o])}.`).join(" ") : t(q.q); },
+    q(Q, slow) { this.say(this.text(Q), slow); },
+    stop() { if (this.ok) speechSynthesis.cancel(); }
+  };
+  // 🚫 학생 내보내기 (수업 방 TV 공용) — 왼쪽 아래 「👥」 단추 → 목록에서 내보내기 · 다시 받기
+  //   Kick.mount({ show(), list() → [{pid,name}], kicked() → [{pid,name}], kick(pid), unkick(pid) })
+  const Kick = {
+    mount(o) {
+      this.o = o; if (this.b) return;
+      const st = document.createElement("style");
+      st.textContent = `.kfab{position:fixed;left:10px;bottom:10px;z-index:60;font:inherit;font-weight:800;font-size:.85rem;border:1px solid rgba(0,0,0,.15);background:rgba(255,255,255,.92);color:#1f2430;border-radius:999px;padding:6px 12px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.kbg{position:fixed;inset:0;z-index:70;background:rgba(10,14,24,.55);display:grid;place-items:center;padding:16px}
+.kbox{background:#fff;color:#1f2430;border-radius:18px;padding:16px;width:min(440px,100%);max-height:80vh;overflow:auto;font-family:inherit}
+.kbox h3{margin:0 0 4px}.kbox p{margin:0 0 10px;color:#5b6475;font-size:.88rem}
+.krow{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #e3e8f0;font-weight:700}.krow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kbox button{font:inherit;font-weight:800;border:1px solid #d5dbe6;background:#f3f5f9;color:#1f2430;border-radius:10px;padding:5px 10px;cursor:pointer}
+.kbox button.kx{background:#fde8e8;border-color:#f3b9b9;color:#a32020}`;
+      document.head.appendChild(st);
+      const b = this.b = document.createElement("button"); b.className = "kfab"; b.title = "학생 관리 · 내보내기"; b.hidden = true; document.body.appendChild(b);
+      b.onclick = () => this.open();
+      setInterval(() => { const on = !!(this.o && this.o.show()); b.hidden = !on || document.body.classList.contains("tv"); if (on) b.textContent = "👥 " + this.o.list().length; }, 1000);
+    },
+    open() {
+      const o = this.o, e = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      let bg = document.querySelector(".kbg"); if (!bg) { bg = document.createElement("div"); bg.className = "kbg"; document.body.appendChild(bg); bg.onclick = ev => { if (ev.target === bg) bg.remove(); }; }
+      const L = o.list(), K = o.kicked();
+      bg.innerHTML = `<div class="kbox"><h3>👥 들어온 학생 ${L.length}명</h3><p>장난으로 들어온 별명이나 한 사람이 두 번 들어온 경우 내보낼 수 있어요. 내보낸 학생은 이 방이 열려 있는 동안 다시 들어오지 못해요.</p>
+        ${L.map(k => `<div class="krow"><span>${e(k.name)}</span><button class="kx" data-k="${e(k.pid)}">🚫 내보내기</button></div>`).join("") || `<p>아직 아무도 없어요.</p>`}
+        ${K.length ? `<h3 style="margin-top:12px">🚫 내보낸 학생</h3>` + K.map(k => `<div class="krow"><span>${e(k.name)}</span><button data-u="${e(k.pid)}">↩️ 다시 받기</button></div>`).join("") : ""}
+        <p style="text-align:right;margin:12px 0 0"><button id="kClose">닫기</button></p></div>`;
+      bg.querySelector("#kClose").onclick = () => bg.remove();
+      bg.querySelectorAll("[data-k]").forEach(x => x.onclick = () => { const k = L.find(y => y.pid === x.dataset.k); if (!confirm(`「${k ? k.name : ""}」 학생을 이 방에서 내보낼까요?`)) return; o.kick(x.dataset.k); setTimeout(() => this.open(), 400); });
+      bg.querySelectorAll("[data-u]").forEach(x => x.onclick = () => { o.unkick(x.dataset.u); this.open(); });
+    }
+  };
+  // 🗓️ 오늘 수업 순서 (본부에서 정함 → TV 끝 화면 「▶ 다음 순서」 → 같은 방 번호로 학생들이 함께 옮겨 감)
+  //   edu:plan = { day, cur, steps: [{ k: "race"|"raid"|"town"|"escape", set, applied }] }
+  const Plan = {
+    KEY: "edu:plan",
+    G: { race: ["🏁", "레이싱", "teacher/class.html", "racer", "class:code"], raid: ["🐉", "레이드", "teacher/raid-tv.html", "raid", "raid:code"],
+         town: ["🏡", "마을", "play/village.html", "town", "town:code"], escape: ["🔐", "방탈출", "teacher/escape-tv.html", "escape", "escape:code"] },
+    get() { const p = Store.load(this.KEY, null); return p && p.day === new Date().toDateString() && Array.isArray(p.steps) && p.steps.length ? p : null; },
+    save(p) { p.day = new Date().toDateString(); Store.save(this.KEY, p); },
+    name(k) { const g = this.G[k]; return g ? g[0] + " " + g[1] : ""; },
+    mine(k) { const p = this.get(); return p && p.steps[p.cur] && p.steps[p.cur].k === k ? p : null; },
+    // TV가 열릴 때 한 번: 이 순서에서 고른 문제 세트를 미리 골라 둠
+    take(k, cfg) { const p = this.mine(k); if (!p) return; const st = p.steps[p.cur]; if (st.applied) return; st.applied = true; this.save(p); cfg.set = st.set || "none"; return cfg.set; },
+    nextOf(k) { const p = this.mine(k); return p ? p.steps[p.cur + 1] || null : null; },
+    btn(k, cls) { const nx = this.nextOf(k); return nx ? `<button class="${cls || "btn primary big"}" id="planNext">▶ 다음 순서: ${this.name(nx.k)}</button>` : ""; },
+    bind(k, code, cast, stop) { document.querySelectorAll('[id="planNext"]').forEach(b => b.onclick = () => this.go(k, code(), cast, stop)); },   // 진행판·결과 창 둘 다
+    go(k, code, cast, stop) {
+      const p = this.mine(k), nx = p && p.steps[p.cur + 1]; if (!nx || !code) return;
+      if (!confirm(`학생들과 함께 다음 순서 「${this.name(nx.k)}」으로 옮길까요?\n같은 방 번호 ${code}로 이어져요.`)) return;
+      p.cur++; nx.applied = false; this.save(p);
+      try { cast({ t: "next", go: this.G[nx.k][3], room: code, name: this.name(nx.k) }); } catch (e) {}
+      Object.values(this.G).forEach(g => sessionStorage.removeItem(g[4])); sessionStorage.setItem(this.G[nx.k][4], code);
+      setTimeout(() => { try { stop && stop(); } catch (e) {} window.name = "baeum-" + nx.k; location.href = new URL("../" + this.G[nx.k][2], location.href).href; }, 700);
+    },
+    // 학생 화면: {t:"next"}를 받으면 잠깐 알려 주고 포트폴리오 → 다음 활동 (방이 열릴 때까지 다시 시도하게 표시)
+    follow(d, stop) {
+      const code = String(d.room || "").replace(/\D/g, "").slice(0, 4), go = String(d.go || "").replace(/[^a-z]/g, ""); if (code.length !== 4 || !go) return;
+      try { stop && stop(); } catch (e) {}
+      const RK = { escape: ["esc:room", code], raid: ["raid:room", code], town: ["town:room", code], racer: ["demo-racer:retry", "1"] }[go]; if (RK) sessionStorage.setItem(RK[0], RK[1]);
+      const o = document.createElement("div"); o.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(15,20,35,.88);color:#fff;display:grid;place-items:center;text-align:center;font:800 1.4rem/1.5 system-ui,sans-serif;padding:20px";
+      o.innerHTML = `<div><div style="font-size:3.4rem">▶</div>다음 활동으로 함께 가요!<br><span style="font-size:1.8rem">${String(d.name || "").replace(/[<>&]/g, "")}</span><div style="font-size:.95rem;opacity:.8;margin-top:8px">잠깐만 기다려 주세요…</div></div>`;
+      document.body.appendChild(o);
+      setTimeout(() => { location.href = new URL("../?room=" + code + "&go=" + go, location.href).href; }, 2500);
+    }
+  };
+  window.Game = { Plan, Kick, Say, AutoQuality, MyQ, GROW_S, GROW_TH, growLv, classGrow, learnedCount, helpKids, topWrong, Store, QuizEngine, showQuiz, toast, renderBoxes, shuffle, el, classResults, archiveDay, summarizeDay, qGroup, Backup };
 })();
