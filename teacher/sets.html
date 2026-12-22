@@ -156,10 +156,10 @@ function bindEditor() {
     card.classList.toggle("bad", !!check(q) && !isEmpty(q)); card.querySelector(".warn").innerHTML = statusHTML(q);
     $("sum").innerHTML = sumHTML(s); updateBtns(); save();
   };
-  $("qlist").onclick = e => {
+  $("qlist").onclick = async e => {
     const card = e.target.closest(".qcard"); if (!card) return; const i = +card.dataset.i, q = s.qs[i];
     const d = e.target.dataset.del, ok = e.target.dataset.ok, kd = e.target.dataset.kind;
-    if (d != null) { if (!isEmpty(q) && !confirm(`${i + 1}번 문제를 지울까요?`)) return; s.qs.splice(i, 1); save(true); renderEditor(); return; }
+    if (d != null) { if (!isEmpty(q) && !await window.Game.ask(`${i + 1}번 문제를 지울까요?`)) return; const at = s.qs.indexOf(q); if (at < 0) return; s.qs.splice(at, 1); save(true); renderEditor(); return; }
     if (ok != null) { const k = +ok; q.ok = q.ok.includes(k) ? q.ok.filter(x => x !== k) : [...q.ok, k].sort(); save(); card.outerHTML = qHTML(q, i); $("sum").innerHTML = sumHTML(s); updateBtns(); return; }
     if (kd) {
       if (kd === "blank" && !q.blankUI) { if (q.c.some(Boolean)) { q._c = q.c.slice(); q._ok = q.ok.slice(); } q.c = ["", "", "", "", ""]; q.ok = []; q.blankUI = true; }
@@ -181,7 +181,7 @@ function bindEditor() {
   $("race").onclick = () => { save(true); location.href = "../play/racer.html?preview=1&set=" + encodeURIComponent(s.id); };   // 레이싱은 별명마다 고른 세트를 따로 기억 → 주소로 알려 줌
   $("exportBtn").onclick = () => exportSet(s);
   $("copyBtn").onclick = () => { const c = JSON.parse(JSON.stringify(s)); c.id = uid(); c.title = (s.title || "세트") + " (복사)"; delete c.from; c.qs = c.qs.map(q => Object.assign(asQ(q), { id: uid() })); sets.unshift(c); cur = c.id; save(true); renderEditor(); toast("복사본을 만들었어요"); };
-  $("delSet").onclick = () => { if (!confirm(`「${s.title || "제목 없음"}」 세트를 지울까요? 되돌릴 수 없어요.\n(필요하면 먼저 파일로 내보내 두세요)`)) return;
+  $("delSet").onclick = async () => { if (!await window.Game.ask(`「${s.title || "제목 없음"}」 세트를 지울까요? 되돌릴 수 없어요.\n(필요하면 먼저 파일로 내보내 두세요)`)) return;
     sets = sets.filter(x => x.id !== s.id); if (Store.load(ACTIVE, null) === s.id) Store.clear(ACTIVE); cur = sets[0] ? sets[0].id : null; save(true); renderEditor(); };
 }
 function updateBtns() { const k = kindsOf(getSet()); $("race").disabled = k.ok < 3; $("exportBtn").disabled = k.ok < 1; }
@@ -194,19 +194,19 @@ function exportSet(s) {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast("파일을 저장했어요 (다운로드 폴더)");
 }
 const cut = (q) => Object.assign(q, { q: q.q.slice(0, LIM.q), c: q.c.map(x => x.slice(0, LIM.c)), e: q.e.slice(0, LIM.e), ans: q.ans.slice(0, LIM.ans) });
-function importData(d) {
+async function importData(d) {
   if (!d || d.kind !== "edu-question-set" || !Array.isArray(d.qs)) throw new Error("문제 세트 파일이 아니에요");
   const s = { id: String(d.id || uid()).slice(0, 40), title: String(d.title || "받은 세트").slice(0, 30), subject: SUBJECTS.includes(d.subject) ? d.subject : "기타", updated: d.updated || Date.now(), from: "file",
     qs: d.qs.slice(0, LIM.n).map(q => cut(Object.assign(QF.norm(q), { id: String(q.id || uid()).slice(0, 40) }))) };
   const old = sets.findIndex(x => x.id === s.id);
-  if (old >= 0) { if (!confirm(`같은 세트 「${sets[old].title}」가 이미 있어요. 파일 내용으로 바꿀까요?`)) return; delete s.from; s.from = sets[old].from; sets[old] = s; } else sets.unshift(s);
+  if (old >= 0) { if (!await window.Game.ask(`같은 세트 「${sets[old].title}」가 이미 있어요. 파일 내용으로 바꿀까요?`)) return; delete s.from; s.from = sets[old].from; sets[old] = s; } else sets.unshift(s);
   cur = s.id; save(true); renderEditor(); toast(`「${s.title}」 ${s.qs.length}문제를 불러왔어요`);
 }
 $("newSet").onclick = () => { const s = { id: uid(), title: "", subject: "수학", updated: Date.now(), qs: [newQ(), newQ(), newQ()] }; sets.unshift(s); cur = s.id; pasteOpen = false; save(true); renderEditor(); $("title").focus(); };
 $("slist").onclick = e => { const b = e.target.closest(".sitem"); if (!b) return; cur = b.dataset.id; pasteOpen = false; renderList(); renderEditor(); };
 $("importBtn").onclick = () => $("fileIn").click();
 $("fileIn").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return;
-  try { importData(JSON.parse(await f.text())); } catch (err) { toast("⚠️ " + (err.message.includes("JSON") ? "파일을 읽지 못했어요" : err.message)); } };
+  try { await importData(JSON.parse(await f.text())); } catch (err) { toast("⚠️ " + (err.message.includes("JSON") ? "파일을 읽지 못했어요" : err.message)); } };
 // 📥 학생이 낸 문제: 학생이 선생님 방에 들어올 때 보낸 것 (edu:inbox) → 뽑으면 '✏️ 우리 반이 낸 문제 · 과목' 세트에
 function renderInbox() {
   const nw = (Store.load("edu:inbox", []) || []).filter(b => b.st === "new"), key = b => esc(b.pid + "|" + b.qid);

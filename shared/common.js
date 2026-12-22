@@ -379,7 +379,7 @@
         ${K.length ? `<h3 style="margin-top:12px">🚫 내보낸 학생</h3>` + K.map(k => `<div class="krow"><span>${e(k.name)}</span><button data-u="${e(k.pid)}">↩️ 다시 받기</button></div>`).join("") : ""}
         <p style="text-align:right;margin:12px 0 0"><button id="kClose">닫기</button></p></div>`;
       bg.querySelector("#kClose").onclick = () => bg.remove();
-      bg.querySelectorAll("[data-k]").forEach(x => x.onclick = () => { const k = L.find(y => y.pid === x.dataset.k); if (!confirm(`「${k ? k.name : ""}」 학생을 이 방에서 내보낼까요?`)) return; o.kick(x.dataset.k); setTimeout(() => this.open(), 400); });
+      bg.querySelectorAll("[data-k]").forEach(x => x.onclick = async () => { const k = L.find(y => y.pid === x.dataset.k); if (!await ask(`「${k ? k.name : ""}」 학생을 이 방에서 내보낼까요?`)) return; o.kick(x.dataset.k); setTimeout(() => this.open(), 400); });
       bg.querySelectorAll("[data-u]").forEach(x => x.onclick = () => { o.unkick(x.dataset.u); this.open(); });
     }
   };
@@ -398,9 +398,9 @@
     nextOf(k) { const p = this.mine(k); return p ? p.steps[p.cur + 1] || null : null; },
     btn(k, cls) { const nx = this.nextOf(k); return nx ? `<button class="${cls || "btn primary big"}" id="planNext">▶ 다음 순서: ${this.name(nx.k)}</button>` : ""; },
     bind(k, code, cast, stop) { document.querySelectorAll('[id="planNext"]').forEach(b => b.onclick = () => this.go(k, code(), cast, stop)); },   // 진행판·결과 창 둘 다
-    go(k, code, cast, stop) {
+    async go(k, code, cast, stop) {
       const p = this.mine(k), nx = p && p.steps[p.cur + 1]; if (!nx || !code) return;
-      if (!confirm(`학생들과 함께 다음 순서 「${this.name(nx.k)}」으로 옮길까요?\n같은 방 번호 ${code}로 이어져요.`)) return;
+      if (!await ask(`학생들과 함께 다음 순서 「${this.name(nx.k)}」으로 옮길까요?\n같은 방 번호 ${code}로 이어져요.`) || this.mine(k)?.steps[p.cur + 1]?.k !== nx.k) return;
       p.cur++; nx.applied = false; this.save(p);
       try { cast({ t: "next", go: this.G[nx.k][3], room: code, name: this.name(nx.k) }); } catch (e) {}
       Object.values(this.G).forEach(g => sessionStorage.removeItem(g[4])); sessionStorage.setItem(this.G[nx.k][4], code);
@@ -417,5 +417,33 @@
       setTimeout(() => { location.href = new URL("../?room=" + code + "&go=" + go, location.href).href; }, 2500);
     }
   };
-  window.Game = { Plan, Kick, Say, AutoQuality, MyQ, GROW_S, GROW_TH, growLv, classGrow, learnedCount, helpKids, topWrong, Store, QuizEngine, showQuiz, toast, renderBoxes, shuffle, el, classResults, archiveDay, summarizeDay, qGroup, Backup };
+  // 💬 확인 창 — 브라우저의 confirm/alert는 앱 안 브라우저에서 막히고 게임을 멈추게 해서, 화면 안에 직접 띄워요
+  //   await Game.ask("지울까요?") → true/false · Game.tell("알림") · Game.copyBox("주소를 복사하세요", 글)
+  let askOff = null;
+  function box(msg, o) {
+    o = o || {}; if (askOff) askOff(false);
+    return new Promise(done => {
+      const d = document.createElement("dialog");
+      if (!document.getElementById("askCss")) { const st = document.createElement("style"); st.id = "askCss"; st.textContent = `.askd{border:0;border-radius:18px;padding:18px;width:min(420px,calc(100vw - 32px));box-sizing:border-box;max-height:calc(100vh - 32px);overflow:auto;background:#fff;color:#1f2430;box-shadow:0 12px 40px rgba(0,0,0,.35);font-family:inherit;margin:auto}
+.askd::backdrop{background:rgba(10,14,28,.5)}.askd p{margin:0 0 14px;font-size:1.05rem;line-height:1.55;font-weight:700;white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere;text-align:left}
+.askd textarea{width:100%;box-sizing:border-box;font:inherit;font-size:.95rem;min-height:84px;border:1px solid #c9cfdb;border-radius:10px;padding:8px;margin:0 0 14px;background:#fff;color:#1f2430}
+.askd .ab{display:flex;gap:8px;justify-content:flex-end}.askd button{font:inherit;font-weight:900;font-size:1rem;border:0;border-radius:12px;padding:11px 18px;min-height:44px;cursor:pointer;background:#e6eaf2;color:#1f2430}.askd button.y{background:#2f6fdf;color:#fff}.askd button:focus-visible{outline:3px solid #f5a623;outline-offset:2px}`; document.head.appendChild(st); }
+      d.className = "askd"; const p = document.createElement("p"); p.textContent = msg; d.appendChild(p);
+      if (o.text != null) { const t = document.createElement("textarea"); t.readOnly = true; t.value = o.text; d.appendChild(t); t.onfocus = () => t.select(); }
+      const row = document.createElement("div"); row.className = "ab"; d.appendChild(row);
+      const end = v => { if (askOff !== end) return; askOff = null; try { d.close(); } catch (e) {} d.remove(); done(v); };
+      askOff = end;
+      const bt = (t, v, c) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.className = c; b.onclick = e => { e.stopPropagation(); end(v); }; row.appendChild(b); return b; };
+      if (!o.one) bt("취소", false, "n");
+      const y = bt("확인", true, "y");
+      d.addEventListener("cancel", e => { e.preventDefault(); end(false); });
+      ["keydown", "keyup", "pointerdown", "click", "touchstart"].forEach(k => d.addEventListener(k, e => e.stopPropagation()));   // 뒤의 게임이 움직이지 않게
+      document.body.appendChild(d);
+      if (d.showModal) d.showModal(); else { d.setAttribute("open", ""); d.style.cssText = "position:fixed;inset:0;height:fit-content;z-index:99999"; }
+      const t = d.querySelector("textarea"); (t || y).focus();
+    });
+  }
+  const ask = msg => box(msg), tell = msg => box(msg, { one: true }), copyBox = (msg, text) => box(msg, { one: true, text });
+
+  window.Game = { ask, tell, copyBox, Plan, Kick, Say, AutoQuality, MyQ, GROW_S, GROW_TH, growLv, classGrow, learnedCount, helpKids, topWrong, Store, QuizEngine, showQuiz, toast, renderBoxes, shuffle, el, classResults, archiveDay, summarizeDay, qGroup, Backup };
 })();

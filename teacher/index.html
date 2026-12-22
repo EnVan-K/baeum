@@ -78,7 +78,7 @@
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const abs = h => new URL(h, location.href).href, stu = abs("../");
   $("stuUrl").textContent = stu;
-  $("copyU").onclick = async () => { try { await navigator.clipboard.writeText(stu); $("copyU").textContent = "✅ 복사됨"; setTimeout(() => $("copyU").textContent = "📋 복사", 2000); } catch (e) { prompt("주소를 복사하세요", stu); } };
+  $("copyU").onclick = async () => { try { await navigator.clipboard.writeText(stu); $("copyU").textContent = "✅ 복사됨"; setTimeout(() => $("copyU").textContent = "📋 복사", 2000); } catch (e) { window.Game.copyBox("주소를 복사하세요", stu); } };
 
   const ROOMS = { race: ["🏁 레이싱", "class.html", "racer"], raid: ["🐉 보스 레이드", "raid-tv.html", "raid"], escape: ["🔐 모둠 방탈출", "escape-tv.html", "escape"], town: ["🏡 배움 마을", "../play/village.html", "town"] };
   function liveRooms() { let r = {}; try { r = JSON.parse(localStorage.getItem("edu:rooms") || "{}"); } catch (e) {}
@@ -144,7 +144,7 @@
     $("plan").querySelectorAll("[data-set]").forEach(sl => sl.onchange = () => { const st = p.steps[+sl.dataset.set]; st.set = sl.value; st.applied = false; save(p); });
     $("plan").querySelectorAll("[data-open]").forEach(b => b.onclick = () => { const st = p.steps[p.cur]; st.applied = false; PL.save(p); openTV(st.k); });
     const r = $("planReset"); if (r) r.onclick = () => { p.cur = 0; p.steps.forEach(st => st.applied = false); save(p); };
-    const c = $("planClr"); if (c) c.onclick = () => { if (confirm("오늘 수업 순서를 지울까요?")) { Store.save(PL.KEY, null); paintPlan(); } };
+    const c = $("planClr"); if (c) c.onclick = async () => { if (await window.Game.ask("오늘 수업 순서를 지울까요?")) { Store.save(PL.KEY, null); paintPlan(); } };
   }
   paintPlan(); if (PL.get()) $("planBox").open = true;
   addEventListener("storage", e => { if (e.key === PL.KEY || e.key === "edu:sets") paintPlan(); });

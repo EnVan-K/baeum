@@ -236,8 +236,8 @@ function renderQ() {
         Q.tiles = QF.shuffle([...main, ...extra]).map(ch => ({ ch, used: false })); Q.pick = []; }
       body = `<div class="pq-text">${esc(q.q)}</div><div class="pq-slots">${Array.from({ length: n }, (_, i) => `<div class="pq-slot">${Q.pick[i] != null ? Q.tiles[Q.pick[i]].ch : ""}</div>`).join("")}</div>
         <div class="pq-tiles" id="pqTiles">${Q.tiles.map((t, i) => `<button class="pq-tile" data-i="${i}" ${t.used || Q.answered ? "disabled" : ""}>${esc(t.ch)}</button>`).join("")}<button class="pq-tile" data-back="1" ${Q.answered ? "disabled" : ""} style="background:#eef1f6">⌫</button></div>`;
-    } else body = `<div class="pq-text">${esc(q.q)}</div><div class="pq-boxes">${[...main].map(() => "□").join(" ")}</div>
-        <div class="pq-row"><input id="pqIn" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="답을 적어요" value="${esc(Q.typed)}"><button class="btn2 primary" id="pqGo">제출</button></div>`;
+    } else body = `<div class="pq-text">${esc(q.q)}</div><div class="pq-boxes">${QF.boxes(main)}</div>
+        <div class="pq-row"><input id="pqIn" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${QF.hint(q)}" value="${esc(Q.typed)}"><button class="btn2 primary" id="pqGo">제출</button></div>`;
   }
   a.innerHTML = `<div class="card" id="qc">${head}${body}${skip}<div id="pqFb"></div></div>`;
   const o = $("pqOpts"); if (o) o.onclick = e => { const bt = e.target.closest(".pq-o"); if (bt && !bt.disabled) answer(+bt.dataset.i); };

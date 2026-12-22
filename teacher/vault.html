@@ -108,35 +108,35 @@ function bindBackup() {
     const k = b.dataset.bk;
     if (k === "save") { BK.download(); render(); }
     else if (k === "load") { const f = $("bkFile"); if (f) f.click();  }
-    else if (k === "on") { if (await BK.turnOn()) alert("📁 자동 백업을 켰어요. 이제 기록이 바뀌면 그 파일에 저절로 저장해요."); render(); }
-    else if (k === "off") { if (confirm("자동 백업을 끌까요? (이미 저장된 파일은 그대로 남아요)")) { await BK.turnOff(); render(); } }
+    else if (k === "on") { if (await BK.turnOn()) window.Game.tell("📁 자동 백업을 켰어요. 이제 기록이 바뀌면 그 파일에 저절로 저장해요."); render(); }
+    else if (k === "off") { if (await window.Game.ask("자동 백업을 끌까요? (이미 저장된 파일은 그대로 남아요)")) { await BK.turnOff(); render(); } }
   });
   const f = $("bkFile"); if (f) f.onchange = async e => { const file = e.target.files[0]; e.target.value = ""; if (!file) return;
     try { const n = BK.merge(JSON.parse(await file.text())); vault = Store.load("class:vault", {});
 
-      alert(`불러왔어요!\n· 별명 ${n.nicks}개 (새로 오거나 더 최근 기록)\n· 지난 기록 ${n.days}일\n· 문제 세트 ${n.sets}개`); render(); }
-    catch (er) { alert("학급 백업 파일이 아니에요. (" + (er.message || "읽을 수 없어요") + ")"); } };
+      window.Game.tell(`불러왔어요!\n· 별명 ${n.nicks}개 (새로 오거나 더 최근 기록)\n· 지난 기록 ${n.days}일\n· 문제 세트 ${n.sets}개`); render(); }
+    catch (er) { window.Game.tell("학급 백업 파일이 아니에요. (" + (er.message || "읽을 수 없어요") + ")"); } };
   const od = $("oldDays"); if (od) od.onchange = () => { oldDays = +od.value; oldSel.clear(); render(); };
   document.querySelectorAll("[data-old]").forEach(c => c.onchange = () => { c.checked ? oldSel.add(c.dataset.old) : oldSel.delete(c.dataset.old); render(); });
   const oa = $("oldAll"); if (oa) oa.onclick = () => { const cut = Date.now() - oldDays * 864e5; Object.values(vault).forEach(v => { if (v.meta && (v.at || 0) < cut) oldSel.add(v.pid); }); render(); };
-  const del = $("oldDel"); if (del) del.onclick = () => { if (!oldSel.size || !confirm(`고른 별명 ${oldSel.size}개를 보관함에서 지울까요?\n지우기 전에 백업 파일을 먼저 저장해요. (학생 기기 안의 기록은 그대로예요)`)) return;
+  const del = $("oldDel"); if (del) del.onclick = async () => { if (!oldSel.size || !await window.Game.ask(`고른 별명 ${oldSel.size}개를 보관함에서 지울까요?\n지우기 전에 백업 파일을 먼저 저장해요. (학생 기기 안의 기록은 그대로예요)`)) return;
     BK.download(); oldSel.forEach(pid => delete vault[pid]); oldSel.clear(); saveVault(); render(); };
-  const nt = $("newTerm"); if (nt) nt.onclick = () => {
-    if (!confirm("새 학기를 시작할까요?\n\n1) 먼저 지금까지의 모든 기록을 백업 파일로 저장하고\n2) 이 컴퓨터의 학급 보관함 · 지난 기록 · 오늘 결과를 비워요.\n\n문제 세트와 수업 설정은 남아요.")) return;
+  const nt = $("newTerm"); if (nt) nt.onclick = async () => {
+    if (!await window.Game.ask("새 학기를 시작할까요?\n\n1) 먼저 지금까지의 모든 기록을 백업 파일로 저장하고\n2) 이 컴퓨터의 학급 보관함 · 지난 기록 · 오늘 결과를 비워요.\n\n문제 세트와 수업 설정은 남아요.")) return;
     BK.download();
-    if (!confirm("백업 파일이 저장됐는지 확인하셨나요?\n「확인」을 누르면 보관함과 기록을 비워요. 되돌리려면 그 백업 파일을 불러와야 해요.")) return;
-    ["class:vault", "class:history", "class:results"].forEach(k => Store.clear(k)); vault = {}; render(); alert("🌱 새 학기 준비가 끝났어요."); };
+    if (!await window.Game.ask("백업 파일이 저장됐는지 확인하셨나요?\n「확인」을 누르면 보관함과 기록을 비워요. 되돌리려면 그 백업 파일을 불러와야 해요.")) return;
+    ["class:vault", "class:history", "class:results"].forEach(k => Store.clear(k)); vault = {}; render(); window.Game.tell("🌱 새 학기 준비가 끝났어요."); };
 }
 if (BK) { BK.on(() => render()); }
 function render() { $("view").innerHTML = vaultHTML(); bind(); bindBackup(); }
 function bind() {
   document.querySelectorAll("[data-fold]").forEach(d => d.ontoggle = () => { d.open ? openF.add(d.dataset.fold) : openF.delete(d.dataset.fold); });
-  document.querySelectorAll("[data-reset]").forEach(b => b.onclick = () => { const v = vault[b.dataset.reset]; if (!v || !confirm(`「${RP.nick(v.meta)}」의 비밀 숫자를 다시 정하게 할까요?\n화면에 나오는 확인 숫자 4자리를 그 학생에게만 알려 주세요.\n학생이 「📥 선생님 방에서 내 별명 가져오기」에서 확인 숫자를 넣고 새 비밀 숫자를 정하면 끝나요.`)) return; v.reset = true; v.rcode = RP.host.code(); v.lock = false; v.bad = 0; saveVault(); render(); });
-  const ua = document.getElementById("unlockAll"); if (ua) ua.onclick = () => { if (!confirm("잠긴 별명을 모두 풀까요?")) return; Object.values(vault).forEach(v => { v.lock = false; v.bad = 0; }); saveVault(); render(); };
+  document.querySelectorAll("[data-reset]").forEach(b => b.onclick = async () => { const v = vault[b.dataset.reset]; if (!v || !await window.Game.ask(`「${RP.nick(v.meta)}」의 비밀 숫자를 다시 정하게 할까요?\n화면에 나오는 확인 숫자 4자리를 그 학생에게만 알려 주세요.\n학생이 「📥 선생님 방에서 내 별명 가져오기」에서 확인 숫자를 넣고 새 비밀 숫자를 정하면 끝나요.`)) return; v.reset = true; v.rcode = RP.host.code(); v.lock = false; v.bad = 0; saveVault(); render(); });
+  const ua = document.getElementById("unlockAll"); if (ua) ua.onclick = async () => { if (!await window.Game.ask("잠긴 별명을 모두 풀까요?")) return; Object.values(vault).forEach(v => { v.lock = false; v.bad = 0; }); saveVault(); render(); };
   document.querySelectorAll("[data-unlock]").forEach(b => b.onclick = () => { const v = vault[b.dataset.unlock]; if (v) { v.lock = false; v.bad = 0; saveVault(); render(); } });
   document.querySelectorAll("[data-unreset]").forEach(b => b.onclick = () => { const v = vault[b.dataset.unreset]; if (v) { v.reset = false; delete v.rcode; saveVault(); render(); } });
   document.querySelectorAll("[data-wlog]").forEach(b => b.onclick = () => { const v = vault[b.dataset.wlog]; if (v && window.Wallet) Wallet.showSummary(`🪙 ${esc(RP.nick(v.meta))}의 코인 내역`, v.data, `<small>마지막 보관 ${new Date(v.at).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })} 기준 · 학생 기기에는 그 뒤 기록이 더 있을 수 있어요</small>`); });
-  document.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { const v = vault[b.dataset.del]; if (!v || !confirm(`「${RP.nick(v.meta)}」를 보관함에서 지울까요? (학생 기기의 기록은 그대로예요)`)) return; delete vault[b.dataset.del]; saveVault(); render(); });
+  document.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => { const v = vault[b.dataset.del]; if (!v || !await window.Game.ask(`「${RP.nick(v.meta)}」를 보관함에서 지울까요? (학생 기기의 기록은 그대로예요)`)) return; delete vault[b.dataset.del]; saveVault(); render(); });
 }
 // 다른 탭(수업 화면·레이드 TV·마을 TV)이 보관함을 저장하면 여기도 새로 읽음
 addEventListener("storage", e => { if (e.key === "class:vault") { vault = Store.load("class:vault", {}) || {}; render(); } });

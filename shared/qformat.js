@@ -82,8 +82,15 @@
   }
   function stem(q, neg) { return kind(q) === "stmt" ? `${q.q} ${neg ? "옳지 않은 것은?" : "옳은 것은?"}` : q.q; }
   // 빈칸 채점: 띄어쓰기·문장부호는 무시, '/'로 적은 다른 답도 인정
-  const squash = s => T(s).toLowerCase().replace(/[\s.,!?·'"‘’“”()\[\]{}~\-_:;。、，]/g, "");
-  const answers = q => T(q.ans).split("/").map(T).filter(Boolean);
+  //  · 숫자 사이의 '/'는 분수(1/7), 숫자 사이의 '.'은 소수점(3.5)으로 봐요. 다른 답은 '2/3 / 4/6'처럼 띄어서 적어요
+  //  · '7분의 1'도 1/7로, 'cm³'은 'cm3'으로 써도 인정
+  const squash = s => { let x = T(s); if (x.normalize) x = x.normalize("NFKC");
+    x = x.toLowerCase().replace(/[\u2044\u2215]/g, "/").replace(/(\d+)\s*분의\s*(\d+)/g, "$2/$1").replace(/(\d)\.(?=\d)/g, "$1\u0001");
+    return x.replace(/[\s.,!?·'"‘’“”()\[\]{}~\-_:;。、，]/g, "").replace(/\u0001/g, "."); };
+  const answers = q => T(q.ans).replace(/(\d)\/(?=\d)/g, "$1\u0001").split("/").map(x => T(x.replace(/\u0001/g, "/"))).filter(Boolean);
+  // 빈칸 칸 모양(분수의 / 와 소수점은 보여 줘요)과 입력칸 안내
+  const boxes = main => [...main].map((ch, i, a) => (ch === "/" || ch === ".") && /\d/.test(a[i - 1] || "") && /\d/.test(a[i + 1] || "") ? ch : "□").join(" ");
+  const hint = q => /\d\/\d/.test(answers(q)[0] || "") ? "예) 1/2" : "답을 적어요";
   const grade = (q, input) => { const x = squash(input); return !!x && answers(q).some(a => squash(a) === x); };
 
   // 엑셀·구글 시트에서 복사한 표 읽기
@@ -111,5 +118,5 @@
   // 저장·전송용(빈 값은 줄임)
   const pack = q => { const o = { id: q.id, q: q.q, c: q.c.slice(), ok: q.ok.slice(), e: q.e, ans: q.ans }; if (q.legacy) o.legacy = true; if (q.blankUI) o.blankUI = true; if (q.by) o.by = q.by; return o; };
 
-  window.QF = { LIM, norm, kind, check, cap, capText, build, stem, grade, answers, parse, pack, filled, counts, shuffle };
+  window.QF = { LIM, norm, kind, check, cap, capText, build, stem, grade, answers, boxes, hint, parse, pack, filled, counts, shuffle };
 })();

@@ -315,7 +315,7 @@ $("app").innerHTML = `
     </div>
     <div class="panel note" id="t-review" ${openTab === "review" ? "" : "hidden"}>
       <h2>📝 복습할 문제</h2>
-      ${wrongNow.length ? wrongNow.slice(0, 8).map(({ q, c }) => { const a = q.ok && q.ok.length ? q.ok.map(i => q.c[i]).join(", ") : String(q.ans || "").split("/")[0].trim();
+      ${wrongNow.length ? wrongNow.slice(0, 8).map(({ q, c }) => { const a = q.ok && q.ok.length ? q.ok.map(i => q.c[i]).join(", ") : (QF.answers(q)[0] || "");
         return `<details><summary><span class="tag">${esc(q.s || "")}</span>${esc(q.q)}</summary><div class="ans">정답: ${esc(a)}</div>${q.e ? `<div class="why">${esc(q.e)}</div>` : ""}<div class="why">틀린 횟수 ${c.wrong}</div></details>`; }).join("")
         + (wrongNow.length > 8 ? `<p class="muted">그 밖에 ${wrongNow.length - 8}문제 더 있어요</p>` : "")
         : `<p class="muted">지금은 복습할 문제가 없어요 👍</p>`}

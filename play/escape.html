@@ -542,7 +542,7 @@ function askQ() {
   if (play === "pop") { const long = b.opts.some(o => q.c[o].length > 14) || b.opts.length <= 2;
     body = `<div class="pq-text">${stemHTML(b.stem, b.neg)}</div><div class="pq-opts ${long ? "one" : ""}" id="pqOpts">${b.opts.map((o, k) => `<button class="pq-o" data-i="${k}"><span class="num">${k + 1}</span><span>${q.c[o]}</span></button>`).join("")}</div>`; }
   else { const main = (QF.answers(q)[0] || "").replace(/\s/g, "");
-    body = `<div class="pq-text">${esc(q.q)}</div><div class="pq-boxes">${[...main].map(() => "□").join(" ")}</div><div class="pq-row"><input id="pqIn" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="답을 적어요"><button class="btn primary" id="pqGo">확인</button></div>`; }
+    body = `<div class="pq-text">${esc(q.q)}</div><div class="pq-boxes">${QF.boxes(main)}</div><div class="pq-row"><input id="pqIn" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${QF.hint(q)}"><button class="btn primary" id="pqGo">확인</button></div>`; }
   openPanel("quiz", `${head}${body}<div id="pqFb"></div><div class="bot" id="pqBot"><button class="btn" id="pqSay" title="문제 읽어 주기" aria-label="문제 읽어 주기">🔊</button><button class="btn" id="pqSkip">🤔 모르겠어요</button><button class="btn" id="pqX">닫기</button></div>`);
   const o = $("pqOpts"); if (o) o.onclick = e => { const bt = e.target.closest(".pq-o"); if (bt && !bt.disabled) answer(+bt.dataset.i); };
   const inp = $("pqIn"); if (inp) { inp.onkeydown = e => { e.stopPropagation(); if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); answer(inp.value); } }; $("pqGo").onclick = () => answer(inp.value); if (!COARSE) setTimeout(() => inp.focus({ preventScroll: true }), 40); }

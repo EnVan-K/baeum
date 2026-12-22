@@ -1324,7 +1324,7 @@ function renderPop() {
     $("pqOpts").onclick = e => { const bt = e.target.closest(".pq-o"); if (bt && !bt.disabled) answerPop(+bt.dataset.i); };
   } else {
     const main = (QF.answers(q)[0] || "").replace(/\s/g, ""), n = [...main].length;
-    const boxes = [...main].map((ch, i) => i === 0 && pop.hint ? ch : "□").join(" ");
+    const boxes = pop.hint ? [main[0], ...QF.boxes(main).split(" ").slice(1)].join(" ") : QF.boxes(main);
     if (lowTiles() && n <= 8) {
       if (!pop.tiles) { const pool = [...new Set(BASE_BANK.concat(engine.bank).filter(x => x.kind === "blank").flatMap(x => [...(QF.answers(x)[0] || "").replace(/\s/g, "")]))].filter(ch => !main.includes(ch) && typ(ch) === typ(main[0]));
         const extra = QF.shuffle(pool.length >= 3 ? pool : [...new Set([...pool, ...({ n: "0123456789", a: "abcdefghij", k: "가나다라마바사아자차" })[typ(main[0])]])].filter(ch => !main.includes(ch))).slice(0, Math.min(4, Math.max(2, 9 - n)));
@@ -1337,7 +1337,7 @@ function renderPop() {
         renderPop(); if (pop.pick.length === n) answerPop(pop.pick.map(i => pop.tiles[i].ch).join("")); };
     } else {
       el.innerHTML = head + `<div class="pq-text">${esc(q.q)}</div><div class="pq-boxes" title="답의 글자 수">${boxes}</div>
-        <div class="pq-row"><input id="pqIn" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="답을 적어요" value="${esc(pop.typed)}"><button class="btn primary" id="pqGo">제출</button></div>${skip}<div id="pqFb"></div>`;
+        <div class="pq-row"><input id="pqIn" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${QF.hint(q)}" value="${esc(pop.typed)}"><button class="btn primary" id="pqGo">제출</button></div>${skip}<div id="pqFb"></div>`;
       const inp = $("pqIn"); inp.oninput = () => pop.typed = inp.value;
       inp.onkeydown = e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); answerPop(inp.value); } e.stopPropagation(); };
       $("pqGo").onclick = () => answerPop(inp.value);
@@ -1725,7 +1725,7 @@ function handleBack() {
     return openPause();
   }
   if ($("mpScr").style.display !== "none") {
-    if (mp.on) { if (!mp.cls || confirm("수업 방에서 나갈까요?")) leaveMP(); }
+    if (mp.on) { if (!mp.cls) leaveMP(); else window.Game.ask("수업 방에서 나갈까요?").then(y => { if (y && mp.on) leaveMP(); }); }
     else if (mp.phase === "connecting") mpFail("");
     else { mp.err = ""; showStart(); }
     return true;
@@ -1875,7 +1875,7 @@ function paintAccess() {
     rr.innerHTML = `<div class="lockBox"><div class="lkInfo">🏫 선생님 연습 방 ${mp.code}<button class="btn" id="soloOut">🚪 나가기</button></div>
       <p class="muted">🎒 ${mp.grade || myGrade}학년 · ${roomPlayTxt()} · ⏱️ 문제 간격 ${gap}초 · 컴퓨터 카트와 달려요. 결과는 선생님께 전해져요.${mp.lost ? " · 📡 연결이 끊겨 다시 연결해요" : ""}</p></div>`;
     $("playHelp").innerHTML = PLAY_HELP[effPlay((mp.rules && mp.rules.play) || "lane")]; $("hGate").innerHTML = H_GATE[effPlay((mp.rules && mp.rules.play) || "lane")];
-    $("soloOut").onclick = () => { if (confirm("연습 방에서 나갈까요?")) leaveMP(); };
+    $("soloOut").onclick = async () => { if (await window.Game.ask("연습 방에서 나갈까요?") && mp.on) leaveMP(); };
     return;
   }
   $("playHelp").innerHTML = "선생님 방에 들어가면 <b>선생님이 고른 방식</b>으로 달려요.";
@@ -1941,7 +1941,7 @@ $("trackBtn").onclick = openTracks;
 $("profBar").onclick = e => {
   const b = e.target.closest("button"); if (!b) return;
   if (b.id === "hubBtn") { location.href = HUB_URL; return; }
-  if (b.id === "whoBtn") { if (confirm("다른 별명으로 바꿀까요? (지금 기록은 그대로 저장돼 있어요)")) window.RacerProfile.switchUser(); return; }
+  if (b.id === "whoBtn") { window.Game.ask("다른 별명으로 바꿀까요? (지금 기록은 그대로 저장돼 있어요)").then(y => { if (y) window.RacerProfile.switchUser(); }); return; }
   if (b.id === "gradeBtn") { gradePick = !gradePick; $("profBar").innerHTML = profHTML(); return; }
   if (b.dataset.g) { myGrade = raceGrade = +b.dataset.g; window.RacerProfile.setGrade(PLAYER.id, myGrade); gradePick = false; if (prof.tts == null) Speech.on = Speech.ok && !!GRADE[myGrade].tts; sndUI(); $("profBar").innerHTML = profHTML(); Sound.click(); }
 };
@@ -2046,7 +2046,7 @@ function mpRender() {
       <div class="plist cls">${mp.players.map(p => { const c = lookCol(p.look || {}); return `<div class="prow${p.id === mp.myId ? " me" : ""}"><i style="background:${c.body};border-color:${c.helmet}"></i>${esc(p.name)}<small>${p.g ? p.g + "모둠" : ""}</small></div>`; }).join("")}</div>
       <p style="font-weight:800;text-align:center;font-size:1.1rem;margin:10px 0">${mp.sitOut ? "📣 이번 판은 다른 모둠 차례예요. 화면을 보며 응원해요!" : "선생님이 출발하면 시작해요 🚦"}</p>
       <div class="mprow"><button class="btn grow" id="mpLeave">🚪 방 나가기</button></div>`;
-    $("mpLeave").onclick = () => { if (confirm("수업 방에서 나갈까요?")) leaveMP(); };
+    $("mpLeave").onclick = async () => { if (await window.Game.ask("수업 방에서 나갈까요?") && mp.on) leaveMP(); };
   } else {
     const n = mp.players.length;
     b.innerHTML = `<div class="rcode">방 번호<b>${mp.code}</b>${mp.host ? "친구들에게 이 번호를 알려 주세요" : "방에 들어왔어요!"}</div>

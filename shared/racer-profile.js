@@ -100,8 +100,8 @@
         box.querySelector(".plist").onclick = e => {
           const del = e.target.closest("[data-del]"); const b = e.target.closest(".pc"); if (!b) return;
           const p = ps.find(x => x.id === b.dataset.id); if (!p) return;
-          if (del) askPin(p, "이 별명을 지우려면 비밀 숫자를 눌러요", () => {
-            if (!confirm(`「${nick(p)}」와 그 기록(코인·차고·배지·복습 노트)을 이 기기에서 지울까요? 되돌릴 수 없어요.`)) return home();
+          if (del) askPin(p, "이 별명을 지우려면 비밀 숫자를 눌러요", async () => {
+            if (!await window.Game.ask(`「${nick(p)}」와 그 기록(코인·차고·배지·복습 노트)을 이 기기에서 지울까요? 되돌릴 수 없어요.`)) return home();
             saveList(list().filter(x => x.id !== p.id)); if (Store.load(SOLO, null) === p.id) Store.clear(SOLO);
             try { Object.keys(localStorage).filter(k => k.startsWith(`demo-racer:p:${p.id}:`)).forEach(k => localStorage.removeItem(k)); } catch (er) {}
             home();

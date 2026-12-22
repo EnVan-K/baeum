@@ -155,8 +155,8 @@ async function openRoom(tries = 0) {
   });
   peer.on("disconnected", () => { if (!peer.destroyed) peer.reconnect(); });
 }
-function closeRoom() {
-  if (!confirm("방탈출 방을 닫을까요? 들어온 학생들의 연결이 끊겨요.")) return;
+async function closeRoom() {
+  if (!await window.Game.ask("방탈출 방을 닫을까요? 들어온 학생들의 연결이 끊겨요.")) return;
   window.KeepAwake && KeepAwake.off();
   sessionStorage.removeItem("escape:code"); markRoom("escape", null); castAll({ t: "bye" });
   const pr = room.peer; setTimeout(() => { try { pr.destroy(); } catch (e) {} }, 400);
@@ -295,7 +295,7 @@ function finish() {
   banner(n === teams.length ? "🎉 모든 모둠 탈출!" : "⏰ 방탈출 끝!", n ? `${n}모둠이 탈출했어요` : "다음엔 끝까지 가 봐요!");
   paint(); setTimeout(() => { if (game.phase === "end") showSummary(); }, 4200);
 }
-function stopGame() { if (game.phase !== "play") return; if (!confirm("방탈출을 지금 끝낼까요? (지금까지 푼 문제는 결과판에 저장돼요)")) return; finish(); }
+async function stopGame() { if (game.phase !== "play") return; if (!await window.Game.ask("방탈출을 지금 끝낼까요? (지금까지 푼 문제는 결과판에 저장돼요)") || game.phase !== "play") return; finish(); }
 function again() {
   game.phase = "setup"; $("summary").classList.remove("on"); document.body.classList.remove("ending");
   slots.filter(s => !s.on).forEach(s => slots.splice(slots.indexOf(s), 1));

@@ -681,8 +681,8 @@ async function openRoom(tries = 0) {
   });
   peer.on("disconnected", () => { if (!peer.destroyed) peer.reconnect(); });
 }
-function closeRoom() {
-  if (!confirm("레이드 방을 닫을까요? 들어온 학생들의 연결이 끊겨요.")) return;
+async function closeRoom() {
+  if (!await window.Game.ask("레이드 방을 닫을까요? 들어온 학생들의 연결이 끊겨요.")) return;
   window.KeepAwake && KeepAwake.off();
   sessionStorage.removeItem("raid:code"); markRoom("raid", null); castAll({ t: "bye" });
   const pr = room.peer; setTimeout(() => { try { pr.destroy(); } catch (e) {} }, 400);
@@ -807,9 +807,9 @@ function saveRaid() {
   });
   Store.save("class:results", R);
 }
-function stopRaid() {
+async function stopRaid() {
   if (game.phase !== "fight") return;
-  if (!confirm("레이드를 지금 끝낼까요? (지금까지 푼 문제는 결과판에 저장돼요)")) return;
+  if (!await window.Game.ask("레이드를 지금 끝낼까요? (지금까지 푼 문제는 결과판에 저장돼요)") || game.phase !== "fight") return;
   game.left = 0; flee();
 }
 function againRaid() {

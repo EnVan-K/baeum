@@ -26,8 +26,8 @@
     return `<div class="sbar" role="navigation" aria-label="돌아가기"><button type="button" class="sb-home" data-sb-home>← 📒 내 포트폴리오</button><span class="sb-g">${g[0]} ${esc(g[1])}</span>${o.me ? `<span class="sb-me">${esc(o.me)}</span>` : ""}</div>`;
   }
   const fab = () => off ? "" : `<button type="button" class="sb-fab" data-sb-home title="내 포트폴리오로 돌아가기" aria-label="내 포트폴리오로 돌아가기">📒<span class="sb-t"> 내 포트폴리오</span></button>`;
-  function go() {
-    const m = busy && busy(); if (m && !confirm(m)) return;
+  async function go() {
+    const m = busy && busy(); if (m && !await window.Game.ask(m)) return;
     try { if (leave) leave(); } catch (e) {}
     setTimeout(() => { location.href = HUB; }, 60);   // '나가요' 알림이 먼저 나가게 아주 잠깐 기다림
   }

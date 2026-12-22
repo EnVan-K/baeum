@@ -130,8 +130,8 @@ async function openRoom(tries = 0) {
   });
   peer.on("disconnected", () => { if (!peer.destroyed) peer.reconnect(); });
 }
-function closeRoom() {
-  if (!confirm("수업 방을 닫을까요? 들어온 학생들의 연결이 끊겨요.")) return;
+async function closeRoom() {
+  if (!await window.Game.ask("수업 방을 닫을까요? 들어온 학생들의 연결이 끊겨요.")) return;
   window.KeepAwake && KeepAwake.off();
   sessionStorage.removeItem("class:code"); markRoom("race", null);
   castAll({ t: "bye" });
@@ -383,7 +383,7 @@ function render() {
 }
 function bind() {
   const on = (id, f) => { const e = $(id); if (e) e.onclick = f; };
-  on("open", () => openRoom()); on("close", closeRoom); on("end", () => { if (confirm("아직 달리는 학생도 지금까지 푼 문제로 끝내요. 끝낼까요?")) endRace(); });
+  on("open", () => openRoom()); on("close", closeRoom); on("end", async () => { if (await window.Game.ask("아직 달리는 학생도 지금까지 푼 문제로 끝내요. 끝낼까요?")) endRace(); });
   on("lobby", backToLobby); window.Game.Plan.bind("race", () => room.code, castAll, () => room.peer && room.peer.destroy()); on("toRes", () => { tab = "res"; render(); });
   const sel = $("cSet"); if (sel) sel.onchange = () => setCfg("set", sel.value);
   [["cGrade", "grade", Number], ["cRank", "rank", String], ["cGap", "gap", Number], ["cTrack", "track", String], ["cMode", "mode", String], ["cPlay", "play", String], ["cK", "k", String], ["cNeg", "neg", String]].forEach(([id, k, T]) => { const e = $(id); if (e) e.onclick = ev => { const b = ev.target.closest("[data-v]"); if (b && !b.disabled) setCfg(k, T(b.dataset.v)); }; });
@@ -394,7 +394,7 @@ function bind() {
     ...Object.values(results.kids).filter(k => k.races > 0).map(k => [k.name, k.grade || "", k.races, k.right, k.n, k.n ? Math.round(k.right / k.n * 100) : 0, k.best ? k.best.toFixed(1) : ""])]));
   on("csvQs", () => csv("문제별", [["문제", "정답", "많이 고른 틀린 답", "푼 횟수", "틀린 횟수", "오답률(%)"],
     ...Object.values(results.qs).filter(q => q.n > 0).sort((a, b) => b.wrong / b.n - a.wrong / a.n).map(q => [q.q, q.a, topWrong(q), q.n, q.wrong, Math.round(q.wrong / q.n * 100)])]));
-  on("clrRes", () => { if (!confirm("오늘 결과를 지울까요? (학생 기록·보관함은 그대로예요)")) return; results = { day: today, races: [], kids: {}, qs: {} }; saveResults(); render(); });
+  on("clrRes", async () => { if (!await window.Game.ask("오늘 결과를 지울까요? (학생 기록·보관함은 그대로예요)")) return; results = { day: today, races: [], kids: {}, qs: {} }; saveResults(); render(); });
 }
 function download(name, text, type) {
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click();

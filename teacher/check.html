@@ -58,7 +58,7 @@
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const set = (n, ic, t) => { $("i" + n).textContent = ic; $("t" + n).innerHTML = t; };
   const S = { net: 0, srv: 0, devs: [] };   // 0 확인 중 · 1 됨 · -1 안 됨
-  $("copyAsk").onclick = async () => { try { await navigator.clipboard.writeText($("ask").textContent); $("copyAsk").textContent = "✅ 복사됨"; } catch (e) { prompt("복사하세요", $("ask").textContent); } };
+  $("copyAsk").onclick = async () => { try { await navigator.clipboard.writeText($("ask").textContent); $("copyAsk").textContent = "✅ 복사됨"; } catch (e) { window.Game.copyBox("복사하세요", $("ask").textContent); } };
 
   // 경로: 바로(host·srflx) / 중계(relay)
   async function pathOf(pc) {
