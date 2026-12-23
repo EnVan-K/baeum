@@ -66,8 +66,8 @@
       <div class="slist" id="slist"></div>
       <div class="bar2" style="flex-direction:column;align-items:stretch">
         <button class="btn primary" id="newSet">+ 새 세트</button>
-        <button class="btn" id="importBtn">📂 파일 불러오기</button>
-        <input type="file" id="fileIn" accept=".json,application/json" style="display:none">
+        <button class="btn" id="importBtn">📂 파일 불러오기 <small>(여러 개 가능)</small></button>
+        <input type="file" id="fileIn" multiple accept=".json,application/json" style="display:none">
       </div>
     </div>
     <div class="panel" id="editor"></div>
@@ -194,19 +194,28 @@ function exportSet(s) {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast("파일을 저장했어요 (다운로드 폴더)");
 }
 const cut = (q) => Object.assign(q, { q: q.q.slice(0, LIM.q), c: q.c.map(x => x.slice(0, LIM.c)), e: q.e.slice(0, LIM.e), ans: q.ans.slice(0, LIM.ans) });
-async function importData(d) {
+async function importData(d, yes) {   // yes: 바꿔도 되는지 이미 물어봤음
   if (!d || d.kind !== "edu-question-set" || !Array.isArray(d.qs)) throw new Error("문제 세트 파일이 아니에요");
   const s = { id: String(d.id || uid()).slice(0, 40), title: String(d.title || "받은 세트").slice(0, 30), subject: SUBJECTS.includes(d.subject) ? d.subject : "기타", updated: d.updated || Date.now(), from: "file",
     qs: d.qs.slice(0, LIM.n).map(q => cut(Object.assign(QF.norm(q), { id: String(q.id || uid()).slice(0, 40) }))) };
   const old = sets.findIndex(x => x.id === s.id);
-  if (old >= 0) { if (!await window.Game.ask(`같은 세트 「${sets[old].title}」가 이미 있어요. 파일 내용으로 바꿀까요?`)) return; delete s.from; s.from = sets[old].from; sets[old] = s; } else sets.unshift(s);
-  cur = s.id; save(true); renderEditor(); toast(`「${s.title}」 ${s.qs.length}문제를 불러왔어요`);
+  if (old >= 0) { if (!yes && !await window.Game.ask(`같은 세트 「${sets[old].title}」가 이미 있어요. 파일 내용으로 바꿀까요?`)) return; delete s.from; s.from = sets[old].from; sets[old] = s; } else sets.unshift(s);
+  cur = s.id; save(true); renderEditor(); if (!yes) toast(`「${s.title}」 ${s.qs.length}문제를 불러왔어요`);
 }
 $("newSet").onclick = () => { const s = { id: uid(), title: "", subject: "수학", updated: Date.now(), qs: [newQ(), newQ(), newQ()] }; sets.unshift(s); cur = s.id; pasteOpen = false; save(true); renderEditor(); $("title").focus(); };
 $("slist").onclick = e => { const b = e.target.closest(".sitem"); if (!b) return; cur = b.dataset.id; pasteOpen = false; renderList(); renderEditor(); };
 $("importBtn").onclick = () => $("fileIn").click();
-$("fileIn").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return;
-  try { await importData(JSON.parse(await f.text())); } catch (err) { toast("⚠️ " + (err.message.includes("JSON") ? "파일을 읽지 못했어요" : err.message)); } };
+$("fileIn").onchange = async e => {
+  const fs = [...e.target.files]; e.target.value = ""; if (!fs.length) return;
+  if (fs.length === 1) { try { await importData(JSON.parse(await fs[0].text())); } catch (err) { toast("⚠️ " + (err instanceof SyntaxError ? "파일을 읽지 못했어요" : err.message)); } return; }
+  const got = [], bad = [];
+  for (const f of fs) { try { const d = JSON.parse(await f.text()); if (!d || d.kind !== "edu-question-set" || !Array.isArray(d.qs)) throw 0; got.push(d); } catch (err) { bad.push(f.name); } }
+  const has = d => sets.some(x => x.id === String(d.id).slice(0, 40)), same = got.filter(has);
+  const over = !same.length || await window.Game.ask(`같은 세트가 이미 ${same.length}개 있어요. 파일 내용으로 바꿀까요?\n(취소를 누르면 새 세트만 불러와요)`);
+  const use = over ? got : got.filter(d => !has(d));
+  for (const d of use.reverse()) await importData(d, true);   // 고른 차례대로 위에서부터 보이게
+  toast(`📂 세트 ${use.length}개를 불러왔어요` + (bad.length ? ` · ⚠️ 못 읽은 파일 ${bad.length}개: ${bad[0].slice(0, 20)}` : ""));
+};
 // 📥 학생이 낸 문제: 학생이 선생님 방에 들어올 때 보낸 것 (edu:inbox) → 뽑으면 '✏️ 우리 반이 낸 문제 · 과목' 세트에
 function renderInbox() {
   const nw = (Store.load("edu:inbox", []) || []).filter(b => b.st === "new"), key = b => esc(b.pid + "|" + b.qid);
