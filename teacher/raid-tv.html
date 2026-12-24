@@ -87,6 +87,8 @@
   table { width: 100%; border-collapse: collapse; font-size: .92rem; } th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #e5e1d6; } th { background: #f3effe; } td.num, th.num { text-align: right; }
   .hot { color: #d64545; font-weight: 800; }
   @media (max-width: 860px) { .cols { grid-template-columns: 1fr; } .code b { font-size: 2.6rem; } .qr { width: 130px; } #bossName { font-size: 1.05rem; } #timer { font-size: 1.2rem; } #count { font-size: .85rem; top: 64px; } #warn .t { font-size: 1.1rem; } #shieldBar { width: 240px; } #banner .t { font-size: 2.6rem; } #roomTag { top: 134px; font-size: .82rem; padding: 6px 10px; } #roomTag b { font-size: 1.2rem; } }
+  #hold { color: #1d2433; position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 40; background: #fff; border-radius: 18px; padding: 22px 30px; text-align: center; box-shadow: 0 12px 40px rgba(0,0,0,.35); max-width: 90vw; }
+  #hold h2 { margin: 0 0 6px; font-size: 1.5rem; } #hold #holdN { font-size: 2rem; font-weight: 900; margin: 6px 0; color: #1864ab; } #hold .muted { margin: 0 0 14px; }
 </style>
 </head>
 <body>
@@ -565,7 +567,7 @@ function update(dt) {
       danger.material.uniforms.k.value = k * (0.75 + Math.sin(clock * 8) * 0.25);
       if (Math.random() < dt * 40) { const f = B.fists[Math.random() < 0.5 ? 0 : 1], p = f.getWorldPosition(new THREE.Vector3()); const a = rnd(0, 6.28), r = rnd(2, 4);
         emit(p.x + Math.cos(a) * r, p.y + rnd(-2, 2), p.z + Math.sin(a) * r, -Math.cos(a) * r * 2, rnd(-1, 1), -Math.sin(a) * r * 2, 0.5, 0.45, PHASE_C[B.phase]); }
-      if (charge) { const was = Math.ceil(charge.dur - charge.t); charge.t += dt; if (Math.ceil(charge.dur - charge.t) !== was) shieldHud(); if (charge.t >= charge.dur) slam(); } }
+      if (charge) { const was = Math.ceil(charge.dur - charge.t); if (!hold) charge.t += dt; if (Math.ceil(charge.dur - charge.t) !== was) shieldHud(); if (charge.t >= charge.dur) slam(); } }
     else if (A.type === "slam") { const T = 0.38, k = Math.min(1, A.t / T);
       B.fists.forEach(f => { const s = f.userData.s; f.position.set(s * lerp(4.4, 3.4, k), lerp(12.2, 1.3, k * k), lerp(2.4, 7.5, k)); f.rotation.set(lerp(-0.5, 0.6, k), 0, s * 0.5); });
       B.body.rotation.x = lerp(-0.18, 0.22, k);
@@ -667,24 +669,25 @@ function markRoom(k, code) { try { const r = JSON.parse(localStorage.getItem("ed
 setInterval(() => { if (room.phase === "open" && room.code) markRoom("raid", room.code); }, 5000);
 addEventListener("pagehide", () => markRoom("raid", null));
 async function openRoom(tries = 0) {
+  const busy = game.phase !== "setup", keepTries = busy ? 20 : 4;   // 하던 판이 있으면 학생들이 찾아올 수 있게 같은 번호를 더 오래 기다림
   if (!tries && window.Game.Backup && window.Game.Backup.state === "off") window.Game.Backup.init();   // 📁 자동 백업이 켜져 있으면 이 TV 화면에서도 이어서 저장
   window.KeepAwake && KeepAwake.on();
   room.phase = "connecting"; room.err = ""; paint();
-  let Peer; try { Peer = (await import("https://cdn.jsdelivr.net/npm/peerjs@1.5.4/+esm")).Peer; } catch (e) { room.phase = "off"; room.err = "연결 도구를 불러오지 못했어요 (인터넷 확인)"; return paint(); }
-  const keep = sessionStorage.getItem("raid:code"), code = keep && tries < 4 ? keep : String(1000 + Math.floor(Math.random() * 9000));
+  let Peer; try { Peer = (await import("https://cdn.jsdelivr.net/npm/peerjs@1.5.4/+esm")).Peer; } catch (e) { room.phase = "off"; room.err = "연결 도구를 불러오지 못했어요 (인터넷 확인)"; if (busy) setTimeout(openRoom, 3000); return paint(); }
+  const keep = sessionStorage.getItem("raid:code"), code = keep && tries < keepTries ? keep : String(1000 + Math.floor(Math.random() * 9000));
   const peer = room.peer = new Peer(PREFIX + code, { debug: 0 });
-  peer.on("open", () => { room.code = code; room.phase = "open"; sessionStorage.setItem("raid:code", code); markRoom("raid", code); paint(); });
+  peer.on("open", () => { room.code = code; room.phase = "open"; sessionStorage.setItem("raid:code", code); markRoom("raid", code); if (hold) hold.at = 0; paint(); });
   peer.on("connection", conn => { conn.on("data", d => onData(conn, d)); conn.on("close", () => drop(conn.peer)); conn.on("error", () => drop(conn.peer)); });
   peer.on("error", e => {
-    if (e.type === "unavailable-id" && tries < 8) { peer.destroy(); setTimeout(() => openRoom(tries + 1), keep && tries < 4 ? 1500 : 0); return; }
-    if (room.phase !== "open") { room.phase = "off"; room.err = "방을 열지 못했어요 (인터넷·학교 방화벽 확인)"; paint(); }
+    if (e.type === "unavailable-id" && tries < keepTries + 4) { peer.destroy(); setTimeout(() => openRoom(tries + 1), keep && tries < keepTries ? 1500 : 0); return; }
+    if (room.phase !== "open") { room.phase = "off"; room.err = "방을 열지 못했어요 (인터넷·학교 방화벽 확인)"; if (busy) { try { peer.destroy(); } catch (e) {} setTimeout(openRoom, 3000); } paint(); }
   });
   peer.on("disconnected", () => { if (!peer.destroyed) peer.reconnect(); });
 }
 async function closeRoom() {
   if (!await window.Game.ask("레이드 방을 닫을까요? 들어온 학생들의 연결이 끊겨요.")) return;
   window.KeepAwake && KeepAwake.off();
-  sessionStorage.removeItem("raid:code"); markRoom("raid", null); castAll({ t: "bye" });
+  sessionStorage.removeItem("raid:code"); sessionStorage.removeItem("raid:live"); markRoom("raid", null); castAll({ t: "bye" });
   const pr = room.peer; setTimeout(() => { try { pr.destroy(); } catch (e) {} }, 400);
   room.peer = null; room.phase = "off"; room.code = ""; conns.clear(); [...slots].forEach(removeSlot); paint();
 }
@@ -722,10 +725,11 @@ function onData(conn, d) {
     if (cl) { name = cl.name; send(conn, { t: "renum", num: cl.num, name: cl.name, sync: cl.sync || 0 }); }
     if (slots.some(s => s.pid !== pid && s.name === name)) name = name + "·" + (2 + slots.filter(s => s.pid !== pid && s.name.startsWith(name)).length);
     const kk = { id: conn.peer, pid, name, emoji: String(d.emoji || "🙂").slice(0, 4), grade: +d.grade || 0, conn };
-    conns.set(conn.peer, kk); addSlot(kk);
+    conns.set(conn.peer, kk); addSlot(kk); if (hold && !hold.at) hold.at = Date.now();
     send(conn, welcome()); paint();
   }
   else if (d.t === "ans" && k) gotAns(k, d);
+  else if (d.t === "bye" && k) drop(conn.peer);
   else if (d.t === "bundle") gotBundle(d);
   else if (d.t === "vlist") send(conn, { t: "vlist", list: RP.host ? RP.host.vlist(loadVault()) : [] });
   else if (d.t === "restore" && RP.host) { const vault = loadVault(), r = RP.host.restore(vault, d, conn); try { localStorage.setItem("class:vault", JSON.stringify(vault)); } catch (e) {} send(conn, r); }
@@ -754,10 +758,13 @@ function startRaid() {
   paint(); hud();
 }
 let stT = 0;
+function showTime() { const m = Math.floor(game.left / 60), s = Math.floor(game.left % 60); $("timer").textContent = `${m}:${String(s).padStart(2, "0")}`; }
 function gameStep(dt) {
+  if ((saveT += dt) >= 1) { saveT = 0; saveLive(); if (hold) castAll(stMsg()); }
+  if (hold) return holdTick();
   if (game.phase !== "fight") return;
   game.left = Math.max(0, game.left - dt); game.el += dt;
-  const m = Math.floor(game.left / 60), s = Math.floor(game.left % 60); $("timer").textContent = `${m}:${String(s).padStart(2, "0")}`;
+  showTime();
   $("timer").style.color = game.left < 30 ? "#ffb3b3" : "";
   if (game.ko > 0) { game.ko -= dt; $("koN").textContent = Math.max(1, Math.ceil(game.ko));
     if (game.ko <= 0) { game.ko = 0; team.hp = 60; $("koTag").style.display = "none"; castAll({ t: "up" }); kids.forEach(k => k.userData.cheer = 1); hud(); } }
@@ -781,12 +788,13 @@ function gotAns(k, d) {
 }
 function finish(win) {
   if (game.phase !== "fight") return;
+  hold = null; paintHold();
   game.phase = "end"; game.win = win; game.ko = 0; $("koTag").style.display = "none";
   const pct = Math.round(boss.hp / boss.hpMax * 100);
   $("banT").textContent = win ? "🎉 우리 반 승리!" : "💨 골렘이 도망갔어요!";
   $("banS").textContent = win ? "모두 함께 바위 골렘을 물리쳤어요" : `남은 체력 ${pct}% · 다음에 다시 도전해요!`;
   castAll({ t: "end", win: win ? 1 : 0, pct, ok: game.ok, n: game.n });
-  saveRaid(); document.body.classList.add("ending");
+  saveRaid(); saveLive(); document.body.classList.add("ending");
   setTimeout(() => { if (game.phase === "end") showSummary(); }, win ? 5200 : 5600);
   paint();
 }
@@ -813,8 +821,54 @@ async function stopRaid() {
   game.left = 0; flee();
 }
 function againRaid() {
-  game.phase = "setup"; document.body.classList.remove("ending", "fight"); $("summary").classList.remove("on");
+  game.phase = "setup"; saveLive(); document.body.classList.remove("ending", "fight"); $("summary").classList.remove("on");
   slots.filter(s => !s.on).forEach(removeSlot); reset(); castAll({ t: "lobby" }); paint();
+}
+
+// ───────────────── 💾 TV를 새로 고쳐도 이어 가기 (이 탭 안에만 담아 두고, 탭을 닫으면 사라져요) ─────────────────
+//   raid:live = { v, at, code, cfg, game, slots, boss, team, ch, kicked } — 레이드 중 1초마다 · 끝났을 때 · 화면을 떠날 때
+let hold = null, saveT = 0, leaving = false;   // hold = { need: 기다리는 학생들, at: 첫 학생이 돌아온 때 } → 그동안 시계와 큰 공격이 멈춤
+function saveLive() {
+  const code = room.code || sessionStorage.getItem("raid:code"); if (leaving || !code) return;
+  if (game.phase === "setup") return sessionStorage.removeItem("raid:live");
+  const wait = pid => !!(hold && hold.need.has(pid)), fly = projs.reduce((a, p) => a + (p.crit ? 150 : 100) * (1 + Math.min(p.combo, 10) * 0.08), 0);   // 날아가던 공격도 맞은 것으로
+  try { sessionStorage.setItem("raid:live", JSON.stringify({ v: 1, at: Date.now(), code, cfg, game: Object.assign({}, game, { per: [...game.per.values()], joined: [...(game.joined || [])] }),
+    slots: slots.map(s => ({ pid: s.pid, name: s.name, emoji: s.emoji, grade: s.grade, on: !!s.on || wait(s.pid) })), boss: { hp: boss.dead ? boss.hp : Math.max(1, Math.round(boss.hp - fly)), max: boss.hpMax, fled: boss.fled }, team: team.hp,
+    ch: charge && !charge.clearAt ? { t: charge.t, dur: charge.dur, goal: charge.goal, n: Math.min(charge.goal, charge.n + projs.length) } : null, kicked: [...kicked] })); } catch (e) {}
+}
+function loadLive() {
+  let d = null; try { d = JSON.parse(sessionStorage.getItem("raid:live") || "null"); } catch (e) {}
+  sessionStorage.removeItem("raid:live");
+  if (!d || d.v !== 1 || d.code !== sessionStorage.getItem("raid:code") || !d.game) return;
+  const min = (Date.now() - d.at) / 6e4, ph = d.game.phase;
+  if (ph !== "fight" && (ph !== "end" || min > 10)) return;   // 오래된 결과 화면은 새로 시작
+  Object.assign(game, d.game, { per: new Map(d.game.per.map(s => [s.pid, s])), joined: new Set(d.game.joined) });
+  if (ph === "fight" && min > 40) { saveRaid(); Object.assign(game, { phase: "setup", ko: 0, per: new Map(), qs: {}, ok: 0, n: 0, rev: 0, best: 0 }); return; }   // 한참 지난 판: 푼 기록만 결과판에 남김
+  Object.assign(cfg, d.cfg); if (cfg.set !== "none" && !SETS.some(s => s.id === cfg.set)) cfg.set = "none";
+  d.kicked.forEach(([pid, name]) => kicked.set(pid, name));
+  d.slots.forEach(s => { const [c1, c2] = colOf(slots.length), m = makeKid(s.name, c1, c2); scene.add(m); slots.push(Object.assign(s, { m, was: s.on, on: false })); }); layoutKids();
+  Object.assign(boss, { hpMax: d.boss.max, hp: d.boss.hp }); team.hp = d.team;
+  const p = boss.hp / boss.hpMax; setPhase(p < 0.33 ? 2 : p < 0.66 ? 1 : 0, true);
+  if (ph === "end") { Object.assign(boss, { dead: true, fled: d.boss.fled }); boss.g.visible = false; document.body.classList.add("ending"); return; }
+  if (game.ko > 0) $("koTag").style.display = "block";
+  if (d.ch) { charge = Object.assign(d.ch, { t: Math.min(d.ch.t, d.ch.dur - 10) }); boss.anim = { type: "charge", t: 0 }; danger.visible = true; dome.visible = charge.n >= charge.goal; $("warn").classList.add("on"); $("vig").style.opacity = 1; shieldHud(); }   // 큰 공격은 적어도 10초 남기고 이어 감
+  hold = { need: new Set(slots.filter(s => s.was).map(s => s.pid)), at: 0 };
+}
+const holdBack = () => slots.filter(s => s.on && hold.need.has(s.pid)).length;
+function holdTick() {   // 모두 돌아오거나, 첫 학생이 온 뒤 25초가 지나면 저절로 이어 감
+  if (hold.at && (holdBack() >= hold.need.size || Date.now() - hold.at > 25000)) return resume();
+  paintHold();
+}
+function resume() {
+  if (!hold) return; hold = null; paintHold();
+  if (charge && !charge.clearAt) { charge.goal = Math.min(charge.goal, Math.max(2, Math.ceil(slots.filter(s => s.on).length * 0.8))); charge.n = Math.min(charge.n, charge.goal); dome.visible = charge.n >= charge.goal; shieldHud(); }   // 덜 돌아왔으면 방패도 그만큼 작게
+  castAll(stMsg()); saveLive(); paint(); popAt(new THREE.Vector3(0, 8, 6), "▶ 이어서 시작!", "crit");
+}
+function paintHold() {
+  let b = $("hold"); if (!hold) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement("div"); b.id = "hold"; b.innerHTML = `<h2>📡 학생들이 다시 들어오고 있어요</h2><p id="holdN"></p><p class="muted">시계는 멈춰 있어요. 모두 들어오면 저절로 이어져요.</p><button class="btn primary big" id="holdGo">▶ 지금 이어서 하기</button>`; document.body.appendChild(b); $("holdGo").onclick = resume; }
+  const n = holdBack(), t = room.phase !== "open" ? (room.err ? `⚠️ ${room.err} · 다시 시도하고 있어요` : "방을 다시 여는 중…") : `${n} / ${hold.need.size}명`;
+  if ($("holdN").textContent !== t) $("holdN").textContent = t; $("holdGo").disabled = !slots.some(s => s.on);
 }
 
 // ───────────────── 화면(준비 · 결과) ─────────────────
@@ -891,7 +945,7 @@ function showSummary() {
     <p class="muted">개인 순위는 보여 주지 않아요. 학생별 기록은 <b>📈 결과판</b>에 별명으로 저장됐어요. 틀린 문제는 학생마다 복습 노트에 들어가 다음 게임에 다시 나와요.</p>
     <div class="row">${window.Game.Plan.btn("raid")}<button class="btn ${window.Game.Plan.nextOf("raid") ? "" : "primary "}big" id="again">🔁 한 번 더 (같은 방)</button><a class="btn" href="report.html?p=1" target="_blank">📈 결과판 보기</a></div>`;
   $("summary").classList.add("on");
-  $("again").onclick = againRaid; window.Game.Plan.bind("raid", () => room.code, castAll, () => room.peer && room.peer.destroy());
+  $("again").onclick = againRaid; window.Game.Plan.bind("raid", () => room.code, castAll, () => { leaving = true; sessionStorage.removeItem("raid:live"); room.peer && room.peer.destroy(); });
 }
 
 // ───────────────── 돌리기 ─────────────────
@@ -899,7 +953,7 @@ $("stopBtn").onclick = stopRaid;
 $("fsBtn").onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); };
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h); composer.setSize(w, h); camera.aspect = w / h; camera.fov = w / h < 1.2 ? 62 : 50; camera.updateProjectionMatrix(); bloom.resolution.set(w / 2, h / 2); }
 addEventListener("resize", resize); resize();
-reset(); paint();
+reset(); loadLive(); paint(); if (hold) { paintHold(); hud(); showTime(); } if (game.phase === "end") showSummary();
 // 시간 흐름: 화면이 그려질 때마다 + 다른 탭을 보고 있어도(그림은 멈춤) 0.5초마다 → 레이드 시간·공격이 멈추지 않음
 let simAt = performance.now();
 function sim(now) { let dt = Math.min(3, (now - simAt) / 1000); simAt = now; if (window.__pause) return;
@@ -907,12 +961,12 @@ function sim(now) { let dt = Math.min(3, (now - simAt) / 1000); simAt = now; if 
 const AQ = Game.AutoQuality({ renderer, composer, bloom, scene, resize }); let aqT = performance.now();
 renderer.setAnimationLoop(() => { const t = performance.now(); AQ.tick((t - aqT) / 1000); aqT = t; sim(t); composer.render(); });
 setInterval(() => { const n = performance.now(); if (n - simAt > 400) sim(n); }, 500);
-addEventListener("beforeunload", () => { if (room.peer) try { room.peer.destroy(); } catch (e) {} });
+addEventListener("beforeunload", () => { saveLive(); leaving = true; if (room.peer) try { room.peer.destroy(); } catch (e) {} });
 if (sessionStorage.getItem("raid:code")) openRoom();   // 새로 고침 → 같은 방 번호로 다시 열기
 // 시험용: 가짜 학생 넣기 · 정답 보내기
 let fakeN = 0;
 function fake(n = 1) { for (let i = 0; i < n; i++) { const id = "fake" + (++fakeN), kk = { id, pid: "pf" + fakeN, name: `${["용감한", "신나는", "반짝이는", "씩씩한", "날쌘"][fakeN % 5]} ${["수달", "토끼", "펭귄", "여우", "판다", "곰"][fakeN % 6]} ${fakeN}`, emoji: "🙂", grade: 3, conn: null }; conns.set(id, kk); addSlot(kk); } paint(); }
-window.__raid = { AQ, step(sec, dt = 1 / 60) { for (let t = 0; t < sec; t += dt) { gameStep(dt); update(dt); } composer.render(); }, fake, startRaid, gotAns: (id, d) => gotAns(conns.get(id), d), conns, slots, game, boss, team, cfg, room, flee, stopRaid, againRaid, startCharge, get charge() { return charge; }, get kids() { return kids; }, camera };
+window.__raid = { AQ, step(sec, dt = 1 / 60) { for (let t = 0; t < sec; t += dt) { gameStep(dt); update(dt); } composer.render(); }, fake, startRaid, gotAns: (id, d) => gotAns(conns.get(id), d), conns, slots, game, boss, team, cfg, room, flee, stopRaid, againRaid, startCharge, get charge() { return charge; }, get hold() { return hold; }, resume, saveLive, get kids() { return kids; }, camera };
 </script>
 </body>
 </html>

@@ -264,7 +264,7 @@ function answer(v, why) {
   const fast = ok && t <= Q.read + 3;
   S.me.n++; if (ok) { S.me.right++; S.me.combo++; S.me.best = Math.max(S.me.best, S.me.combo); if (review) S.me.rev++; S.me.coins += coinsAdd(q, review); } else S.me.combo = 0;
   saveMe();
-  hostSend({ t: "ans", ok: ok ? 1 : 0, fast: fast ? 1 : 0, review: ok && review ? 1 : 0, it: [String(q.id), q.q, ansText(q), ok ? 1 : 0, String(chose || "").slice(0, 40), Q.play] });
+  sendAns({ t: "ans", ok: ok ? 1 : 0, fast: fast ? 1 : 0, review: ok && review ? 1 : 0, it: [String(q.id), q.q, ansText(q), ok ? 1 : 0, String(chose || "").slice(0, 40), Q.play] });
   renderQ();
   if (Q.play === "pop") [...$("pqOpts").children].forEach((bt, i) => { const o = Q.b.opts[i], tr = q.ok.includes(o); bt.disabled = true;
     if (o === Q.b.ans) bt.classList.add("right"); else if (i === v) bt.classList.add("wrong");
@@ -291,6 +291,7 @@ if (window.StudentBar) {   // 📒 포트폴리오로 갈 때: 방에서 깔끔�
   StudentBar.setBusy(() => S.view === "q" ? "레이드 중이에요. 지금 나가면 이번 판은 여기까지예요. 나갈까요?" : null);
   StudentBar.setLeave(() => { alive = false; sessionStorage.removeItem("raid:room"); try { hostSend({ t: "bye" }); } catch (e) {} setTimeout(() => { try { peer && peer.destroy(); } catch (e) {} }, 40); });
 }
+const sendAns = d => { if (conn && conn.open && alive) hostSend(d); else if (!PREVIEW && lost.length < 20) lost.push(d); };
 const hostSend = d => { if (conn && conn.open) try { conn.send(d); } catch (e) {} };
 async function connect(silent) {
   if (!silent) { S.view = "connecting"; S.err = ""; render(); }
@@ -304,13 +305,15 @@ async function connect(silent) {
     conn.on("data", d => { if (d && d.t === "myqok") return window.Game.MyQ.done(PLAYER.ns, d); if (d && d.t === "welcome") clearTimeout(timer); gotHost(d); });
     conn.on("close", () => { if (alive) retry("연결이 끊겼어요"); });
   });
-  peer.on("error", e => { clearTimeout(timer); if (alive || sessionStorage.getItem("raid:room") === code && tries < 12) return retry("연결이 끊겼어요");
+  peer.on("error", e => { clearTimeout(timer); if (alive || sessionStorage.getItem("raid:room") === code && tries < maxTry()) return retry("연결이 끊겼어요");
     fail(e.type === "peer-unavailable" ? `${code}번 방을 찾지 못했어요. 번호를 확인해 주세요` : "연결하지 못했어요 (인터넷·학교 방화벽 확인)"); });
 }
 function fail(msg) { if (S.view === "closed") return; S.err = msg; S.view = "join"; alive = false; render(); }
+const maxTry = () => S.phase === "fight" ? 40 : 12;   // 레이드 중이면 TV가 다시 열릴 때까지 더 오래 기다림
+const lost = [];   // 끊긴 사이에 푼 답 → 같은 판으로 다시 들어가면 보냄
 function retry(msg) {   // 잠깐 끊김 → 같은 방에 다시 들어감 (문제 창은 그대로)
   alive = false; if (S.view === "closed") return;
-  if (++tries > 15) { sessionStorage.removeItem("raid:room"); return fail(msg + " · 방 번호를 다시 적어 주세요"); }
+  if (++tries > maxTry() + 3) { sessionStorage.removeItem("raid:room"); return fail(msg + " · 방 번호를 다시 적어 주세요"); }
   $("status").textContent = `📡 ${msg} · 다시 연결하는 중… (${tries})`;
   const silent = S.view === "q" || S.view === "end" || S.view === "wait";
   setTimeout(() => connect(silent), 2000);
@@ -322,12 +325,13 @@ function gotHost(d) {
     if (d.game !== "raid") { location.replace((d.game === "town" ? "village.html?room=" : d.game === "escape" ? "escape.html?room=" : d.game === "land" ? "land.html?room=" : "racer.html?room=") + code); return; }   // 레이싱 수업 방이면 레이싱으로
     alive = true; tries = 0; $("status").textContent = ""; sessionStorage.setItem("raid:room", code);
     useRoom(d); upd(d); hostSend(bundle()); if (!PREVIEW) window.Game.MyQ.send(PLAYER.ns, hostSend);
-    if (d.rn && S.rn !== d.rn) { const sv = JSON.parse(sessionStorage.getItem("raid:me") || "null"); S.rn = d.rn; if (sv && sv.rn === d.rn) S.me = sv.me; }   // 새로 고쳐도 이번 판 내 기록 이어서
+    if (d.rn && S.rn !== d.rn) { const sv = JSON.parse(sessionStorage.getItem("raid:me") || "null"); S.rn = d.rn; lost.length = 0; if (sv && sv.rn === d.rn) S.me = sv.me; }   // 새로 고쳐도 이번 판 내 기록 이어서
+    lost.splice(0).forEach(hostSend);
     if (d.phase === "fight") { if (S.view !== "q" || !Q.q) nextQ(); }
     else if (d.phase === "end") { S.view = "wait"; render(); }
     else { S.view = "wait"; render(); }
   } else if (d.t === "cfg") { useRoom(d); }
-  else if (d.t === "start") { upd(d); S.rn = d.rn; S.me = { right: 0, n: 0, rev: 0, coins: 0, dmg: 0, best: 0, combo: 0 }; saveMe(); S.end = null; fly("⚔️ 레이드 시작!", "small"); nextQ(); }
+  else if (d.t === "start") { lost.length = 0; upd(d); S.rn = d.rn; S.me = { right: 0, n: 0, rev: 0, coins: 0, dmg: 0, best: 0, combo: 0 }; saveMe(); S.end = null; fly("⚔️ 레이드 시작!", "small"); nextQ(); }
   else if (d.t === "st") { upd(d); }
   else if (d.t === "hit") { S.me.dmg += +d.dmg || 0; saveMe(); fly(d.crit ? `⚡ ${d.dmg}!` : `⚔️ ${d.dmg}`, d.crit ? "crit" : ""); $("top").classList.remove("hitfx"); void $("top").offsetWidth; $("top").classList.add("hitfx"); }
   else if (d.t === "slam") { fly(d.ok ? "🛡️ 방패로 막았어요!" : "💥 앗, 맞았어요!", d.ok ? "heal" : "small"); }
