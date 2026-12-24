@@ -62,7 +62,7 @@ const { Store } = window.Game;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
-const GAMES = [["race", "🏁", "함께 레이스"], ["solo", "🏃", "각자 레이싱"], ["raid", "🐉", "보스 레이드"], ["escape", "🔐", "모둠 방탈출"], ["town", "🏡", "배움 마을"], ["dungeon", "⚔️", "지식 던전"]];
+const GAMES = [["race", "🏁", "함께 레이스"], ["solo", "🏃", "각자 레이싱"], ["raid", "🐉", "보스 레이드"], ["escape", "🔐", "모둠 방탈출"], ["land", "🏝️", "탐정 섬"], ["town", "🏡", "배움 마을"], ["dungeon", "⚔️", "지식 던전"]];
 const DAY = 864e5, dayStart = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
 const dlabel = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()}(${"일월화수목금토"[d.getDay()]})`; };
 
@@ -133,7 +133,7 @@ function rebuild(w, idx) {   // → { q, how: "orig" | "new" } 또는 null(다�
 function mkHTML(qs, days) {
   if (mk.done) return `<div class="detail mk"><button class="btn x" id="mkX">✕ 닫기</button><h2>✅ 「${esc(mk.done.title)}」 세트를 만들었어요 <small class="muted">${mk.done.n}문제</small></h2>
     <p class="hint" style="margin:0 0 8px">어디에서 쓸까요? 누르면 그 활동에 이 세트가 골라진 채로 열려요.</p>
-    <div class="bar2"><button class="btn primary" data-use="race">🏁 레이싱</button><button class="btn primary" data-use="raid">🐉 레이드</button><button class="btn primary" data-use="escape">🔐 방탈출</button><button class="btn primary" data-use="town">🏡 마을</button><a class="btn" href="sets.html">✏️ 문제 고치기</a></div></div>`;
+    <div class="bar2"><button class="btn primary" data-use="race">🏁 레이싱</button><button class="btn primary" data-use="raid">🐉 레이드</button><button class="btn primary" data-use="escape">🔐 방탈출</button><button class="btn primary" data-use="land">🏝️ 탐정 섬</button><button class="btn primary" data-use="town">🏡 마을</button><a class="btn" href="sets.html">✏️ 문제 고치기</a></div></div>`;
   const idx = qIndex(), list = qs.slice(0, 30).map(w => ({ w, k: qKey(w), r: rebuild(w, idx) }));
   if (!mk.pick) mk.pick = new Set(list.filter(x => x.r).slice(0, 15).map(x => x.k));
   mk.list = list;
@@ -156,7 +156,7 @@ function mkSave() {
   mk.done = { id: set.id, title, n: set.qs.length }; render();
 }
 function mkUse(k) {
-  const [key, url] = { race: ["class:cfg", "class.html"], raid: ["raid:cfg", "raid-tv.html"], escape: ["escape:cfg", "escape-tv.html"], town: ["town:cfg", "../play/village.html"] }[k];
+  const [key, url] = { race: ["class:cfg", "class.html"], raid: ["raid:cfg", "raid-tv.html"], escape: ["escape:cfg", "escape-tv.html"], land: ["land:cfg", "land-tv.html"], town: ["town:cfg", "../play/village.html"] }[k];
   const c = Store.load(key, {}) || {}; c.set = mk.done.id; Store.save(key, c); location.href = url;
 }
 let ALL = [], M = null;
@@ -180,7 +180,7 @@ function render() {
   const qs = Object.values(M.qs).filter(q => q.n > 0 && q.wrong > 0).sort((a, b) => b.wrong / b.n - a.wrong / a.n || b.wrong - a.wrong).slice(0, 60);
   const k0 = sel && M.kids[sel];
   const hard = window.Game.topWrong(M.qs, 3), help = window.Game.helpKids(M.kids);
-  const played = GAMES.filter(([g]) => M.games[g]).map(([g, e, l]) => `<span>${e} ${l} ${M.games[g]}${g === "race" || g === "raid" || g === "escape" ? "판" : "번"}${g === "raid" && M.wins ? ` · 승리 ${M.wins}` : ""}</span>`).join("");
+  const played = GAMES.filter(([g]) => M.games[g]).map(([g, e, l]) => `<span>${e} ${l} ${M.games[g]}${g === "race" || g === "raid" || g === "escape" || g === "land" ? "판" : "번"}${g === "raid" && M.wins ? ` · 승리 ${M.wins}` : ""}</span>`).join("");
   $("view").innerHTML = `
     <div class="top3">
       <div class="panel"><h2>👥 참여</h2><div class="big">${ks.length}<small>명</small></div><div class="sub">문제 ${totN.toLocaleString()}개 · 정답률 ${pct(totR, totN)}%<br>${M.days > 1 ? `${M.days}일 수업 · ${dlabel(days[0].t)} ~ ${dlabel(days[days.length - 1].t)}` : dlabel(days[0].t)}</div></div>

@@ -917,7 +917,7 @@ function gotHost(d) {
   if (!d || typeof d !== "object") return;
   if (d.t === "renum") { if (window.RacerProfile.applyRenum) window.RacerProfile.applyRenum(PLAYER, d); return; }
   if (d.t === "welcome") {
-    if (d.game !== "escape") { const U = { town: "village.html?room=", raid: "raid.html?room=" }; location.replace((U[d.game] || "racer.html?room=") + code); return; }
+    if (d.game !== "escape") { const U = { town: "village.html?room=", raid: "raid.html?room=", land: "land.html?room=" }; location.replace((U[d.game] || "racer.html?room=") + code); return; }
     net.alive = true; net.tries = 0; sessionStorage.setItem("esc:room", code); $("loading").style.display = "none";
     if (d.grade) grade = +d.grade; if (d.rules) RULE = d.rules; useSet(d.set);
     hostSend(bundle()); window.Game.MyQ.send(PLAYER.ns, hostSend);

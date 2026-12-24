@@ -2122,6 +2122,7 @@ function clientData(d, code, timer) {
     clearTimeout(timer); window.Game.MyQ.send(PLAYER.ns, x => { try { mp.hostConn.send(x); } catch (e) {} });   // ✏️ 내가 낸 문제를 선생님께
     if (d.game === "town") { mp.on = false; sessionStorage.removeItem("demo-racer:clsRoom"); try { mp.peer.destroy(); } catch (e) {} location.replace("village.html?room=" + code); return; }   // 선생님이 연 방이 배움 마을 → 마을로
     if (d.game === "escape") { mp.on = false; sessionStorage.removeItem("demo-racer:clsRoom"); try { mp.peer.destroy(); } catch (e) {} location.replace("escape.html?room=" + code); return; }   // 선생님이 연 방이 모둠 방탈출
+    if (d.game === "land") { mp.on = false; sessionStorage.removeItem("demo-racer:clsRoom"); try { mp.peer.destroy(); } catch (e) {} location.replace("land.html?room=" + code); return; }   // 선생님이 연 방이 탐정 섬
     if (d.game === "raid") { mp.on = false; sessionStorage.removeItem("demo-racer:clsRoom"); try { mp.peer.destroy(); } catch (e) {} location.replace("raid.html?room=" + code); return; }   // 선생님이 연 방이 보스 레이드 → 레이드 학생 화면으로
     if (roomCfg(d, code)) return;
     sessionStorage.removeItem("demo-racer:retry");

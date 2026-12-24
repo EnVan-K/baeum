@@ -13,15 +13,16 @@
     ["class", "class.html", "🏁", "레이싱"],
     ["raid", "raid-tv.html", "🐉", "레이드"],
     ["escape", "escape-tv.html", "🔐", "방탈출"],
+    ["land", "land-tv.html", "🏝️", "탐정 섬"],
     ["town", "../play/village.html", "🏡", "마을"],
     ["sets", "sets.html", "📚", "문제 세트"],
     ["report", "report.html", "📈", "결과판"],
-    ["vault", "vault.html", "🗄️", "보관함·백업"],
+    ["vault", "vault.html", "🗄️", "백업"],
     ["check", "check.html", "📡", "연결 점검"],
     ["help", "help.html", "❔", "쓰는 법"],
   ];
-  const css = `.tnav{display:flex;gap:4px;align-items:center;overflow-x:auto;scrollbar-width:thin;margin:0 0 10px;padding:6px;background:var(--panel,#fff);border:1px solid var(--line,#dde3ee);border-radius:14px;-webkit-overflow-scrolling:touch}
-.tnav a{flex:0 0 auto;text-decoration:none;color:var(--ink,#1f2430);font-weight:800;font-size:.88rem;padding:7px 11px;border-radius:10px;white-space:nowrap}
+  const css = `.tnav{display:flex;gap:2px;align-items:center;overflow-x:auto;scrollbar-width:thin;margin:0 0 10px;padding:6px;background:var(--panel,#fff);border:1px solid var(--line,#dde3ee);border-radius:14px;-webkit-overflow-scrolling:touch}
+.tnav a{flex:0 0 auto;text-decoration:none;color:var(--ink,#1f2430);font-weight:800;font-size:.86rem;padding:7px 8px;border-radius:10px;white-space:nowrap}
 .tnav a:hover{background:var(--soft,#f1f4f9)} .tnav a.on{background:var(--accent,#2f6fdf);color:var(--accent-ink,#fff)}
 .tnav .sep{flex:0 0 1px;align-self:stretch;background:var(--line,#dde3ee);margin:4px 2px}
 .tnote{background:#fff6dc;color:#6b5200;border-radius:12px;padding:8px 12px;font-size:.86rem;margin:0 0 10px}
@@ -29,7 +30,7 @@
 body.tv .tnav,body.tv .tnote,body.fight .tnav,body.fight .tnote{display:none}`;
   function html(here) {
     here = here || HERE;
-    return `<nav class="tnav" aria-label="선생님 본부 메뉴">${ITEMS.map(([k, href, e, n], i) => (i === 1 || i === 4 ? `<span class="sep"></span>` : "") + `<a href="${href}" class="${k === here ? "on" : ""}"${k === here ? ' aria-current="page"' : ""}>${e} ${n}</a>`).join("")}</nav><div id="tnBk"></div>`;
+    return `<nav class="tnav" aria-label="선생님 본부 메뉴">${ITEMS.map(([k, href, e, n], i) => (i === 1 || i === 6 ? `<span class="sep"></span>` : "") + `<a href="${href}" class="${k === here ? "on" : ""}"${k === here ? ' aria-current="page"' : ""}>${e} ${n}</a>`).join("")}</nav><div id="tnBk"></div>`;
   }
   // 💾 백업 알림 — 모든 선생님 화면에서 한 곳(이 파일)만 맡음
   function paintBk() {
@@ -49,7 +50,7 @@ body.tv .tnav,body.tv .tnote,body.fight .tnav,body.fight .tnote{display:none}`;
     if (BK) { BK.on(paintBk); if (BK.state === "off") BK.init(); }
     paintBk();
   }
-  const ROOM = { class: ["race", "class:code"], raid: ["raid", "raid:code"], escape: ["escape", "escape:code"] }[HERE];
+  const ROOM = { class: ["race", "class:code"], raid: ["raid", "raid:code"], escape: ["escape", "escape:code"], land: ["land", "land:code"] }[HERE];
   const roomOpen = () => { if (!ROOM) return false; try { const r = JSON.parse(localStorage.getItem("edu:rooms") || "{}")[ROOM[0]]; return !!(r && r.code && r.code === sessionStorage.getItem(ROOM[1])); } catch (e) { return false; } };
   document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("a[href]"); if (!a || a.target || a.hasAttribute("download") || a.getAttribute("href").startsWith("#") || !roomOpen()) return;
     e.preventDefault(); window.open(a.href, "_blank"); }, true);

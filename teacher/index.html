@@ -19,11 +19,11 @@
   .live .qr { background: #fff; border-radius: 12px; padding: 6px; width: 124px; flex: none; } .live .qr svg { display: block; width: 100%; height: auto; }
   .live button { font: inherit; font-weight: 900; border: 0; border-radius: 12px; padding: 10px 16px; margin-top: 8px; background: #ffd23f; color: #1f2430; cursor: pointer; }
   .live .say { margin-top: 8px; font-size: .9rem; font-weight: 700; color: #ffe9a8; }
-  .go { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .go { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
   .go a { display: block; text-align: center; text-decoration: none; color: #fff; border-radius: 18px; padding: 18px 8px 14px; }
   .go .em { display: block; font-size: 2.6rem; line-height: 1.1; } .go b { display: block; font-size: 1.15rem; margin-top: 6px; } .go small { display: block; font-size: .85rem; margin-top: 2px; }
   .go a:hover { filter: brightness(1.06); }
-  .g1 { background: linear-gradient(140deg, #d9482a, #c96a12); } .g2 { background: linear-gradient(140deg, #7b3fe4, #a23fca); } .g3 { background: linear-gradient(140deg, #1b7f54, #2f8f4f); } .g4 { background: linear-gradient(140deg, #0c8599, #1b6f84); }
+  .g1 { background: linear-gradient(140deg, #d9482a, #c96a12); } .g2 { background: linear-gradient(140deg, #7b3fe4, #a23fca); } .g3 { background: linear-gradient(140deg, #1b7f54, #2f8f4f); } .g4 { background: linear-gradient(140deg, #0c8599, #1b6f84); } .g5 { background: linear-gradient(140deg, #1f77b4, #2b8a3e); }
   .small .go { grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); }
   .small .go a { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 6px; } .small .go .em { font-size: 1.4rem; } .small .go b { margin: 0; font-size: 1rem; } .small .go small { display: none; }
   .tl { display: flex; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); } .tl:first-of-type { border-top: 0; }
@@ -52,6 +52,7 @@
         <a class="g2" href="raid-tv.html" data-k="raid"><span class="em">🐉</span><b>레이드</b><small>함께 보스 물리치기</small></a>
         <a class="g3" href="../play/village.html" data-k="town"><span class="em">🏡</span><b>마을</b><small>걸으며 문제 풀기 · 던전</small></a>
         <a class="g4" href="escape-tv.html" data-k="escape"><span class="em">🔐</span><b>방탈출</b><small>모둠이 단서 모아 탈출</small></a>
+        <a class="g5" href="land-tv.html" data-k="land"><span class="em">🏝️</span><b>탐정 섬</b><small>가짜 찾아 땅 넓히기</small></a>
       </div></div>
     <details class="fold" id="planBox"><summary>🗓️ 오늘 수업 순서 <small id="planSum" class="muted"></small></summary><div class="in" id="plan"></div></details>
     <div class="panel"><h2>📋 오늘</h2><div id="today"></div></div>
@@ -64,7 +65,7 @@
     </div>
     <div class="panel addr"><span>📱 학생 주소</span><b id="stuUrl"></b><button class="btn" id="copyU">📋 복사</button></div>
     <details class="fold"><summary>👀 학생 화면 미리 보기</summary><div class="in pv">
-      <a class="btn" href="../index.html" target="_blank">📒 포트폴리오</a><a class="btn" href="../play/racer.html?preview=1" target="_blank">🏁 레이싱</a><a class="btn" href="../play/raid.html?preview=1" target="_blank">🐉 레이드</a><a class="btn" href="../play/village.html?preview" target="_blank">🏡 마을</a><a class="btn" href="../play/dungeon.html?preview" target="_blank">⚔️ 던전</a><a class="btn" href="../play/escape.html?preview" target="_blank">🔐 방탈출</a>
+      <a class="btn" href="../index.html" target="_blank">📒 포트폴리오</a><a class="btn" href="../play/racer.html?preview=1" target="_blank">🏁 레이싱</a><a class="btn" href="../play/raid.html?preview=1" target="_blank">🐉 레이드</a><a class="btn" href="../play/village.html?preview" target="_blank">🏡 마을</a><a class="btn" href="../play/dungeon.html?preview" target="_blank">⚔️ 던전</a><a class="btn" href="../play/escape.html?preview" target="_blank">🔐 방탈출</a><a class="btn" href="../play/land.html?preview" target="_blank">🏝️ 탐정 섬</a>
     </div></details>
   </div>
 </div>
@@ -80,7 +81,7 @@
   $("stuUrl").textContent = stu;
   $("copyU").onclick = async () => { try { await navigator.clipboard.writeText(stu); $("copyU").textContent = "✅ 복사됨"; setTimeout(() => $("copyU").textContent = "📋 복사", 2000); } catch (e) { window.Game.copyBox("주소를 복사하세요", stu); } };
 
-  const ROOMS = { race: ["🏁 레이싱", "class.html", "racer"], raid: ["🐉 보스 레이드", "raid-tv.html", "raid"], escape: ["🔐 모둠 방탈출", "escape-tv.html", "escape"], town: ["🏡 배움 마을", "../play/village.html", "town"] };
+  const ROOMS = { race: ["🏁 레이싱", "class.html", "racer"], raid: ["🐉 보스 레이드", "raid-tv.html", "raid"], escape: ["🔐 모둠 방탈출", "escape-tv.html", "escape"], land: ["🏝️ 탐정 섬", "land-tv.html", "land"], town: ["🏡 배움 마을", "../play/village.html", "town"] };
   function liveRooms() { let r = {}; try { r = JSON.parse(localStorage.getItem("edu:rooms") || "{}"); } catch (e) {}
     return Object.keys(ROOMS).filter(k => r[k] && r[k].code && Date.now() - (r[k].at || 0) < 60000).map(k => ({ k, code: String(r[k].code), n: r[k].n })); }
 

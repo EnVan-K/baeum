@@ -71,6 +71,7 @@
   .g-raid { background: linear-gradient(140deg, #7b3fe4, #b04fd8); }
   .g-town { background: linear-gradient(140deg, #23a26b, #59c27a); }
   .g-escape { background: linear-gradient(140deg, #0c8599, #1b6f84); }
+  .g-land { background: linear-gradient(140deg, #1f77b4, #2b8a3e); }
   .g-dungeon { background: linear-gradient(140deg, #2b2450, #5a3f9a); }
   /* 업적 */
   .ach { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
@@ -150,6 +151,7 @@ const TROPHIES = [
   ["racer:lic1", "🥉", "브론즈 면허 트로피", "🏁 레이싱 브론즈 면허"], ["racer:lic2", "🥈", "실버 면허 트로피", "🏁 레이싱 실버 면허"], ["racer:lic3", "🥇", "골드 면허 트로피", "🏁 레이싱 골드 면허"], ["racer:lic4", "🌈", "무지개 면허 트로피", "🏁 레이싱 무지개 면허"], ["racer:perfect", "🌟", "퍼펙트 트로피", "🏁 레이싱에서 다 맞히기"],
   ["dgn:수학", "🐲", "분수 드래곤 트로피", "⚔️ 수학 던전 보스"], ["dgn:과학", "🧪", "실험 괴물 트로피", "⚔️ 과학 던전 보스"], ["dgn:사회", "🗿", "고대 석상 트로피", "⚔️ 사회 던전 보스"], ["dgn:국어", "📕", "마법책 대왕 트로피", "⚔️ 국어 던전 보스"], ["dgn:영어", "🐉", "알파벳 드래곤 트로피", "⚔️ 영어 던전 보스"], ["dgn:set", "👑", "던전 대왕 트로피", "⚔️ 선생님 던전 보스"],
   ["raid:win", "🐉", "보스 레이드 승리 트로피", "🐉 보스 레이드 이기기"],
+  ["land:glass", "🔍", "명탐정 돋보기", "🏝️ 탐정 섬에서 도전 3번 맞히기"],
   ["escape:key", "🗝️", "탈출 열쇠 트로피", "🔐 모둠 방탈출 성공"],
 ];
 // 예전 기록으로 이미 얻은 트로피(레이싱 면허·정복한 던전)는 홈에서도 조용히 넣어 줌 — 게임을 다시 열지 않아도 선반에 보이게
@@ -209,6 +211,8 @@ const raidCoins = raidLog.reduce((a, r) => a + Math.max(0, r[2]), 0);
 // 방탈출: 탈출 기록(성공 수·가장 빠른 시간) + 코인 내역
 const escRec = Store.load(NS + "escape", null) || {}, escLog = LOG.filter(r => r[1] === "escape");
 const escDays = new Set(escLog.map(r => new Date(r[0]).toDateString())).size;
+// 탐정 섬
+const landRec = Store.load(NS + "land", null) || {};
 // 마을
 const HOUSE = ["", "🏠 작은 집", "🏡 큰 집", "🏰 2층 집"];
 const tItems = town ? (town.items || []).filter(Boolean).length : 0;
@@ -218,7 +222,7 @@ const dBest = dgn ? dgn.best || {} : {};
 const dClears = Object.keys(DNAME).filter(k => (dBest[k] || {}).clears > 0);
 const dBook = dgn ? Object.keys(dgn.book || {}).length : 0;
 
-const played = { racer: racer.races > 0, raid: raidLog.length > 0, escape: escLog.length > 0 || (escRec.clears || 0) > 0, town: !!town && (LOG.some(r => r[1] === "town") || (town.house || 1) > 1 || tItems > 0), dungeon: !!dgn && ((dgn.xp || 0) > 0 || (dgn.lv || 1) > 1 || dBook > 0) };
+const played = { racer: racer.races > 0, raid: raidLog.length > 0, escape: escLog.length > 0 || (escRec.clears || 0) > 0, land: (landRec.n || 0) > 0 || LOG.some(r => r[1] === "land"), town: !!town && (LOG.some(r => r[1] === "town") || (town.house || 1) > 1 || tItems > 0), dungeon: !!dgn && ((dgn.xp || 0) > 0 || (dgn.lv || 1) > 1 || dBook > 0) };
 
 // ── 지갑 · 배움 레벨 (지금까지 번 코인으로 오름. 쓴다고 내려가지 않아요) ──
 const coins = W.coins(), earned = Math.max(prof.earned || 0, coins), today = W.today();
@@ -242,7 +246,7 @@ const days = new Set([...LOG.filter(r => r[2] > 0 && r[1] !== "gift" && r[1] !==
 const nPlayed = Object.values(played).filter(Boolean).length;
 const ACH = [   // [id, 아이콘, 이름, 설명, 지금, 목표, 보상 코인]
   ["first", "🌱", "첫 코인", "아무 게임에서나 처음 정답", Math.min(earned, 1), 1, 20],
-  ["explorer", "🧭", "네 게임 탐험가", "레이싱·레이드·마을·던전·방탈출 중 4가지 해 보기", nPlayed, 4, 100],
+  ["explorer", "🧭", "네 게임 탐험가", "레이싱·레이드·마을·던전·방탈출·탐정 섬 중 4가지 해 보기", nPlayed, 4, 100],
   ["coin500", "💰", "코인 500", "지금까지 번 코인 500", earned, 500, 50],
   ["coin3000", "💎", "코인 3000", "지금까지 번 코인 3000", earned, 3000, 150],
   ["overcame", "🔁", "실수 극복", "틀렸던 문제를 다시 맞혀 📦3 이상으로 10개", overcame, 10, 80],
@@ -254,6 +258,7 @@ const ACH = [   // [id, 아이콘, 이름, 설명, 지금, 목표, 보상 코인
   ["dclear", "👑", "던전 정복", "지식 던전 보스 물리치기", dClears.length, 1, 60],
   ["raid3", "🐉", "레이드 3일", "서로 다른 날 보스 레이드 3번", raidDays, 3, 80],
   ["escape1", "🗝️", "첫 탈출", "모둠 방탈출에서 친구들과 탈출하기", escRec.clears || 0, 1, 60],
+  ["land1", "🕵️", "꼬마 탐정", "탐정 섬에서 도전 10번 맞히기", landRec.ok || 0, 10, 60],
   ["escape5", "🔐", "탈출 달인", "모둠 방탈출 5번 탈출하기", escRec.clears || 0, 5, 100],
 ];
 const ok = a => a[4] >= a[5], claimed = Store.load(NS + "ach", {}) || {};
@@ -277,6 +282,7 @@ const GAMES = [
   ["racer", "🏁", "레이싱", [`${L.i} ${L.n} 면허 · 경험치 ${racer.xp}`, `🏎️ 달린 레이스 ${racer.races}번`, `🏅 배지 ${racer.badges}개 · 🔧 차고 ${racer.items}개`]],
   ["raid", "🐉", "레이드", [`⚔️ 참여한 날 ${raidDays}일`, `🪙 레이드에서 번 코인 ${raidCoins} (최근 기록)`]],
   ["escape", "🔐", "방탈출", [`🗝️ 탈출 성공 ${escRec.clears || 0}번${escRec.best ? ` · 가장 빨리 ${Math.floor(escRec.best / 60)}분 ${escRec.best % 60}초` : ""}`, `👥 참여한 날 ${escDays}일`]],
+  ["land", "🏝️", "탐정 섬", [`🕵️ 맞힌 도전 ${landRec.ok || 0}번 · 참여 ${landRec.n || 0}판`, `🚩 우리 모둠 가장 넓은 땅 ${landRec.best || 0}칸${landRec.full ? ` · 🌈 섬 전체 색칠 ${landRec.full}번` : ""}`]],
   ["town", "🏡", "마을", [`${HOUSE[(town && town.house) || 1]}${town && town.fence ? " · 🧱 울타리" : ""}`, `🌳 장식 ${tItems}/8`, `📅 오늘 문제 ${town && town.day === new Date().toDateString() ? Math.min(town.today || 0, 5) : 0}/5`]],
   ["dungeon", "⚔️", "던전", [`⭐ 레벨 ${(dgn && dgn.lv) || 1}`, `👑 정복 ${dClears.length}/5 ${dClears.map(k => DNAME[k].split(" ")[0]).join("")}`, `📖 도감 ${dBook}종`]],
 ];
@@ -401,7 +407,7 @@ draw();
 { const Q0 = new URLSearchParams(location.search), RC = (Q0.get("room") || "").replace(/\D/g, "").slice(0, 4);
   if (RC.length === 4) {
     history.replaceState(null, "", location.pathname);   // 뒤로 가기·새로 고침으로 또 들어가지 않게
-    const GO = { racer: "play/racer.html?room=", raid: "play/raid.html?room=", escape: "play/escape.html?room=", town: "play/village.html?room=" }, g = Q0.get("go"), url = (GO[g] || RACE_URL) + RC;
+    const GO = { racer: "play/racer.html?room=", raid: "play/raid.html?room=", escape: "play/escape.html?room=", land: "play/land.html?room=", town: "play/village.html?room=" }, g = Q0.get("go"), url = (GO[g] || RACE_URL) + RC;
     const nm = (window.Wallet.GAME[g] || ["🚪", "선생님 방"]);
     const ov = document.createElement("div"); ov.className = "goOv";
     ov.innerHTML = `<div class="goBox"><div style="font-size:2.6rem">${nm[0]}</div><b>${esc(nm[1])} ${RC}번 방으로 들어가요…</b><div class="goBar"><i></i></div><button class="btn" id="goNow">바로 들어가기</button> <button class="btn" id="goStay">내 포트폴리오 먼저 볼래요</button></div>`;

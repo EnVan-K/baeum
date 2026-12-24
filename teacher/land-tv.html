@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>탐정 섬 TV · 선생님 본부</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #8fd3f0; font-family: "Pretendard", "Malgun Gothic", system-ui, sans-serif; color: #fff; }
+  #view { position: fixed; inset: 0; } #view canvas { display: block; width: 100%; height: 100%; }
+  .ov { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(10,40,55,.35); z-index: 20; overflow: auto; }
+  .ov.on { display: flex; }
+  .card { background: rgba(255,255,255,.97); color: #1f2430; border-radius: 20px; padding: 16px 20px 18px; width: min(1120px, 100%); max-height: calc(100vh - 32px); overflow: auto; box-shadow: 0 20px 60px rgba(0,0,0,.5); box-sizing: border-box; }
+  .card a { color: #2f6fdf; text-decoration: none; font-weight: 700; font-size: .9rem; }
+  .card h1 { margin: 4px 0 2px; font-size: 1.6rem; } .card h1 small { font-size: .95rem; color: #6b7280; font-weight: 700; }
+  .fold { border-top: 1px solid #e5e1d6; margin-top: 14px; } .fold > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; padding: 12px 0 4px; font-weight: 800; font-size: .92rem; } .fold > summary::-webkit-details-marker { display: none; }
+  .fold > summary::after { content: "▾"; margin-left: auto; color: #6b7280; } .fold[open] > summary::after { transform: rotate(180deg); } .fold > summary small { color: #6b7280; font-weight: 700; }
+  .cols { display: grid; grid-template-columns: 1fr 1.15fr; gap: 18px; margin-top: 10px; align-items: start; }
+  .lab { font-weight: 800; margin: 12px 0 6px; font-size: .92rem; } .lab:first-child { margin-top: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { border: 2px solid #e5e1d6; background: #fff; color: #1f2430; border-radius: 99px; padding: 6px 12px; font: inherit; font-weight: 800; cursor: pointer; }
+  .chip.on { border-color: #2b8a3e; background: #2b8a3e; color: #fff; } .chip:disabled { opacity: .5; cursor: not-allowed; }
+  select { font: inherit; border: 2px solid #e5e1d6; border-radius: 10px; padding: 8px; background: #fff; color: #1f2430; width: 100%; }
+  .muted { color: #6b7280; font-size: .82rem; margin-top: 4px; line-height: 1.5; }
+  .roomBox { background: #e9f7e6; border-radius: 16px; padding: 12px; }
+  .code { text-align: center; } .code b { display: block; font-size: 3.6rem; letter-spacing: .12em; line-height: 1.1; color: #1f6b2e; }
+  .qrw { display: flex; gap: 12px; align-items: center; }
+  .qr { background: #fff; border-radius: 12px; padding: 8px; width: 170px; flex: none; } .qr svg { width: 100%; height: auto; display: block; }
+  .url { font-size: .75rem; word-break: break-all; color: #6b7280; }
+  .note { background: #fff6dc; color: #6b5200; border-radius: 12px; padding: 8px 10px; font-size: .82rem; margin-top: 8px; }
+  .err { background: #fff1f1; color: #b03030; border-radius: 12px; padding: 8px 10px; font-weight: 700; margin-top: 10px; }
+  .btn { font: inherit; font-weight: 800; border: 2px solid #e5e1d6; background: #fff; color: #1f2430; border-radius: 12px; padding: 9px 14px; cursor: pointer; text-decoration: none; display: inline-block; }
+  .btn.primary { background: #2b8a3e; border-color: #2b8a3e; color: #fff !important; } .btn.big { font-size: 1.15rem; padding: 12px 22px; } .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  .teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; margin-top: 8px; max-height: 300px; overflow: auto; }
+  .team { background: #fff; border-radius: 12px; padding: 8px 10px; border-left: 6px solid #999; }
+  .team b { display: block; margin-bottom: 4px; } .team span { display: inline-block; font-size: .85rem; font-weight: 800; margin: 2px 6px 2px 0; } .team span.off { opacity: .4; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 12px 0; }
+  .stat { background: #e9f7e6; border-radius: 14px; padding: 10px 12px; font-weight: 800; } .stat b { display: block; font-size: 1.7rem; color: #1f6b2e; }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; } th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #e5e1d6; } th { background: #e9f7e6; } td.num, th.num { text-align: right; }
+  .hot { color: #d64545; font-weight: 800; }
+  /* 진행판 (TV) */
+  .top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .top h1 { margin: 0; font-size: 1.7rem; flex: 1; min-width: 200px; } .top h1 small { font-size: .95rem; opacity: .8; font-weight: 700; margin-left: 8px; }
+  .clock { font-size: 2.4rem; font-weight: 900; font-variant-numeric: tabular-nums; } .clock.late { color: #ffb3b3; }
+  .rtag { background: rgba(255,255,255,.12); border-radius: 14px; padding: 6px 12px; font-weight: 900; line-height: 1.3; } .rtag b { font-size: 1.5rem; letter-spacing: .08em; }
+  .tbtn { font: inherit; font-size: .9rem; font-weight: 800; border: 1px solid rgba(255,255,255,.3); border-radius: 10px; padding: 8px 12px; background: rgba(10,30,40,.85); color: #fff; cursor: pointer; }
+  .top { position: fixed; left: 0; right: 0; top: 0; z-index: 6; padding: 10px 14px; background: linear-gradient(rgba(8,40,60,.72), rgba(8,40,60,.5)); display: none; }
+  body.play .top, body.ending .top, body.make .top { display: flex; }
+  #side { position: fixed; right: 12px; top: 84px; bottom: 12px; width: min(300px, 32vw); z-index: 5; display: none; flex-direction: column; gap: 8px; overflow: auto; }
+  body.play #side, body.ending #side { display: flex; }
+  .tc { background: rgba(255,255,255,.94); color: #1f2430; border-radius: 14px; padding: 8px 12px; border-left: 9px solid #999; box-shadow: 0 3px 10px rgba(0,0,0,.18); }
+  .tc h2 { margin: 0; font-size: 1.15rem; display: flex; align-items: center; gap: 6px; } .tc h2 b { margin-left: auto; font-size: 1.35rem; }
+  .tc .mem { font-size: .82rem; font-weight: 700; color: #4b5363; line-height: 1.5; } .tc .mem .off { opacity: .45; } .tc .say { font-weight: 800; font-size: .92rem; margin-top: 2px; min-height: 1.3em; }
+  .goal { background: rgba(255,255,255,.94); color: #1f2430; border-radius: 14px; padding: 10px 12px; font-weight: 900; } .goal .bar { height: 18px; border-radius: 99px; background: #dfe7ec; overflow: hidden; display: flex; margin-top: 6px; } .goal .bar i { display: block; height: 100%; transition: width .5s; }
+  #make { position: fixed; inset: 84px 0 0; z-index: 4; display: none; overflow: auto; padding: 12px; } body.make #make { display: block; }
+  .mk { max-width: 1000px; margin: 0 auto; background: rgba(255,255,255,.96); color: #1f2430; border-radius: 20px; padding: 18px 22px; } .mk h1 { margin: 0 0 6px; font-size: 2rem; } .mk ol { font-size: 1.3rem; line-height: 1.8; font-weight: 700; margin: 8px 0 14px; } .mk .ex { background: #fff6dc; border-radius: 14px; padding: 12px 16px; font-size: 1.2rem; font-weight: 700; line-height: 1.8; }
+  .cnt { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; } .cnt span { border-radius: 12px; padding: 6px 14px; color: #fff; font-weight: 900; font-size: 1.15rem; }
+  .ck { border: 2px solid #e5e1d6; border-radius: 14px; padding: 10px 12px; margin: 8px 0; line-height: 1.6; } .ck.ok { border-color: #2b8a3e; background: #f1faf0; } .ck small { color: #6b7280; font-weight: 700; } .ck .row { margin-top: 6px; }
+  #banner { position: fixed; left: 50%; top: 45%; transform: translate(-50%, -50%) scale(.8); opacity: 0; transition: .35s; text-align: center; pointer-events: none; z-index: 15; }
+  #banner.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  #banner .t { font-size: 3.6rem; font-weight: 900; color: #ffe46a; text-shadow: 0 6px 0 #8a5a0f, 0 0 40px rgba(255,200,60,.8); } #banner .s { font-size: 1.3rem; font-weight: 800; margin-top: 8px; text-shadow: 0 2px 8px #000; }
+  #banner.sm { top: auto; bottom: 0; left: calc(50% - 160px); } #banner.sm .t { font-size: 2.1rem; }
+  #banner .t { text-shadow: 0 5px 0 #8a5a0f, 0 0 30px rgba(0,60,90,.8); } #banner .s { text-shadow: 0 2px 8px #063; }
+  @media (max-width: 860px) { .cols { grid-template-columns: 1fr; } .code b { font-size: 2.6rem; } .qr { width: 130px; } .clock { font-size: 1.6rem; } #side { width: 46vw; } #banner .t { font-size: 2.2rem; } .top h1 { font-size: 1.1rem; } }
+</style>
+</head>
+<body>
+<div id="view"></div>
+<div class="top" id="topbar"></div>
+<div id="side"></div>
+<div id="make"></div>
+<div id="banner"><div class="t" id="banT"></div><div class="s" id="banS"></div></div>
+<div class="ov on" id="setup"><div class="card" id="setupCard"></div></div>
+<div class="ov" id="summary"><div class="card" id="sumCard"></div></div>
+<div class="ov" id="cards"><div class="card" id="cardsCard"></div></div>
+<script src="../shared/common.js"></script>
+<script src="../shared/racer-profile.js"></script>
+<script src="../shared/qformat.js"></script>
+<script src="../shared/questions.js"></script>
+<script src="../shared/land-rules.js"></script>
+<script src="../shared/teacher-nav.js" data-here="land" data-inject="no"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script type="importmap">{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<script>
+// 🏝️ 탐정 섬 TV — 방을 열고 4명씩 모둠을 나눠요. 모둠이 가짜 카드를 찾을 때마다 섬의 땅이 넓어져요 (가짜가 무엇인지는 정해질 때까지 TV만 알아요)
+//   학생 화면: ../play/land.html?room=CODE · 규칙: ../shared/land-rules.js · 3D 섬: ../shared/land3d.js
+const { Store, QuizEngine } = window.Game, QF = window.QF, L = window.LAND, RP = window.RacerProfile;
+const $ = id => document.getElementById(id);
+const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const clean = t => String(t ?? "").replace(/</g, "＜").replace(/>/g, "＞").trim();
+const mmss = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+const MAX = 30, PREFIX = "jdracer-kr-";
+const EMOJI = { 수달: "🦦", 토끼: "🐰", 거북: "🐢", 펭귄: "🐧", 여우: "🦊", 판다: "🐼", 코알라: "🐨", 사자: "🦁", 호랑이: "🐯", 고양이: "🐱", 강아지: "🐶", 다람쥐: "🐿️", 부엉이: "🦉", 돌고래: "🐬", 고래: "🐳", 기린: "🦒", 코끼리: "🐘", 하마: "🦛", 공룡: "🦖", 문어: "🐙", 병아리: "🐥", 오리: "🦆", 앵무새: "🦜", 고슴도치: "🦔", 너구리: "🦝", 곰: "🐻", 원숭이: "🐵", 햄스터: "🐹", 나비: "🦋", 꿀벌: "🐝", 개구리: "🐸", 상어: "🦈", 유니콘: "🦄", 용: "🐉", 알파카: "🦙", 물개: "🦭", 얼룩말: "🦓", 사슴: "🦌" };
+const TEAMC = [["빨강", "#e03131"], ["파랑", "#1c7ed6"], ["초록", "#2f9e44"], ["노랑", "#f59f00"], ["보라", "#7048e8"], ["주황", "#e8590c"], ["분홍", "#d6336c"], ["하늘", "#1098ad"]];
+const ccfg = Store.load("class:cfg", {});
+const cfg = Object.assign({ set: ccfg.set || "none", grade: ccfg.grade || 3, min: 10, mine: true }, Store.load("land:cfg", {}));
+window.Game.Plan.take("land", cfg);   // 🗓️ 오늘 수업 순서에서 고른 문제 세트
+const saveCfg = () => Store.save("land:cfg", cfg);
+const validQ = q => !QF.check(QF.norm(q));
+const cleanQ = o => Object.assign(o, { q: clean(o.q), c: o.c.map(clean), e: clean(o.e), ans: clean(o.ans) });
+// 문항 번호는 학생 화면의 복습 노트와 똑같이 (기본 문제 = 순서, 세트 = "t:" + 번호)
+const BASE = [...window.QUESTION_BANK, ...(window.BLANK_BANK || [])].map((q, i) => Object.assign(cleanQ(QF.norm(q)), { id: i }));
+const itemsOf = s => s ? s.qs.filter(validQ).map(q => Object.assign(cleanQ(QF.norm(q)), { id: "t:" + q.id })) : BASE;
+const SETS = Store.load("edu:sets", []).filter(s => Array.isArray(s.qs) && s.qs.filter(validQ).length >= 3).map(s => Object.assign(s, { fit: L.playable(L.deck(itemsOf(s))) }));
+if (cfg.set !== "none" && !SETS.some(s => s.id === cfg.set && s.fit)) cfg.set = "none";
+const curSet = () => SETS.find(x => x.id === cfg.set);
+const setPayload = () => { const s = curSet(); return s ? { id: s.id, title: s.title, subject: s.subject, updated: s.updated, qs: s.qs.filter(validQ).map(q => QF.pack(Object.assign(QF.norm(q), { id: q.id }))) } : null; };
+const setName = () => { const s = curSet(); return s ? `📚 ${esc(s.title)}` : "📘 기본 문제"; };
+const ansText = q => q.c.filter((x, i) => x && q.ok.includes(i)).join(" / ");
+
+// ───────────────── 학생 · 모둠 ─────────────────
+const slots = [];          // { pid, name, emoji, ani, grade, on }
+let teams = [];            // { id, name, color, members, say }
+let LD = null;             // 이번 판 (land-rules.js의 Land)
+const pos = new Map(), fresh = new Map();   // 걷는 자리
+const game = { phase: "setup", rn: "", at: 0, dur: 0, left: 0, el: 0, per: new Map(), qs: {}, set: "", found: 0, tries: 0 };
+const slotOf = pid => slots.find(s => s.pid === pid);
+const live = pid => { const s = slotOf(pid); return !!(s && s.on); };
+const teamOf = pid => teams.find(T => T.members.includes(pid));
+function newTeam() { const used = new Set(teams.map(T => T.id)); let id = 1; while (used.has(id)) id++; const c = TEAMC[(id - 1) % TEAMC.length];
+  const T = { id, name: `${c[0]} 모둠`, color: c[1], members: [], say: "" }; teams.push(T); teams.sort((a, b) => a.id - b.id); return T; }
+const smallest = L0 => (L0 || teams).slice().sort((a, b) => a.members.filter(live).length - b.members.filter(live).length || a.id - b.id)[0];
+function placeNew(pid) {   // 늦게 온 친구: 가장 작은 모둠 (시작 전이면 모둠 수를 '4명씩'에 맞춤)
+  if (teamOf(pid) || game.phase === "end") return;
+  const n = slots.filter(s => s.on).length;
+  if (game.phase === "setup" && teams.length < Math.ceil(n / 4)) {
+    const T = newTeam(); T.members.push(pid);
+    for (;;) { const big = teams.slice().sort((a, b) => b.members.length - a.members.length)[0]; if (big === T || big.members.length - T.members.length <= 1) break; T.members.push(big.members.pop()); }
+  } else if (game.phase === "play") {
+    const open = smallest(teams.filter(T => T.members.filter(live).length < 4));
+    if (open) return void open.members.push(pid);
+    const T = newTeam(); T.members.push(pid); if (LD.addTeam(T)) { castAll(mapMsg()); if (W) { W.addTeam(T); W.setHomes(LD.homes); W.setOwn(LD.own, true); } } else { teams = teams.filter(x => x !== T); smallest().members.push(pid); }   // 빈 땅이 없으면 가장 작은 모둠에
+  }
+  else if (!teams.length) newTeam().members.push(pid);
+  else smallest().members.push(pid);
+}
+function reshuffle() {   // 🔀 골고루 다시 섞기
+  if (game.phase !== "setup") return;
+  const on = L.shuffle(slots.filter(s => s.on).map(s => s.pid)), n = Math.max(1, Math.ceil(on.length / 4));
+  teams = []; for (let i = 0; i < n; i++) newTeam();
+  on.forEach((pid, i) => teams[i % n].members.push(pid));
+  pushAll(); paint();
+}
+const people = () => Object.fromEntries(slots.map(s => { const T = teamOf(s.pid); return [s.pid, { name: s.name, ani: s.ani, on: !!s.on, tid: T ? T.id : 0 }]; }));
+const teamList = () => teams.map(T => ({ id: T.id, name: T.name, color: T.color }));
+const mapMsg = () => Object.assign({ t: "map", teams: teamList(), people: people() }, LD.map());
+const landMsg = () => ({ t: "land", own: LD.own, res: LD.res });
+const viewFor = T => ({ t: "team", tid: T.id, name: T.name, color: T.color, members: T.members, info: people(), left: Math.ceil(game.left), phase: game.phase, ch: LD && game.phase === "play" ? LD.view(T.id) : null });
+function pushTeam(T) { const v = viewFor(T); T.members.forEach(pid => sendPid(pid, v)); }
+function pushAll() { teams.forEach(pushTeam); }
+function who() { if (game.phase === "play" || game.phase === "end") castAll({ t: "who", people: people() }); syncAvs(); }
+function sayTeam(T, msg, gold) { T.members.forEach(pid => sendPid(pid, { t: "say", msg, gold: gold ? 1 : 0 })); }
+
+// ───────────────── 방 (PeerJS: 다른 수업과 같은 방 번호 체계) ─────────────────
+const room = { peer: null, code: "", phase: "off", err: "" };
+const conns = new Map();   // 연결 id → { id, pid, name, conn }
+function markRoom(k, code) { try { const r = JSON.parse(localStorage.getItem("edu:rooms") || "{}"); if (code) r[k] = { code, at: Date.now(), n: conns.size }; else delete r[k]; localStorage.setItem("edu:rooms", JSON.stringify(r)); } catch (e) {} }
+setInterval(() => { if (room.phase === "open" && room.code) markRoom("land", room.code); }, 5000);
+addEventListener("pagehide", () => markRoom("land", null));
+async function openRoom(tries = 0) {
+  if (!tries && window.Game.Backup && window.Game.Backup.state === "off") window.Game.Backup.init();
+  window.KeepAwake && KeepAwake.on();
+  room.phase = "connecting"; room.err = ""; paint();
+  let Peer; try { Peer = (await import("https://cdn.jsdelivr.net/npm/peerjs@1.5.4/+esm")).Peer; } catch (e) { room.phase = "off"; room.err = "연결 도구를 불러오지 못했어요 (인터넷 확인)"; return paint(); }
+  const keep = sessionStorage.getItem("land:code"), code = keep && tries < 4 ? keep : String(1000 + Math.floor(Math.random() * 9000));
+  const peer = room.peer = new Peer(PREFIX + code, { debug: 0 });
+  peer.on("open", () => { room.code = code; room.phase = "open"; sessionStorage.setItem("land:code", code); markRoom("land", code); paint(); });
+  peer.on("connection", conn => { conn.on("data", d => onData(conn, d)); conn.on("close", () => drop(conn.peer)); conn.on("error", () => drop(conn.peer)); });
+  peer.on("error", e => {
+    if (e.type === "unavailable-id" && tries < 8) { peer.destroy(); setTimeout(() => openRoom(tries + 1), keep && tries < 4 ? 1500 : 0); return; }
+    if (room.phase !== "open") { room.phase = "off"; room.err = "방을 열지 못했어요 (인터넷·학교 방화벽 확인)"; paint(); }
+  });
+  peer.on("disconnected", () => { if (!peer.destroyed) peer.reconnect(); });
+}
+async function closeRoom() {
+  if (!await window.Game.ask("탐정 섬 방을 닫을까요? 들어온 학생들의 연결이 끊겨요.")) return;
+  window.KeepAwake && KeepAwake.off();
+  sessionStorage.removeItem("land:code"); markRoom("land", null); castAll({ t: "bye" });
+  const pr = room.peer; setTimeout(() => { try { pr.destroy(); } catch (e) {} }, 400);
+  room.peer = null; room.phase = "off"; room.code = ""; conns.clear(); slots.length = 0; teams = []; paint();
+}
+const send = (conn, d) => { if (conn && conn.open) try { conn.send(d); } catch (e) {} };
+const castAll = d => conns.forEach(k => send(k.conn, d));
+const sendPid = (pid, d) => { for (const k of conns.values()) if (k.pid === pid) send(k.conn, d); };
+// 화면을 끈 학생(소식이 25초 없음): 잠깐 자리 비움 → 그 친구 자리는 모둠 친구가 맡고, 다시 움직이면 돌아와요
+function away(k) {
+  const s = slotOf(k.pid); if (!s || !s.on) return; s.on = false;
+  who(); const T = teamOf(k.pid); if (T) pushTeam(T); paint();
+}
+function drop(id) {
+  const k = conns.get(id); if (!k) return; conns.delete(id);
+  if ([...conns.values()].some(o => o.pid === k.pid)) return;
+  const s = slotOf(k.pid); if (!s) return;
+  const T = teamOf(k.pid);
+  if (game.phase === "setup") { slots.splice(slots.indexOf(s), 1); if (T) { T.members = T.members.filter(p => p !== k.pid); if (!T.members.length) teams = teams.filter(x => x !== T); pushTeam(T); } }
+  else { s.on = false; who(); if (T) pushTeam(T); }
+  paint();
+}
+const welcome = pid => { const T = teamOf(pid); return { t: "welcome", game: "land", cls: true, code: room.code, rn: game.rn, grade: cfg.grade, set: setPayload(), phase: game.phase, team: T ? viewFor(T, pid) : null, map: LD ? mapMsg() : null, mk: myCards(pid), end: game.phase === "end" ? endMsg() : null }; };
+// 🚫 학생 내보내기 — 이 방이 열려 있는 동안 다시 못 들어옴 (「다시 받기」로 풀기)
+const kicked = new Map();   // pid → 별명
+function kickPid(pid) {
+  for (const o of [...conns.values()]) if (o.pid === pid) { kicked.set(pid, (slotOf(o.pid) || {}).name || o.name || "친구"); send(o.conn, { t: "kick" }); const oc = o.conn; setTimeout(() => { try { oc.close(); } catch (e) {} }, 300); drop(o.id); }
+  if (!kicked.has(pid)) kicked.set(pid, "친구"); paint();
+}
+const kickList = () => { const m = new Map(); for (const o of conns.values()) if (o.pid && !m.has(o.pid)) m.set(o.pid, { pid: o.pid, name: (slotOf(o.pid) || {}).name || o.name || "친구" }); return [...m.values()]; };
+if (true) Game.Kick.mount({ show: () => room.phase === "open", list: kickList, kicked: () => [...kicked].map(([pid, name]) => ({ pid, name })), kick: kickPid, unkick: pid => kicked.delete(pid) });
+function onData(conn, d) {
+  if (!d || typeof d !== "object") return;
+  const k = conns.get(conn.peer);
+  if (k) { k.seen = Date.now(); const s = slotOf(k.pid); if (s && !s.on && d.t !== "bye") { s.on = true; const T = teamOf(k.pid); who(); if (T) pushTeam(T); paint(); } }
+  if (d.t === "myq") { if (k) send(conn, window.Game.MyQ.take(d, k)); return; }
+  if (d.t === "hello") {
+    if (kicked.has(String(d.pid || ""))) { send(conn, { t: "kick" }); setTimeout(() => { try { conn.close(); } catch (e) {} }, 300); return; }   // 🚫 선생님이 내보낸 학생
+    const pid = String(d.pid || conn.peer).slice(0, 40);
+    for (const o of conns.values()) if (o.pid === pid && o.id !== conn.peer) { send(o.conn, { t: "dup" }); const oc = o.conn; setTimeout(() => { try { oc.close(); } catch (e) {} }, 300); conns.delete(o.id); }
+    let s = slotOf(pid);
+    if (!s && slots.length >= MAX) { send(conn, { t: "full", max: MAX }); setTimeout(() => conn.close(), 500); return; }
+    let name = clean(d.name || "친구").slice(0, 14);
+    const cl = RP.host && RP.host.clash(loadVault(), pid, name, slots);
+    if (cl) { name = cl.name; send(conn, { t: "renum", num: cl.num, name: cl.name, sync: cl.sync || 0 }); }
+    if (slots.some(x => x.pid !== pid && x.name === name)) name = name + "·" + (2 + slots.filter(x => x.pid !== pid && x.name.startsWith(name)).length);
+    const ani = EMOJI[d.ani] ? String(d.ani) : "곰";
+    if (s) Object.assign(s, { name, on: true, ani, emoji: EMOJI[ani] }); else slots.push(s = { pid, name, ani, emoji: EMOJI[ani], grade: +d.grade || 0, on: true });
+    conns.set(conn.peer, { id: conn.peer, pid, name, conn, seen: Date.now() });
+    placeNew(pid);
+    const T = teamOf(pid);
+    send(conn, welcome(pid)); who(); if (T) pushTeam(T); paint();
+  }
+  else if (d.t === "try" && k) gotTry(k, d);
+  else if (d.t === "vote" && k) gotVote(k, d);
+  else if (d.t === "decide" && k) gotDecide(k, d);
+  else if (d.t === "make" && k) gotMake(k, d);
+  else if (d.t === "pos" && k) { if (game.phase === "play" && teamOf(k.pid)) { const p = [k.pid, +d.x || 0, +d.z || 0, +d.h || 0]; pos.set(k.pid, p); fresh.set(k.pid, p); } }
+  else if (d.t === "bundle") gotBundle(d);
+  else if (d.t === "bye") { drop(conn.peer); try { conn.close(); } catch (e) {} }
+  else if (d.t === "vlist") send(conn, { t: "vlist", list: RP.host ? RP.host.vlist(loadVault()) : [] });
+  else if (d.t === "restore" && RP.host) { const vault = loadVault(), r = RP.host.restore(vault, d, conn); try { localStorage.setItem("class:vault", JSON.stringify(vault)); } catch (e) {} send(conn, r); }
+}
+const loadVault = () => Store.load("class:vault", {});
+function gotBundle(d) {
+  if (!d.pid || !d.meta || d.meta.id !== d.pid) return;
+  const vault = loadVault(), old = vault[d.pid];
+  const reset = old && old.reset && d.meta.pin === old.meta.pin;
+  vault[d.pid] = (RP.host ? RP.host.keep : (o, e) => e)(old, { pid: d.pid, meta: d.meta, data: d.data || {}, at: d.at || Date.now(), reset: !!reset });
+  try { localStorage.setItem("class:vault", JSON.stringify(vault)); } catch (e) {}
+}
+
+// ───────────────── 🎭 우리가 만든 카드 (진짜 문장 + 그럴듯하게 바꾼 가짜 문장) ─────────────────
+//   land:cards = [{ id, tru, fake, by(기기 번호), nick(별명), ok: 0 기다림 · 1 써도 됨, at }] — 선생님이 확인한 것만 다른 모둠에게 나와요
+const loadCards = () => { const a = Store.load("land:cards", []); return Array.isArray(a) ? a : []; };
+let made = loadCards();
+const saveCards = () => { if (made.length > 200) made = made.slice(-200); Store.save("land:cards", made); };
+const myCards = pid => made.filter(m => m.by === pid && m.at > Date.now() - 6 * 36e5).map(m => ({ tru: m.tru, fake: m.fake, ok: m.ok }));
+const okCards = () => cfg.mine ? made.filter(m => m.ok) : [];
+function gotMake(k, d) {
+  if (game.phase !== "make") return;
+  const tru = clean(d.tru).slice(0, 60), fake = clean(d.fake).slice(0, 60); if (tru.length < 4 || fake.length < 4 || tru === fake) return;
+  if (made.filter(m => m.by === k.pid && m.at > game.mkAt).length >= 3) return send(k.conn, { t: "made", mk: myCards(k.pid), full: 1 });
+  if (!made.some(m => m.tru === tru && m.fake === fake)) { made.push({ id: "m:" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), tru, fake, by: k.pid, nick: (slotOf(k.pid) || {}).name || k.name, ok: 0, at: Date.now() }); saveCards(); }
+  send(k.conn, { t: "made", mk: myCards(k.pid) }); paint(); if ($("cards").classList.contains("on") && peek) paintCards();
+}
+let peek = false;
+function paintCards() {
+  const wait = made.filter(m => !m.ok).length;
+  $("cardsCard").innerHTML = !peek ? `<h1>🎭 만든 카드 확인하기</h1><p style="font-weight:800;line-height:1.7">여기에는 <b>어느 것이 가짜인지</b> 나와요. 학생들이 보는 TV라면 화면을 잠깐 가리거나 꺼 주세요.</p><div class="row"><button class="btn primary big" id="ckSee">👀 가렸어요 · 보기</button><button class="btn" id="ckX">닫기</button></div>`
+    : `<h1>🎭 만든 카드 <small>${made.length}개 · 기다리는 카드 ${wait}개</small></h1><p class="muted">「✅ 써도 돼요」를 누른 카드만 <b>다른 모둠</b>의 쉬운 도전에 섞여 나와요. 진짜 문장이 정말 맞는지, 가짜 문장이 정말 틀렸는지 봐 주세요.</p>
+      ${wait > 1 ? `<div class="row"><button class="btn" id="ckAll">✅ 기다리는 카드 ${wait}개 모두 써도 돼요</button></div>` : ""}
+      ${made.slice().reverse().map(m => `<div class="ck ${m.ok ? "ok" : ""}"><div>⭕ <b>${esc(m.tru)}</b></div><div>🎭 <b style="color:#c92a2a">${esc(m.fake)}</b></div><small>✏️ ${esc(m.nick)}</small><div class="row"><button class="btn ${m.ok ? "" : "primary"}" data-ck="${m.id}">${m.ok ? "↩ 다시 빼기" : "✅ 써도 돼요"}</button><button class="btn" data-rm="${m.id}">🗑️ 지우기</button></div></div>`).join("") || `<p class="muted">아직 만든 카드가 없어요.</p>`}
+      <div class="row"><button class="btn primary" id="ckX">닫기</button></div>`;
+  $("cards").classList.add("on");
+  const on = (id, f) => { const b = $(id); if (b) b.onclick = f; };
+  on("ckSee", () => { peek = true; paintCards(); }); on("ckX", () => { peek = false; $("cards").classList.remove("on"); $("cardsCard").innerHTML = ""; paint(); });
+  on("ckAll", () => { made.forEach(m => m.ok = 1); saveCards(); tellMakers(); paintCards(); });
+  $("cardsCard").querySelectorAll("[data-ck]").forEach(b => b.onclick = () => { const m = made.find(x => x.id === b.dataset.ck); if (m) { m.ok = m.ok ? 0 : 1; saveCards(); tellMakers(); paintCards(); } });
+  $("cardsCard").querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { made = made.filter(x => x.id !== b.dataset.rm); saveCards(); tellMakers(); paintCards(); });
+}
+function tellMakers() { if (game.phase === "make") slots.forEach(s => sendPid(s.pid, { t: "made", mk: myCards(s.pid) })); }
+function openMake() { if (game.phase !== "setup" || !slots.some(s => s.on)) return; game.phase = "make"; game.mkAt = Date.now(); castAll({ t: "phase", phase: "make" }); paint(); }
+function backSetup() { if (game.phase !== "make") return; game.phase = "setup"; castAll({ t: "phase", phase: "setup" }); paint(); }
+
+// ───────────────── 진행 ─────────────────
+function startGame() {
+  if (!["setup", "make"].includes(game.phase) || !slots.some(s => s.on)) return;
+  game.phase = "setup"; slots.filter(s => !s.on).forEach(s => slots.splice(slots.indexOf(s), 1));
+  teams.forEach(T => { T.members = T.members.filter(live); T.say = ""; }); teams = teams.filter(T => T.members.length);
+  slots.forEach(s => placeNew(s.pid));
+  LD = new L.Land({ deck: L.deck(itemsOf(curSet()), cfg.grade), grade: cfg.grade, min: cfg.min, live, teams, mine: okCards });
+  pos.clear(); fresh.clear();
+  Object.assign(game, { phase: "play", rn: "l" + Date.now().toString(36), at: Date.now(), dur: cfg.min * 60, left: cfg.min * 60, el: 0, per: new Map(), qs: {}, set: setName(), found: 0, tries: 0 });
+  $("cards").classList.remove("on"); $("cardsCard").innerHTML = ""; peek = false;
+  castAll({ t: "start", rn: game.rn }); castAll(mapMsg()); pushAll(); buildTV();
+  banner("🏝️ 탐정 섬 시작!", "가짜 카드를 찾아 우리 땅을 넓혀요"); paint();
+}
+function gotTry(k, d) {
+  const T = teamOf(k.pid); if (game.phase !== "play" || !T) return;
+  const r = LD.try(T.id, d.tile, !!d.hard);
+  if (r !== "ok") return send(k.conn, { t: "tryno", why: r, wait: Math.max(0, Math.ceil(LD.T.get(T.id) ? LD.T.get(T.id).rest - LD.t : 0)) });
+  T.say = d.hard ? "🔥 어려운 도전 중" : "🌱 쉬운 도전 중"; pushTeam(T); landChanged(); paintSide();
+}
+function gotVote(k, d) { const T = teamOf(k.pid); if (game.phase === "play" && T && LD.vote(T.id, k.pid, d.id, d.v)) pushTeam(T); }
+function gotDecide(k, d) {
+  const T = teamOf(k.pid); if (game.phase !== "play" || !T) return;
+  const r = LD.decide(T.id, k.pid, d.id, d.step); if (!r) return pushTeam(T);   // 아직 정할 수 없음 → 최신 모습을 다시 보냄
+  if (!r.done) { T.say = "🔍 가짜 발견! 이제 바르게 고치는 중"; pushTeam(T); paintSide(); return; }
+  const c = r.ch, m = c.fk.made, it = m ? { id: m.id, q: "🎭 " + m.fake, a: "바른 문장: " + m.tru } : { id: c.fk.id, q: c.fk.item.q, a: ansText(c.fk.item) };
+  game.tries++; if (c.out.found) game.found++;
+  r.recs.forEach(x => { record(x, it); sendPid(x.pid, { t: "rec", id: it.id, ok: x.ok ? 1 : 0, made: m ? 1 : 0 }); });
+  T.say = c.out.tiles ? `🚩 +${c.out.tiles}칸!${c.out.ok ? "" : " (고치기는 아쉬워요)"}` : m ? "😵 친구가 만든 가짜에 속았어요!" : "😵 진짜를 가짜로 골랐어요";
+  pushTeam(T); landChanged(r.tiles); paintSide();
+  if (c.out.tiles >= 3) banner(`🔥 ${T.name} +${c.out.tiles}칸!`, "", true);
+  if (LD.full) { banner("🎉 섬 전체가 우리 반 땅!", `가짜 ${game.found}장을 찾아냈어요`); setTimeout(() => finish(), 4500); }
+}
+function record(x, it) {
+  const s0 = slotOf(x.pid), row = [String(it.id), it.q, it.a, x.ok ? 1 : 0, String(x.chose || "").slice(0, 40), "fake"];
+  let s = game.per.get(x.pid); if (!s) game.per.set(x.pid, s = { pid: x.pid, name: s0 ? s0.name : "친구", grade: s0 ? s0.grade : 0, right: 0, n: 0, items: [] });
+  if (!made.some(m => m.id === it.id)) { s.n++; if (x.ok) s.right++; if (s.items.length < 80) s.items.push(row); }   // 학생이 만든 카드는 결과판(복습 세트 만들기)에 넣지 않음
+  const key = it.q + "‖" + it.a, qq = game.qs[key] = game.qs[key] || { q: it.q, a: it.a, n: 0, wrong: 0, w: {} }; qq.n++; if (!x.ok) { qq.wrong++; if (row[4]) qq.w[row[4]] = (qq.w[row[4]] || 0) + 1; }
+}
+function landChanged(tiles) { castAll(Object.assign(landMsg(), { got: tiles || [] })); if (!W) return; W.setOwn(LD.own); W.setRes(LD.res); W.signs(true);
+  if (tiles && tiles.length) { const tid = LD.own[tiles[0]], T = teams.find(x => x.id === tid); if (T) T.members.forEach(p => { const a = W.avs.get(p); if (a) a.hop = 1.8; }); } }
+let posT = 0, clockT = 0;
+function step(dt) {
+  if (game.phase !== "play") return;
+  game.left = Math.max(0, game.left - dt); game.el += dt;
+  const gone = LD.tick(dt); if (gone.length) { gone.forEach(id => { const T = teams.find(x => x.id === id); if (T) T.say = ""; }); landChanged(); }
+  if ((posT += dt) >= 0.25) { posT = 0; if (fresh.size) { castAll({ t: "pos", p: [...fresh.values()] }); fresh.clear(); } }
+  if ((clockT += dt) >= 5) { clockT = 0; castAll({ t: "clock", left: Math.ceil(game.left) }); const now = Date.now(); conns.forEach(k => { if (k.conn && now - (k.seen || now) > 25000) away(k); }); }
+  const c = $("clock"); if (c) { c.textContent = "⏱ " + mmss(game.left); c.classList.toggle("late", game.left < 60); }
+  if (game.left <= 0) finish();
+}
+const endMsg = () => ({ t: "end", full: LD && LD.full ? 1 : 0, total: LD ? LD.cells.length : 0, taken: LD ? LD.cells.length - LD.left : 0, found: game.found, teams: teams.map(T => ({ tid: T.id, name: T.name, color: T.color, n: LD ? LD.count(T.id) : 0 })), fooled: LD ? LD.fooled : {} });
+function finish() {
+  if (game.phase !== "play") return;
+  game.phase = "end"; castAll(endMsg()); saveGame(); LD.res = LD.res.map(() => 0); if (W) W.setRes(LD.res);
+  banner(LD.full ? "🎉 섬 전체가 우리 반 땅!" : "⏰ 탐정 섬 끝!", `우리 반이 함께 ${LD.cells.length - LD.left}칸을 색칠했어요`);
+  paint(); setTimeout(() => { if (game.phase === "end") showSummary(); }, 4200);
+}
+async function stopGame() { if (game.phase !== "play") return; if (!await window.Game.ask("탐정 섬을 지금 끝낼까요? (지금까지 푼 카드는 결과판에 저장돼요)") || game.phase !== "play") return; finish(); }
+function again() {
+  game.phase = "setup"; $("summary").classList.remove("on");
+  slots.filter(s => !s.on).forEach(s => slots.splice(slots.indexOf(s), 1));
+  teams.forEach(T => { T.members = T.members.filter(live); T.say = ""; }); teams = teams.filter(T => T.members.length);
+  slots.forEach(s => placeNew(s.pid)); LD = null; pos.clear(); castAll({ t: "lobby" }); pushAll(); if (W) demoIsland(); paint();
+}
+// 학급 결과(📈 결과판)에 '탐정 섬' 한 판으로 더함
+function saveGame() {
+  const rows = [...game.per.values()].map(s => ({ pid: s.pid, name: s.name, grade: s.grade, ft: 0, cut: true, right: s.right, n: s.n, items: s.items.slice(0, 60) }));
+  if (!rows.length) return;
+  const today = new Date().toDateString();
+  const R = window.Game.classResults ? window.Game.classResults() : ((R0 => R0 && R0.day === today ? R0 : { day: today, races: [], kids: {}, qs: {} })(Store.load("class:results", null)));
+  if (R.races.some(r => r.rn === game.rn)) return;
+  R.races.push({ rn: game.rn, land: true, win: !!(LD && LD.full), at: game.at, track: "land", set: game.set, rows });
+  rows.forEach(r => {
+    const kk = R.kids[r.pid] = R.kids[r.pid] || { name: r.name, grade: r.grade, races: 0, right: 0, n: 0, best: 0 };
+    kk.name = r.name; kk.races++; kk.right += r.right; kk.n += r.n;
+    r.items.forEach(([id, q, a, ok, chose]) => { const key = q + "‖" + a, qq = R.qs[key] = R.qs[key] || { q, a, n: 0, wrong: 0 }; qq.n++; qq.wrong += ok ? 0 : 1;
+      if (!ok && chose) { const w = qq.w = qq.w || {}, c = clean(chose).slice(0, 40); w[c] = (w[c] || 0) + 1; } });
+  });
+  Store.save("class:results", R);
+}
+
+// ───────────────── 화면 ─────────────────
+function banner(t, s, sm) { $("banner").classList.toggle("sm", !!sm); $("banT").textContent = t; $("banS").textContent = s || ""; $("banner").classList.add("on"); clearTimeout(banner.t); banner.t = setTimeout(() => $("banner").classList.remove("on"), 3000); }
+function joinURL() { return new URL("../?room=" + room.code + "&go=land", location.href).href; }
+function qrSVG(text) { try { const q = qrcode(0, "M"); q.addData(text); q.make(); return q.createSvgTag(6, 2); } catch (e) { return ""; } }
+const kidTag = pid => { const s = slotOf(pid) || {}; return `<span class="${s.on ? "" : "off"}">${s.emoji || "🙂"} ${esc(s.name || "친구")}${s.on ? "" : " 💤"}</span>`; };
+function setupHTML() {
+  const nOk = made.filter(m => m.ok).length;
+  const left = `<div>
+    <div class="lab">📚 문제</div>
+    <select id="cSet"><option value="none">📘 기본 문제 (학년에 맞게 여러 과목)</option>${SETS.map(s => `<option value="${esc(s.id)}" ${cfg.set === s.id ? "selected" : ""} ${s.fit ? "" : "disabled"}>📚 ${esc(s.title)} · ${s.qs.filter(validQ).length}문제${s.fit ? "" : " (문제가 모자라요)"}</option>`).join("")}</select>
+    <div class="muted">문제와 보기로 <b>진짜 카드와 가짜 카드</b>를 저절로 만들어요. 세트는 6문제가 넘고 보기가 있는 문제가 4개 이상이어야 해요. <a href="sets.html" target="_blank">📚 문제 세트</a></div>
+    <div class="lab">🎒 학년</div>
+    <div class="chips" id="cGrade">${[1, 2, 3, 4, 5, 6].map(g => `<button class="chip ${+cfg.grade === g ? "on" : ""}" data-v="${g}">${g}학년</button>`).join("")}</div>
+    <div class="lab">⏱️ 시간</div>
+    <div class="chips" id="cMin">${[7, 10, 15, 20].map(v => `<button class="chip ${+cfg.min === v ? "on" : ""}" data-v="${v}">${v}분</button>`).join("")}</div>
+    <div class="muted">섬 크기는 모둠 수와 시간에 맞게 저절로 정해져요.</div>
+    ${made.length ? `<div class="lab">🎭 우리 반이 만든 카드</div><div class="chips" id="cMine"><button class="chip ${cfg.mine ? "on" : ""}" data-v="1">섞기 (${nOk}개)</button><button class="chip ${cfg.mine ? "" : "on"}" data-v="0">안 섞기</button><button class="btn" id="ckOpen" style="padding:5px 12px">👀 카드 확인하기${made.length > nOk ? ` (기다림 ${made.length - nOk})` : ""}</button></div>` : ""}
+    <details class="fold"><summary>❔ 이렇게 진행해요</summary><ol style="line-height:1.8;font-size:.9rem;margin:4px 0 0;padding-left:20px">
+      <li>방을 열면 <b>QR</b>과 <b>방 번호</b>가 나와요. 학생은 <b>별명</b>으로 들어오고 4명씩 모둠이 돼요 (실명 X).</li>
+      <li>학생은 섬을 걸어 다니다 <b>우리 땅 옆 빈 칸</b>에서 도전해요. 모둠 모두의 화면에 같은 카드가 나와요.</li>
+      <li>🌱 쉬움: 카드 3장 중 <b>가짜 1장</b> 찾기 → 1칸 · 🔥 어려움: 가짜를 찾고 <b>진짜 답으로 고치기</b> → 3칸</li>
+      <li>모둠 <b>모두가 같은 카드</b>를 골라야 정할 수 있어요. 의견이 갈리면 까닭을 말해요 (20초 뒤에는 절반이 넘으면 정할 수 있어요).</li>
+      <li>다른 모둠 땅은 <b>빼앗지 않아요</b>. 우리 반이 함께 섬 전체를 색칠하면 성공!</li>
+      <li>🎭 <b>카드 만들기 시간</b>을 먼저 열면 학생이 만든 가짜로 다른 모둠을 속여 볼 수 있어요.</li></ol></details>
+  </div>`;
+  let right;
+  if (room.phase !== "open") right = `<div class="roomBox" style="text-align:center">
+    <p style="font-weight:800;margin:4px 0 10px">설정을 고른 뒤 탐정 섬 방을 열어요</p>
+    <button class="btn primary big" id="open" ${room.phase === "connecting" ? "disabled" : ""} style="width:100%">${room.phase === "connecting" ? "📡 여는 중…" : "🚪 탐정 섬 방 열기"}</button>
+    ${room.err ? `<div class="err">⚠️ ${esc(room.err)}</div>` : ""}
+    <div class="row" style="justify-content:center"><a class="btn" href="../play/land.html?preview" target="_blank">🧪 혼자 미리 해 보기</a></div></div>`;
+  else { const url = joinURL(), local = location.protocol === "file:" || /^(localhost|127\.|\[::1\])/.test(location.hostname), on = slots.filter(s => s.on);
+    right = `<div class="roomBox"><div class="qrw"><div class="qr">${qrSVG(url)}</div><div style="flex:1;min-width:0"><div class="code">탐정 섬 방 번호<b>${room.code}</b></div><div class="url">${esc(url)}</div></div></div>
+      ${local ? `<div class="note">⚠️ 지금 주소는 <b>이 컴퓨터에서만</b> 열려요. 같은 컴퓨터의 다른 창에서 방 번호로 시험해 볼 수 있어요.</div>` : ""}
+      <div style="font-weight:900;margin-top:10px;display:flex;align-items:center;gap:8px">👥 들어온 학생 ${on.length}/${MAX}명 · 모둠 ${teams.length}개 ${teams.length > 1 || on.length > 4 ? `<button class="btn" id="mix" style="margin-left:auto;padding:5px 10px">🔀 골고루 다시 섞기</button>` : ""}</div>
+      ${on.length ? `<div class="teams">${teams.map(T => `<div class="team" style="border-color:${T.color}"><b style="color:${T.color}">${esc(T.name)} (${T.members.length}명)</b>${T.members.map(kidTag).join("")}</div>`).join("")}</div>` : `<p class="muted">학생이 들어오기를 기다리는 중… 들어오면 모둠이 저절로 만들어져요.</p>`}
+      ${teams.some(T => T.members.length === 1) && on.length > 1 ? `<div class="note">혼자인 모둠이 있어요. <b>🔀 골고루 다시 섞기</b>를 누르면 고르게 나눠요.</div>` : ""}
+      <div class="row"><button class="btn primary big" id="go" ${on.length ? "" : "disabled"}>🏝️ 섬으로 출발! (${teams.length}모둠 · ${cfg.min}분)</button><button class="btn" id="mkGo" ${on.length ? "" : "disabled"}>🎭 카드 만들기 먼저</button><button class="btn" id="close">🚪 방 닫기</button></div></div>`; }
+  return `${window.TeacherNav ? TeacherNav.html("land") : `<a href="index.html">← 🏫 선생님 본부</a>`}
+    <h1>🏝️ 탐정 섬 <small>모둠이 의논해 가짜 카드를 찾고 땅을 넓혀요</small></h1>
+    <div class="cols">${left}${right}</div>`;
+}
+const topHTML = () => `<h1>${game.phase === "make" ? "🎭 카드 만들기 시간" : `🏝️ 탐정 섬<small>${game.set}</small>`}</h1>${game.phase === "make" ? "" : `<div class="clock" id="clock">⏱ ${mmss(game.left)}</div>`}
+  <div class="rtag">🚪 방 번호 <b>${room.code || "----"}</b></div><button class="tbtn" id="fsBtn">⛶ 전체 화면</button>
+  ${game.phase === "make" ? `<button class="tbtn" id="ckOpen">👀 카드 확인하기 (${made.filter(m => !m.ok).length})</button><button class="tbtn" id="mkBack">↩ 준비 화면</button><button class="btn primary" id="go">🏝️ 섬으로 출발!</button>` : game.phase === "play" ? `<button class="tbtn" id="stopBtn">⏹ 끝내기</button>` : `<button class="tbtn" id="sumBtn">📊 결과 보기</button><button class="tbtn" id="againBtn">🔁 한 번 더</button>${window.Game.Plan.btn("land", "tbtn")}`}`;
+function paintSide() {
+  if (!LD) return; const total = LD.cells.length, done = total - LD.left;
+  $("side").innerHTML = `<div class="goal">🌈 우리 반 섬 색칠 ${done}/${total}칸<div class="bar">${teams.map(T => `<i style="width:${LD.count(T.id) / total * 100}%;background:${T.color}"></i>`).join("")}</div></div>
+    ${teams.map(T => `<div class="tc" style="border-color:${T.color}"><h2>${esc(T.name)}<b>${LD.count(T.id)}칸</b></h2>${teams.length > 5 ? "" : `<div class="mem">${T.members.map(kidTag).join(" · ")}</div>`}<div class="say">${esc(T.say || (game.phase === "play" ? "🚶 땅을 고르는 중" : ""))}</div></div>`).join("")}`;
+}
+function makeHTML() {
+  const cnt = T => made.filter(m => T.members.includes(m.by) && m.at > game.mkAt).length;
+  return `<div class="mk"><h1>🎭 그럴듯한 가짜 카드를 만들어요</h1>
+    <ol><li>오늘 배운 것에서 <b>진짜 문장</b>을 하나 써요</li><li>그 문장에서 <b>한 군데만</b> 바꿔 <b>가짜 문장</b>을 만들어요</li><li>너무 티 나면 바로 들켜요. 헷갈리기 쉬운 것으로 바꿔요!</li></ol>
+    <div class="ex">⭕ 진짜: 물이 수증기로 변하는 현상은 <b>증발</b>이다.<br>🎭 가짜: 물이 수증기로 변하는 현상은 <b style="color:#c92a2a">응결</b>이다.</div>
+    <div class="cnt">${teams.map(T => `<span style="background:${T.color}">${esc(T.name)} ${cnt(T)}장</span>`).join("")}</div>
+    <p class="muted">선생님이 확인한 카드만 섬에 나와요. 내가 만든 카드는 우리 모둠이 아니라 <b>다른 모둠</b>에게 나와요.</p></div>`;
+}
+function paint() {
+  ["play", "make"].forEach(k => document.body.classList.toggle(k, game.phase === k)); document.body.classList.toggle("ending", game.phase === "end");
+  $("setup").classList.toggle("on", game.phase === "setup");
+  const on = (id, f) => { const e = $(id); if (e) e.onclick = f; };
+  if (game.phase !== "setup") {
+    $("setupCard").innerHTML = ""; $("topbar").innerHTML = topHTML(); if (game.phase === "make") $("make").innerHTML = makeHTML(); else paintSide();
+    on("fsBtn", () => { if (document.fullscreenElement) document.exitFullscreen(); else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); });
+    on("stopBtn", stopGame); on("sumBtn", showSummary); on("againBtn", again); on("go", startGame); on("mkBack", backSetup); on("ckOpen", () => { peek = false; paintCards(); });
+    window.Game.Plan.bind("land", () => room.code, castAll, () => room.peer && room.peer.destroy());
+    return;
+  }
+  $("topbar").innerHTML = ""; const card = $("setupCard"), sc = card.scrollTop, fold = card.querySelector(".cols details"), wasOpen = fold && fold.open; card.innerHTML = setupHTML(); card.scrollTop = sc; if (wasOpen) card.querySelector(".cols details").open = true; if (window.TeacherNav) TeacherNav.paintBk();
+  on("open", () => openRoom()); on("close", closeRoom); on("go", startGame); on("mix", reshuffle); on("mkGo", openMake);
+  const sel = $("cSet"); if (sel) sel.onchange = () => setCfg("set", sel.value);
+  [["cGrade", "grade", Number], ["cMin", "min", Number], ["cMine", "mine", v => v === "1"]].forEach(([id, k, T]) => { const e = $(id); if (e) e.onclick = ev => { const b = ev.target.closest("[data-v]"); if (b && !b.disabled) setCfg(k, T(b.dataset.v)); }; });
+  on("ckOpen", e => { e.stopPropagation(); peek = false; paintCards(); });
+}
+function setCfg(k, v) { if (game.phase !== "setup") return; cfg[k] = v; saveCfg(); castAll({ t: "cfg", grade: cfg.grade, set: setPayload() }); paint(); }
+function showSummary() {
+  const pct = (a, b) => b ? Math.round(a / b * 100) : 0, per = [...game.per.values()], ok = per.reduce((a, s) => a + s.right, 0), n = per.reduce((a, s) => a + s.n, 0), total = LD.cells.length, done = total - LD.left;
+  const qs = Object.values(game.qs).filter(q => q.wrong > 0).sort((a, b) => b.wrong / b.n - a.wrong / a.n || b.wrong - a.wrong).slice(0, 6);
+  const topW = q => { const e = Object.entries(q.w || {}).sort((a, b) => b[1] - a[1])[0]; return e ? e[0] : ""; };
+  const fk = Object.entries(LD.fooled).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([p, c]) => { const s = slotOf(p), m = made.find(x => x.by === p); return `${esc(s ? s.name : m ? m.nick : "친구")} (${c}번)`; });
+  $("sumCard").innerHTML = `<h1>${LD.full ? "🎉 섬 전체가 우리 반 땅!" : "🏝️ 탐정 섬 끝!"} <small>함께 ${done}/${total}칸을 색칠했어요</small></h1>
+    <table style="margin-top:8px"><tr><th>모둠</th><th class="num">넓힌 땅</th><th class="num">찾은 가짜 / 도전</th></tr>${teams.map(T => { const s = LD.T.get(T.id) || {}; return `<tr><td><b style="color:${T.color}">${esc(T.name)}</b> <span class="muted">${T.members.map(p => esc((slotOf(p) || {}).name || "")).join(", ")}</span></td><td class="num"><b>${LD.count(T.id)}칸</b></td><td class="num">${s.win || 0} / ${s.tries || 0}</td></tr>`; }).join("")}</table>
+    <div class="stats"><div class="stat">👥 함께한 친구<b>${slots.length}명</b></div><div class="stat">🔍 찾아낸 가짜<b>${game.found} / ${game.tries}</b></div><div class="stat">🎯 혼자 고른 답의 정답률<b>${pct(ok, n)}%</b></div></div>
+    ${fk.length ? `<p style="font-weight:800">🎭 가장 잘 속인 가짜 카드: ${fk.join(", ")}</p>` : ""}
+    <h2 style="font-size:1.1rem;margin:6px 0">❗ 많이 헷갈린 카드 — 함께 다시 짚어 봐요</h2>
+    ${qs.length ? `<table><tr><th>문제</th><th>진짜 답</th><th>많이 고른 것</th><th class="num">틀림/푼 수</th></tr>${qs.map(q => `<tr><td>${esc(q.q)}</td><td><b>${esc(q.a)}</b></td><td class="muted">${esc(topW(q))}</td><td class="num"><span class="${q.wrong / q.n >= 0.4 ? "hot" : ""}">${q.wrong}/${q.n}</span></td></tr>`).join("")}</table>` : `<p class="muted">틀린 카드가 없어요! 👏</p>`}
+    <p class="muted">학생마다 <b>자기가 고른 답</b>이 📈 결과판에 별명으로 저장됐어요. 틀린 문제는 복습 노트에 들어가 다음 활동에 다시 나와요.</p>
+    <div class="row">${window.Game.Plan.btn("land")}<button class="btn ${window.Game.Plan.nextOf("land") ? "" : "primary "}big" id="again">🔁 한 번 더 (같은 방 · 같은 모둠)</button><a class="btn" href="report.html?p=1" target="_blank">📈 결과판 보기</a><button class="btn" id="sumX">섬 보기</button></div>`;
+  $("summary").classList.add("on");
+  window.Game.Plan.bind("land", () => room.code, castAll, () => room.peer && room.peer.destroy()); $("again").onclick = again; $("sumX").onclick = () => $("summary").classList.remove("on");
+}
+
+// ───────────────── 3D 섬 (TV는 섬 전체를 천천히 돌아봐요) ─────────────────
+let W = null, camA = 0.4;
+function demoIsland() { const T = TEAMC.slice(0, 4).map((c, i) => ({ id: i + 1, name: c[0], color: c[1] })), D = new L.Land({ deck: { fakes: [], trues: [] }, grade: 3, min: 8, live: () => true, teams: T.map(t => ({ id: t.id, members: [] })), seed: 7 });
+  T.forEach(t => { for (let k = 0; k < 5; k++) { const o = D.open(t.id); if (o.length) D.own[o[Math.floor(o.length / 2)]] = t.id; } }); [...W.avs.keys()].forEach(W.dropAv); W.buildIsland(D.map(), T); }
+function buildTV() { if (!W || !LD) return; [...W.avs.keys()].forEach(W.dropAv); W.buildIsland(LD.map(), teams); W.signs(true); W.setRes(LD.res); syncAvs(); }
+function syncAvs() {
+  if (!W || !LD || !W.isle) return; const want = new Set();
+  teams.forEach(T => T.members.forEach((pid, i) => { const s = slotOf(pid); if (!s) return; want.add(pid); const a = W.setAv(pid, { name: s.name, ani: s.ani, on: s.on }, T.color, false, true); if (!a.placed) { [a.x, a.z] = W.homeSpot(T.id, i % 4); a.placed = true; } }));
+  [...W.avs.keys()].forEach(p => { if (!want.has(p)) W.dropAv(p); });
+}
+import("../shared/land3d.js").then(m => {
+  W = m.makeWorld($("view"), { coarse: false }); demoIsland(); if (LD) buildTV();
+  let last = performance.now(); const tv = window.__landTV; tv.W = W;
+  const draw = dt => {
+    W.avs.forEach((a, pid) => { const p = pos.get(pid); if (p) { a.nx = p[1]; a.nz = p[2]; a.nh = p[3]; } W.follow(a, dt); }); W.tick(dt);
+    const R = W.isle.R, wide = game.phase === "play" || game.phase === "end", cam = W.camera, asp = cam.aspect, d = R * (asp < 1 ? 3.1 : 1.95) + 6; camA += dt * 0.03;
+    const sx = wide && asp > 1 ? R * 0.34 : 0, rx = Math.cos(camA), rz = -Math.sin(camA);   // 오른쪽 모둠 목록에 섬이 가리지 않게 옆으로
+    cam.position.set(Math.sin(camA) * d * 0.72 + rx * sx, d * 0.72, Math.cos(camA) * d * 0.72 + rz * sx); cam.lookAt(rx * sx, 0, rz * sx); W.render(); };
+  tv.draw = draw;
+  (function frame(now) { requestAnimationFrame(frame); now = now || performance.now(); const raw = (now - last) / 1000; last = now; W.AQ.tick(raw); draw(Math.min(0.05, Math.max(0, raw))); })();
+}).catch(e => { console.error(e); banner("⚠️ 3D 섬을 불러오지 못했어요", "인터넷 연결을 확인하고 새로 고쳐 주세요"); });
+
+// ───────────────── 돌리기 ─────────────────
+paint();
+let simAt = performance.now();
+function sim() { const now = performance.now(); let dt = Math.min(3, (now - simAt) / 1000); simAt = now; if (window.__pause) return;
+  while (dt > 0) { const d = Math.min(0.05, dt); step(d); dt -= d; } }
+setInterval(sim, 125);
+addEventListener("beforeunload", () => { if (room.peer) try { room.peer.destroy(); } catch (e) {} });
+if (sessionStorage.getItem("land:code")) openRoom();
+// 시험용: 가짜 학생
+let fakeN = 0;
+function fake(n = 1) { const A = ["수달", "토끼", "펭귄", "여우", "판다", "곰"]; for (let i = 0; i < n; i++) { const id = "fake" + (++fakeN), pid = "pf" + fakeN, ani = A[fakeN % 6];
+  slots.push({ pid, name: `${["용감한", "신나는", "반짝이는", "씩씩한", "날쌘"][fakeN % 5]} ${ani} ${fakeN}`, ani, emoji: EMOJI[ani], grade: 3, on: true }); conns.set(id, { id, pid, name: slots[slots.length - 1].name, conn: null }); placeNew(pid); } who(); paint(); }
+const kOf = pid => [...conns.values()].find(x => x.pid === pid);
+window.__landTV = { fake, startGame, openMake, reshuffle, finish, again, game, slots, cfg, room, conns, pos, get teams() { return teams; }, get LD() { return LD; }, get made() { return made; }, teamOf, drop,
+  step: (sec, dt = 0.05) => { for (let t = 0; t < sec; t += dt) step(dt); }, try: (pid, tile, hard) => gotTry(kOf(pid), { tile, hard }), vote: (pid, v) => gotVote(kOf(pid), { id: LD.T.get(teamOf(pid).id).ch.id, v }), decide: pid => { const c = LD.T.get(teamOf(pid).id).ch; gotDecide(kOf(pid), { id: c.id, step: c.step }); }, make: (pid, tru, fake) => gotMake(kOf(pid), { tru, fake }) };
+</script>
+</body>
+</html>
