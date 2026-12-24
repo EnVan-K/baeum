@@ -120,6 +120,12 @@
       const R = Math.max(...this.cells.map(c => Math.hypot(...xz(c))));
       o.teams.forEach((t, i) => { const a = i / o.teams.length * Math.PI * 2 + 0.3, r = o.teams.length === 1 ? 0 : R * 0.68; this.addTeam(t, [Math.cos(a) * r, Math.sin(a) * r]); });
     }
+    // TV를 새로 고쳐도 이어 가게: 담아 두기 · 되살리기 (teams는 TV의 모둠 — members 배열을 함께 씀)
+    dump() { const { seed, cells, own, res, homes, t, uid, full, fooled } = this; return { seed, cells, own, res, homes, t, uid, full, fooled, T: [...this.T.values()].map(s => Object.assign({}, s, { t: undefined })) }; }
+    static load(d, o) {
+      const l = Object.assign(Object.create(Land.prototype), d, { deck: o.deck, grade: o.grade, live: o.live, mine: o.mine || (() => []), ix: indexOf(d.cells), T: new Map() });
+      d.T.forEach(s => { const t = o.teams.find(x => x.id === s.id); if (t) l.T.set(s.id, Object.assign({}, s, { t })); }); return l;
+    }
     near(i) { return near(this.cells, this.ix, i); }
     addTeam(t, at) {   // t = { id, members } (members는 TV의 모둠과 같은 배열을 함께 씀)
       const free = this.cells.map((c, i) => i).filter(i => !this.own[i] && !this.res[i]); if (!free.length) return null;
